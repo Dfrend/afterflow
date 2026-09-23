@@ -1,0 +1,424 @@
+import unittest
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+from types import SimpleNamespace
+
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from app.db.base import Base
+from app.models import (
+    AfterSalesCase,
+    AfterSalesStatus,
+    AfterSalesType,
+    Order,
+    OrderItem,
+    OrderStatus,
+    Product,
+    User,
+)
+from app.core.exceptions import ResourceNotFound
+from app.repositories.after_sales import AfterSalesRepository
+from app.schemas.after_sales import EligibilityDecision
+from app.services.after_sales import AfterSalesService
+from app.services.orders import OrderService
+from app.services.products import ProductService
+from app.repositories.orders import OrderRepository
+from app.repositories.products import ProductRepository
+
+
+class AfterSalesEligibilityTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.engine = create_engine(
+            "sqlite+pysqlite:///:memory:",
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool,
+        )
+        Base.metadata.create_all(self.engine)
+        self.session_factory = sessionmaker(self.engine, expire_on_commit=False)
+        self.now = datetime(2026, 9, 22, 12, tzinfo=timezone.utc)
+        self.user_id, self.product_id = self._create_owner_and_product()
+
+    def tearDown(self) -> None:
+        self.engine.dispose()
+
+    def _create_owner_and_product(self) -> tuple[int, int]:
+        with self.session_factory() as db:
+            user = User(name="Eligibility Test User")
+            product = Product(
+                name="Test Product",
+                category="Test",
+                price=Decimal("100.00"),
+                warranty_months=12,
+            )
+            db.add_all([user, product])
+            db.flush()
+            result = (user.id, product.id)
+            db.commit()
+            return result
+
+    def _create_order_item(
+        self,
+        *,
+        status: OrderStatus,
+        delivered_at: datetime | None,
+        case_status: AfterSalesStatus | None = None,
+        warranty_months: int | None = 12,
+    ) -> int:
+        with self.session_factory() as db:
+            user = db.get(User, self.user_id)
+            product = db.get(Product, self.product_id)
+            product.warranty_months = warranty_months
+            order = Order(
+                user=user,
+                status=status,
+                total_amount=Decimal("100.00"),
+                delivered_at=delivered_at,
+            )
+            item = OrderItem(
+                order=order,
+                product=product,
+                quantity=1,
+                unit_price=Decimal("100.00"),
+            )
+            db.add(order)
+            db.flush()
+            if case_status is not None:
+                db.add(
+                    AfterSalesCase(
+                        user_id=self.user_id,
+                        order_item_id=item.id,
+                        type=AfterSalesType.RETURN_REFUND,
+                        reason="Existing test case",
+                        status=case_status,
+                        refund_amount=Decimal("100.00"),
+                    )
+                )
+            db.flush()
+            item_id = item.id
+            db.commit()
+            return item_id
+
+    @staticmethod
+    def _service(db) -> AfterSalesService:
+        return AfterSalesService(
+            AfterSalesRepository(db),
+            OrderService(OrderRepository(db)),
+            ProductService(ProductRepository(db)),
+        )
+
+    def _check_result(
+        self,
+        order_item_id: int,
+        *,
+        after_sales_type: AfterSalesType = AfterSalesType.RETURN_REFUND,
+        issue_description: str | None = None,
+        checked_at: datetime | None = None,
+    ):
+        with self.session_factory() as db:
+            result = self._service(db).check_eligibility(
+                user_id=self.user_id,
+                order_item_id=order_item_id,
+                after_sales_type=after_sales_type,
+                issue_description=issue_description,
+                now=checked_at if checked_at is not None else self.now,
+            )
+            self.assertTrue(result.reason.strip())
+            return result
+
+    def _check(
+        self,
+        order_item_id: int,
+        after_sales_type: AfterSalesType = AfterSalesType.RETURN_REFUND,
+    ) -> EligibilityDecision:
+        return self._check_result(
+            order_item_id,
+            after_sales_type=after_sales_type,
+        ).decision
+
+    def test_not_delivered_order_is_denied(self) -> None:
+        item_id = self._create_order_item(
+            status=OrderStatus.SHIPPED,
+            delivered_at=None,
+        )
+
+        self.assertEqual(self._check(item_id), EligibilityDecision.DENY)
+
+    def test_all_ordinary_types_are_allowed_within_seven_days(self) -> None:
+        item_id = self._create_order_item(
+            status=OrderStatus.DELIVERED,
+            delivered_at=self.now - timedelta(days=6, hours=23),
+        )
+
+        for case_type in (
+            AfterSalesType.REFUND,
+            AfterSalesType.EXCHANGE,
+            AfterSalesType.RETURN_REFUND,
+        ):
+            with self.subTest(case_type=case_type):
+                self.assertEqual(
+                    self._check(item_id, case_type),
+                    EligibilityDecision.ALLOW,
+                )
+
+    def test_exactly_seven_days_is_inclusive(self) -> None:
+        item_id = self._create_order_item(
+            status=OrderStatus.DELIVERED,
+            delivered_at=self.now - timedelta(days=7),
+        )
+
+        self.assertEqual(self._check(item_id), EligibilityDecision.ALLOW)
+
+    def test_ordinary_case_beyond_seven_days_requires_manual_review(self) -> None:
+        item_id = self._create_order_item(
+            status=OrderStatus.COMPLETED,
+            delivered_at=self.now - timedelta(days=7, microseconds=1),
+        )
+
+        self.assertEqual(self._check(item_id), EligibilityDecision.MANUAL_REVIEW)
+
+    def test_existing_pending_or_completed_case_blocks_duplicate(self) -> None:
+        for case_status in (AfterSalesStatus.PENDING, AfterSalesStatus.COMPLETED):
+            with self.subTest(case_status=case_status):
+                item_id = self._create_order_item(
+                    status=OrderStatus.DELIVERED,
+                    delivered_at=self.now - timedelta(days=1),
+                    case_status=case_status,
+                )
+
+                self.assertEqual(self._check(item_id), EligibilityDecision.DENY)
+
+    def test_missing_order_item_is_denied_with_reason(self) -> None:
+        with self.session_factory() as db:
+            result = self._service(db).check_eligibility(
+                user_id=self.user_id,
+                order_item_id=999999,
+                now=self.now,
+            )
+
+        self.assertEqual(result.decision, EligibilityDecision.DENY)
+        self.assertIn("不存在", result.reason)
+
+    def test_missing_related_order_is_denied(self) -> None:
+        class MissingOrderRepository:
+            @staticmethod
+            def get_order_item(order_item_id: int):
+                return SimpleNamespace(id=123, order_id=456, product_id=789)
+
+            @staticmethod
+            def list_cases_for_order_item(order_item_id: int):
+                return []
+
+        class MissingOrderService:
+            @staticmethod
+            def get_user_order(order_id: int, user_id: int):
+                raise ResourceNotFound("订单不存在", code="ORDER_NOT_FOUND")
+
+        result = AfterSalesService(
+            MissingOrderRepository(),
+            MissingOrderService(),
+            ProductService(ProductRepository(None)),
+        ).check_eligibility(
+            user_id=self.user_id,
+            order_item_id=123,
+            now=self.now,
+        )
+
+        self.assertEqual(result.decision, EligibilityDecision.DENY)
+        self.assertIn("订单不存在", result.reason)
+
+    def test_item_owned_by_another_user_is_denied(self) -> None:
+        item_id = self._create_order_item(
+            status=OrderStatus.DELIVERED,
+            delivered_at=self.now - timedelta(days=1),
+        )
+        with self.session_factory() as db:
+            another_user = User(name="Another User")
+            db.add(another_user)
+            db.flush()
+            result = self._service(db).check_eligibility(
+                user_id=another_user.id,
+                order_item_id=item_id,
+                now=self.now,
+            )
+
+        self.assertEqual(result.decision, EligibilityDecision.DENY)
+        self.assertIn("无权", result.reason)
+
+    def test_rejected_case_does_not_block_new_eligibility_check(self) -> None:
+        item_id = self._create_order_item(
+            status=OrderStatus.DELIVERED,
+            delivered_at=self.now - timedelta(days=1),
+            case_status=AfterSalesStatus.REJECTED,
+        )
+
+        self.assertEqual(self._check(item_id), EligibilityDecision.ALLOW)
+
+    def test_warranty_inside_base_period_is_allowed_without_fault_details(self) -> None:
+        item_id = self._create_order_item(
+            status=OrderStatus.DELIVERED,
+            delivered_at=self.now - timedelta(days=90),
+            warranty_months=12,
+        )
+
+        result = self._check_result(
+            item_id,
+            after_sales_type=AfterSalesType.WARRANTY_REPAIR,
+        )
+        self.assertEqual(result.decision, EligibilityDecision.ALLOW)
+        self.assertIn("故障范围", result.reason)
+
+    def test_warranty_at_exact_expiration_is_denied(self) -> None:
+        item_id = self._create_order_item(
+            status=OrderStatus.COMPLETED,
+            delivered_at=self.now - timedelta(days=365),
+            warranty_months=12,
+        )
+
+        result = self._check_result(
+            item_id,
+            after_sales_type=AfterSalesType.WARRANTY_REPLACEMENT,
+        )
+        self.assertEqual(result.decision, EligibilityDecision.DENY)
+        self.assertIn("到期", result.reason)
+
+    def test_warranty_uses_calendar_months_and_excludes_expiration_instant(self) -> None:
+        delivered_at = datetime(2024, 1, 31, 12, tzinfo=timezone.utc)
+        item_id = self._create_order_item(
+            status=OrderStatus.DELIVERED,
+            delivered_at=delivered_at,
+            warranty_months=1,
+        )
+
+        just_before_expiry = self._check_result(
+            item_id,
+            after_sales_type=AfterSalesType.WARRANTY_REPAIR,
+            checked_at=datetime(2024, 2, 29, 11, 59, 59, 999999, tzinfo=timezone.utc),
+        )
+        at_expiry = self._check_result(
+            item_id,
+            after_sales_type=AfterSalesType.WARRANTY_REPAIR,
+            checked_at=datetime(2024, 2, 29, 12, tzinfo=timezone.utc),
+        )
+
+        self.assertEqual(just_before_expiry.decision, EligibilityDecision.ALLOW)
+        self.assertEqual(at_expiry.decision, EligibilityDecision.DENY)
+
+    def test_warranty_expired_before_check_is_denied(self) -> None:
+        item_id = self._create_order_item(
+            status=OrderStatus.DELIVERED,
+            delivered_at=self.now - timedelta(days=366),
+            warranty_months=12,
+        )
+
+        self.assertEqual(
+            self._check(item_id, AfterSalesType.WARRANTY_REPAIR),
+            EligibilityDecision.DENY,
+        )
+
+    def test_missing_warranty_period_requires_manual_review(self) -> None:
+        item_id = self._create_order_item(
+            status=OrderStatus.DELIVERED,
+            delivered_at=self.now - timedelta(days=30),
+            warranty_months=None,
+        )
+
+        result = self._check_result(
+            item_id,
+            after_sales_type=AfterSalesType.WARRANTY_REPAIR,
+        )
+        self.assertEqual(result.decision, EligibilityDecision.MANUAL_REVIEW)
+        self.assertIn("未记录", result.reason)
+
+    def test_zero_month_warranty_is_denied(self) -> None:
+        item_id = self._create_order_item(
+            status=OrderStatus.DELIVERED,
+            delivered_at=self.now - timedelta(days=1),
+            warranty_months=0,
+        )
+
+        self.assertEqual(
+            self._check(item_id, AfterSalesType.WARRANTY_REPAIR),
+            EligibilityDecision.DENY,
+        )
+
+    def test_fault_details_require_manual_review(self) -> None:
+        item_id = self._create_order_item(
+            status=OrderStatus.DELIVERED,
+            delivered_at=self.now - timedelta(days=30),
+            warranty_months=12,
+        )
+
+        result = self._check_result(
+            item_id,
+            after_sales_type=AfterSalesType.WARRANTY_REPAIR,
+            issue_description="设备进水后无法开机",
+        )
+        self.assertEqual(result.decision, EligibilityDecision.MANUAL_REVIEW)
+        self.assertIn("责任", result.reason)
+
+    def test_missing_delivery_timestamp_requires_manual_review_for_warranty(self) -> None:
+        item_id = self._create_order_item(
+            status=OrderStatus.DELIVERED,
+            delivered_at=None,
+            warranty_months=12,
+        )
+
+        self.assertEqual(
+            self._check(item_id, AfterSalesType.WARRANTY_REPAIR),
+            EligibilityDecision.MANUAL_REVIEW,
+        )
+
+    def test_missing_product_record_requires_manual_review(self) -> None:
+        item_id = self._create_order_item(
+            status=OrderStatus.DELIVERED,
+            delivered_at=self.now - timedelta(days=30),
+            warranty_months=12,
+        )
+        with self.session_factory() as db:
+            item = db.get(OrderItem, item_id)
+            item.product_id = 999999
+            db.commit()
+
+        result = self._check_result(
+            item_id,
+            after_sales_type=AfterSalesType.WARRANTY_REPAIR,
+        )
+        self.assertEqual(result.decision, EligibilityDecision.MANUAL_REVIEW)
+        self.assertIn("商品信息缺失", result.reason)
+
+    def test_effective_existing_case_blocks_warranty_application(self) -> None:
+        item_id = self._create_order_item(
+            status=OrderStatus.DELIVERED,
+            delivered_at=self.now - timedelta(days=30),
+            case_status=AfterSalesStatus.PROCESSING,
+            warranty_months=12,
+        )
+
+        result = self._check_result(
+            item_id,
+            after_sales_type=AfterSalesType.WARRANTY_REPAIR,
+        )
+        self.assertEqual(result.decision, EligibilityDecision.DENY)
+        self.assertIn("重复", result.reason)
+
+    def test_non_warranty_types_remain_supported(self) -> None:
+        item_id = self._create_order_item(
+            status=OrderStatus.DELIVERED,
+            delivered_at=self.now - timedelta(days=1),
+        )
+        for case_type in (
+            AfterSalesType.REFUND,
+            AfterSalesType.EXCHANGE,
+            AfterSalesType.RETURN_REFUND,
+        ):
+            with self.subTest(case_type=case_type):
+                self.assertEqual(
+                    self._check(item_id, case_type),
+                    EligibilityDecision.ALLOW,
+                )
+
+
+if __name__ == "__main__":
+    unittest.main()

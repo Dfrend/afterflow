@@ -1,0 +1,73 @@
+from enum import Enum
+from datetime import datetime
+from decimal import Decimal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.models import AfterSalesStatus, AfterSalesType
+from app.schemas.orders import OrderItemRead
+
+
+class EligibilityDecision(str, Enum):
+    ALLOW = "ALLOW"
+    DENY = "DENY"
+    MANUAL_REVIEW = "MANUAL_REVIEW"
+
+
+class EligibilityResult(BaseModel):
+    decision: EligibilityDecision
+    reason: str
+
+
+class AfterSalesCaseCreate(BaseModel):
+    order_item_id: int = Field(gt=0)
+    after_sales_type: AfterSalesType
+    reason: str = Field(min_length=1, max_length=1000)
+
+    @field_validator("reason")
+    @classmethod
+    def reason_must_not_be_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("reason 不能为空")
+        return value
+
+
+class AfterSalesCaseCreated(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    order_item_id: int
+    type: AfterSalesType
+    status: AfterSalesStatus
+    reason: str
+
+
+class AfterSalesCaseRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    user_id: int
+    order_item_id: int
+    type: AfterSalesType
+    reason: str
+    status: AfterSalesStatus
+    refund_amount: Decimal | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class AfterSalesCaseListItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    order_item_id: int
+    type: AfterSalesType
+    status: AfterSalesStatus
+    reason: str
+    created_at: datetime
+    order_item: OrderItemRead
+
+
+class AfterSalesCaseDetail(AfterSalesCaseRead):
+    order_item: OrderItemRead
