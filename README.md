@@ -1,6 +1,6 @@
 # 智能电商售后系统
 
-Python 3.12 后端，当前提供订单/商品查询、确定性售后资格判断与申请创建、售后记录查询、Markdown 知识检索及 PostgreSQL 健康检查。当前不依赖 Agent、LLM、RAG 或外部 AI 服务。
+Python 3.12 后端，当前提供订单/商品查询、确定性售后资格判断与申请创建、售后记录查询、Conversation Core、Markdown 知识检索及 PostgreSQL 健康检查。当前不依赖 Agent Runtime、LLM、RAG 或外部 AI 服务。
 
 ## 已实现能力
 
@@ -8,6 +8,7 @@ Python 3.12 后端，当前提供订单/商品查询、确定性售后资格判�
 - 订单、订单项和商品查询；商品含品牌、型号、类别及基础质保月数。
 - 普通售后 `REFUND`、`EXCHANGE`、`RETURN_REFUND` 可通过 `POST /after-sales` 自助创建；基础质保资格判断与受控的 `WARRANTY_SERVICE` 创建由 Service 提供；售后列表和详情包含人工处理方式 `warranty_resolution`。
 - Markdown/YAML 知识文档查询；统一业务异常响应。
+- Conversation、Message、HandoffTicket 持久化；ConversationService 管理会话、消息与权限，HandoffService 管理转人工状态。`/conversations` REST API 可创建/查询/关闭会话并保存 USER 消息；当前无 Agent 自动回复、人工客服 HTTP API 或流式连接。
 - `/health` 执行数据库 `SELECT 1` 检查连接。
 
 当前认证仅使用开发/测试用 `X-User-Id`，不是生产身份认证。售后资格判断目前由 Service 提供，不单独暴露 HTTP 检查接口。

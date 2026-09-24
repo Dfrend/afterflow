@@ -1,6 +1,6 @@
 # 核心业务数据模型
 
-本文以 `app/models/` 当前 SQLAlchemy 2.x 定义为准。当前只实现五个核心业务实体；知识文档存于 Markdown 文件，Agent Runtime 实体尚未实现。
+本文以 `app/models/` 当前 SQLAlchemy 2.x 定义为准。当前实现五个售后业务实体及 Conversation、Message、HandoffTicket；知识文档存于 Markdown 文件，Agent Runtime 实体尚未实现。
 
 ## 实体与字段
 
@@ -11,7 +11,7 @@
 | `id` | Integer | 主键 |
 | `name` | String(255) | 非空 |
 
-用户关联多个订单和售后记录；数据库中没有 Thread 关系。
+用户关联多个订单、售后记录和 Conversation。
 
 ### Product (`products`)
 
@@ -71,12 +71,28 @@
 
 售后记录关联发起用户和订单项。PostgreSQL 部分唯一索引 `uq_after_sales_cases_order_item_effective` 按 `order_item_id` 唯一约束 `PENDING`、`PROCESSING`、`COMPLETED` 记录；`REJECTED`、`CANCELLED` 不占用该有效记录约束。
 
+### Conversation (`conversations`)
+
+`id` Integer PK；`user_id` 非空 FK `users.id`，RESTRICT 且有索引；`status` 非空 `ConversationStatus`；`created_at`、`updated_at` 为带时区时间；`closed_at` 可空。PostgreSQL 与 SQLite 的部分唯一索引 `uq_conversations_user_active` 保证每个用户最多一个非 CLOSED 会话。
+
+### Message (`messages`)
+
+`id` Integer PK；`conversation_id` 非空 FK `conversations.id`，RESTRICT 且有索引；`sender_type` 非空 `MessageSenderType`；`content` 非空 Text 且 trim 后非空；`sequence_no` 为正整数；`created_at` 为带时区时间。`UNIQUE(conversation_id, sequence_no)` 保证会话内顺序唯一。Message 创建后无编辑或删除 Service/API。
+
+### HandoffTicket (`handoff_tickets`)
+
+`id` Integer PK；`conversation_id` 非空 FK `conversations.id`，RESTRICT 且唯一；`status` 非空 `HandoffStatus`；`reason` 非空 `HandoffReason`；`summary` 非空 Text 且 trim 后非空；`related_order_item_id`、`related_after_sales_case_id` 为可空 RESTRICT FK 且有索引；`created_at` 为带时区时间，`accepted_at`、`closed_at` 可空。
+
 ## 枚举
 
 - `OrderStatus`：`PENDING_PAYMENT`、`PAID`、`SHIPPED`、`DELIVERED`、`COMPLETED`、`CANCELLED`
 - `AfterSalesType`：`REFUND`、`EXCHANGE`、`RETURN_REFUND`、`WARRANTY_SERVICE`
 - `WarrantyResolution`：`REPAIR`、`REPLACEMENT`；普通售后与新建质保请求默认均为 `null`，仅表示人工最终确定的处理方式
 - `AfterSalesStatus`：`PENDING`、`PROCESSING`、`COMPLETED`、`REJECTED`、`CANCELLED`
+- `ConversationStatus`：`AGENT_ACTIVE`、`HANDOFF_PENDING`、`HUMAN_ACTIVE`、`CLOSED`
+- `MessageSenderType`：`USER`、`AGENT`、`HUMAN`、`SYSTEM`
+- `HandoffStatus`：`PENDING`、`PROCESSING`、`CLOSED`
+- `HandoffReason`：`USER_REQUEST`、`MANUAL_REVIEW`、`AGENT_CANNOT_RESOLVE`、`KNOWLEDGE_INSUFFICIENT`、`TOOL_FAILURE`、`SYSTEM_ERROR`
 
 SQLAlchemy 使用非原生 Enum 并创建数据库 CHECK 约束，数据库保存上述字符串值。
 
@@ -85,13 +101,15 @@ SQLAlchemy 使用非原生 Enum 并创建数据库 CHECK 约束，数据库保�
 ```text
 User 1 ── * Order 1 ── * OrderItem * ── 1 Product
 User 1 ── * AfterSalesCase * ── 1 OrderItem
+User 1 ── * Conversation 1 ── * Message
+Conversation 1 ── 0..1 HandoffTicket
 ```
 
 `orders.user_id`、`after_sales_cases.user_id` 是 RESTRICT；`order_items.order_id` 是 CASCADE；`order_items.product_id`、`after_sales_cases.order_item_id` 是 RESTRICT。ORM 暴露相应 `relationship`；订单删除时 ORM 对订单项启用 `all, delete-orphan`。
 
 ## 当前不包含
 
-没有数据库版 `PolicyDocument`、Thread、Turn、Message、ToolCall、ApprovalRequest 或 HandoffTicket。知识使用仓库 `knowledge/` Markdown；Agent Runtime 数据模型留待后续阶段。
+没有数据库版 `PolicyDocument`、Turn、AgentRun、ToolCall 或 ApprovalRequest。知识使用仓库 `knowledge/` Markdown；Agent Runtime 数据模型留待后续阶段。
 
 ## 表创建与兼容升级
 

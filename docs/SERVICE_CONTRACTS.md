@@ -32,6 +32,24 @@
 
 有效/阻止重申状态为 `PENDING`、`PROCESSING`、`COMPLETED`；“进行中列表”仅含前两者。细则见 [BUSINESS_RULES.md](BUSINESS_RULES.md)。
 
+## ConversationService
+
+模块：`app.services.conversations.ConversationService`。
+
+- `create_conversation(user_id) -> Conversation`：创建默认 `AGENT_ACTIVE`；已有非 CLOSED 会话时 `DuplicateRequest(code="ACTIVE_CONVERSATION_EXISTS")`。
+- `get_conversation(conversation_id, user_id) -> Conversation`、`get_active_conversation(user_id) -> Conversation | None`、`list_user_conversations(user_id) -> list[Conversation]`、`list_messages(conversation_id, user_id) -> list[Message]`：读取并校验所有权；不存在 `CONVERSATION_NOT_FOUND`，越权 `CONVERSATION_ACCESS_DENIED`。
+- `add_user_message(conversation_id, user_id, content)`、`add_agent_message(conversation_id, content)`、`add_system_message(conversation_id, content)`、`add_human_message(conversation_id, content) -> Message`：按状态校验 sender，锁定会话后分配从 1 开始的 sequence，提交消息并刷新 `updated_at`。空内容为 `MESSAGE_CONTENT_EMPTY`，CLOSED 为 `CONVERSATION_CLOSED`，其他不允许的 sender 为 `MESSAGE_SENDER_NOT_ALLOWED`。
+- `close_conversation(conversation_id, user_id) -> Conversation`：仅用户自己的 `AGENT_ACTIVE` 可直接关闭；转人工中的会话由 HandoffService 关闭。写入 `closed_at` 和 `updated_at`；非法状态为 `CONVERSATION_STATE_INVALID`。
+
+## HandoffService
+
+模块：`app.services.handoffs.HandoffService`。
+
+- `request_handoff(conversation_id, reason, summary, related_order_item_id=None, related_after_sales_case_id=None) -> HandoffTicket`：仅 `AGENT_ACTIVE` 可调用，同一事务创建 `PENDING` Ticket 并转为 `HANDOFF_PENDING`；校验非空摘要和关联资源存在且属于会话用户。重复工单为 `HANDOFF_ALREADY_EXISTS`。
+- `accept_handoff(ticket_id) -> HandoffTicket`：`HANDOFF_PENDING/PENDING → HUMAN_ACTIVE/PROCESSING`，记录 `accepted_at`。
+- `close_handoff(ticket_id) -> HandoffTicket`：`HUMAN_ACTIVE/PROCESSING → CLOSED/CLOSED`，记录 Ticket 与 Conversation 关闭时间。
+- 非法状态为 `HANDOFF_STATE_INVALID`；Ticket 缺失为 `HANDOFF_NOT_FOUND`。每次变更在同一数据库事务提交，失败回滚。
+
 ## KnowledgeService
 
 模块：`app.services.knowledge.KnowledgeService`。当前没有名为 `PolicyService` 的实现。

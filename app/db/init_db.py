@@ -3,6 +3,9 @@ from app.db.migrations import upgrade_legacy_schema
 from app.db.session import engine
 from app.models import (  # noqa: F401
     AfterSalesCase,
+    Conversation,
+    Message,
+    HandoffTicket,
     Order,
     OrderItem,
     Product,

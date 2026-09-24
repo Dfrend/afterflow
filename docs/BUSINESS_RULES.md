@@ -50,3 +50,8 @@
 ## 明确不属于当前规则
 
 Markdown 知识内容只提供检索，不参与资格合并、覆盖或冲突裁决；未实现政策引擎、退款执行、售后审核、维修/换新履约和 LLM 判定。
+# Conversation Core 规则
+
+每个用户最多保留一个非 CLOSED Conversation；关闭后可新建，会话不能重开。用户只可读取自己的会话/消息、发送 USER 消息，并直接关闭自己的 AGENT_ACTIVE 会话。内部 AGENT、HUMAN、SYSTEM 消息按 `docs/conversation-design.md` 的 sender/状态表校验，CLOSED 会话拒绝所有新消息。
+
+转人工仅允许 `AGENT_ACTIVE → HANDOFF_PENDING → HUMAN_ACTIVE → CLOSED`，HandoffTicket 同步 `PENDING → PROCESSING → CLOSED`。每个会话最多一个 Ticket；转人工摘要非空，关联业务资源必须存在并属于会话用户。Conversation 与 Ticket 状态变更在同一事务提交。

@@ -28,3 +28,32 @@ class AfterSalesStatus(str, Enum):
     COMPLETED = "COMPLETED"
     REJECTED = "REJECTED"
     CANCELLED = "CANCELLED"
+
+
+class ConversationStatus(str, Enum):
+    AGENT_ACTIVE = "AGENT_ACTIVE"
+    HANDOFF_PENDING = "HANDOFF_PENDING"
+    HUMAN_ACTIVE = "HUMAN_ACTIVE"
+    CLOSED = "CLOSED"
+
+
+class MessageSenderType(str, Enum):
+    USER = "USER"
+    AGENT = "AGENT"
+    HUMAN = "HUMAN"
+    SYSTEM = "SYSTEM"
+
+
+class HandoffStatus(str, Enum):
+    PENDING = "PENDING"
+    PROCESSING = "PROCESSING"
+    CLOSED = "CLOSED"
+
+
+class HandoffReason(str, Enum):
+    USER_REQUEST = "USER_REQUEST"
+    MANUAL_REVIEW = "MANUAL_REVIEW"
+    AGENT_CANNOT_RESOLVE = "AGENT_CANNOT_RESOLVE"
+    KNOWLEDGE_INSUFFICIENT = "KNOWLEDGE_INSUFFICIENT"
+    TOOL_FAILURE = "TOOL_FAILURE"
+    SYSTEM_ERROR = "SYSTEM_ERROR"

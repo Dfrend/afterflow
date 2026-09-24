@@ -1,6 +1,6 @@
 # 当前系统架构
 
-本文记录仓库当前已实现的系统边界。Agent、Tool、LLM、RAG 和人工转接尚未实现；下一阶段边界见本文末尾。
+本文记录仓库当前已实现的系统边界。Conversation Core 和转人工状态机已实现；Agent Runtime、Tool、LLM、RAG 和完整人工客服系统尚未实现。
 
 ## 总体结构
 
@@ -34,8 +34,9 @@ KnowledgeService
 - **Product**：`/products/{product_id}`、`ProductService` 和 `ProductRepository` 提供商品基础信息，包括品牌、型号、类别和质保月数。
 - **AfterSales**：`AfterSalesService` 负责确定性基础资格、普通售后自助创建、受控的 `WARRANTY_SERVICE` 创建、用户售后列表/详情及订单项进行中售后查询。`POST /after-sales` 仅接受 `REFUND`、`EXCHANGE`、`RETURN_REFUND`。质保创建时 `warranty_resolution=null`；`REPAIR` / `REPLACEMENT` 表示人工最终处理方式，当前未实现人工审核流程。
 - **Knowledge / Policy**：当前真实名称是 `KnowledgeService`，不是独立的 `PolicyService`。它读取根目录 `knowledge/` 中带 YAML Front Matter 的 Markdown，支持 metadata 过滤和商品相关知识查询，不判断政策适用结果。
+- **Conversation Core**：`ConversationService` 经 Repository 管理用户会话、USER/AGENT/SYSTEM/HUMAN 消息、所有权与状态校验。`HandoffService` 原子地推进 Conversation 与 HandoffTicket 状态。基础 `/conversations` REST API 只接受 USER 消息，不触发 Agent 或 LLM；Handoff 暂无 HTTP 管理接口。
 - **Exception**：`app/core/exceptions.py` 定义业务异常；`app/core/exception_handlers.py` 集中处理业务、HTTP、知识加载和未知异常。
-- **Database**：SQLAlchemy 2.x ORM、统一 Settings/环境变量、请求级 Session 和 PostgreSQL。`app/db/init_db.py` 使用 `Base.metadata.create_all()` 并执行已有结构的兼容升级；项目当前没有 Alembic。
+- **Database**：SQLAlchemy 2.x ORM、统一 Settings/环境变量、请求级 Session 和 PostgreSQL。`app/db/init_db.py` 使用 `Base.metadata.create_all()` 创建包含 Conversation Core 的表，并执行已有结构的兼容升级；项目当前没有 Alembic。
 - **Tests**：pytest 覆盖模型、API、Service、异常、知识解析和端到端售后链路；真实 PostgreSQL Seed 验收由环境变量显式启用。
 
 ## 分层职责

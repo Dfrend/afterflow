@@ -25,7 +25,12 @@ from app.models import (
     OrderStatus,
     Product,
     User,
+    ConversationStatus, HandoffReason, HandoffStatus,
 )
+from app.repositories.conversations import ConversationRepository, MessageRepository
+from app.repositories.handoffs import HandoffRepository
+from app.services.conversations import ConversationService
+from app.services.handoffs import HandoffService
 from app.repositories.after_sales import AfterSalesRepository
 from app.repositories.orders import OrderRepository
 from app.repositories.products import ProductRepository
@@ -42,6 +47,33 @@ from app.services.products import ProductService
     "set AFTERFLOW_RUN_POSTGRES_ACCEPTANCE=1 to run PostgreSQL acceptance",
 )
 class PostgreSQLSeedAcceptanceTests(unittest.TestCase):
+    def test_conversation_core_transaction_in_postgres(self) -> None:
+        connection = engine.connect()
+        outer = connection.begin()
+        try:
+            factory = sessionmaker(bind=connection, expire_on_commit=False,
+                                   join_transaction_mode="create_savepoint")
+            with factory() as db:
+                user = User(name="Conversation acceptance")
+                db.add(user)
+                db.commit()
+                conversations = ConversationRepository(db)
+                service = ConversationService(conversations, MessageRepository(db))
+                handoff = HandoffService(HandoffRepository(db), conversations)
+                conversation = service.create_conversation(user.id)
+                message = service.add_user_message(conversation.id, user.id, "hello")
+                self.assertEqual(message.sequence_no, 1)
+                ticket = handoff.request_handoff(conversation.id, HandoffReason.USER_REQUEST, "need help")
+                self.assertEqual((conversation.status, ticket.status),
+                                 (ConversationStatus.HANDOFF_PENDING, HandoffStatus.PENDING))
+                handoff.accept_handoff(ticket.id)
+                handoff.close_handoff(ticket.id)
+                self.assertEqual((conversation.status, ticket.status),
+                                 (ConversationStatus.CLOSED, HandoffStatus.CLOSED))
+        finally:
+            outer.rollback()
+            connection.close()
+
     def test_legacy_warranty_values_upgrade_idempotently(self) -> None:
         with engine.connect() as connection:
             transaction = connection.begin()

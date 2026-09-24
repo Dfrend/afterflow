@@ -1,22 +1,45 @@
-# Conversation 与人工接管设计
+# Conversation Core 设计
 
-本文描述 Afterflow 下一阶段的会话域设计。
+本文定义 Afterflow 下一阶段 Conversation Core 的实现规格。
 
-本文属于**待实现设计**。当前仓库尚未实现 Conversation、Message、HandoffTicket、Agent Runtime 或人工客服流程。
+Conversation Core 已按本文实现；本文保留为设计依据。Agent Runtime、LLM、Tool Calling 和完整人工客服系统仍未实现。
 
 ---
 
-## 1. 核心实体
+## 1. 实现范围
 
-第一阶段只引入：
+Conversation Core 只实现：
 
 ```text
 Conversation
 Message
 HandoffTicket
+
+ConversationService
+HandoffService
+
+基础 REST API
+状态机
+持久化
+权限、事务和并发约束
+测试
 ```
 
-不提前增加 ToolCall、AgentRun、Turn、AgentMemory、ApprovalRequest 等模型。
+本阶段不实现：
+
+```text
+Agent Runtime
+LLM
+Tool Calling
+SSE / WebSocket
+AgentRun
+Turn
+ToolCall 持久化
+AgentMemory
+ApprovalRequest
+客服账号体系
+复杂工单系统
+```
 
 ---
 
@@ -24,47 +47,54 @@ HandoffTicket
 
 Conversation 表示一次持续的客服会话。
 
-建议字段：
+字段：
 
-| 字段           | 说明      |
-| ------------ | ------- |
-| `id`         | 会话 ID   |
-| `user_id`    | 所属用户    |
-| `status`     | 当前状态    |
-| `created_at` | 创建时间    |
-| `updated_at` | 更新时间    |
-| `closed_at`  | 关闭时间，可空 |
+| 字段           | 约束                      |
+| ------------ | ----------------------- |
+| `id`         | Integer PK              |
+| `user_id`    | FK `users.id`，非空，有索引    |
+| `status`     | `ConversationStatus`，非空 |
+| `created_at` | timezone-aware DateTime |
+| `updated_at` | timezone-aware DateTime |
+| `closed_at`  | nullable DateTime       |
 
-Conversation 不保存：
+状态：
 
 ```text
-current_order_id
-current_product_id
-intent
-agent_memory
-tool_results
+AGENT_ACTIVE
+HANDOFF_PENDING
+HUMAN_ACTIVE
+CLOSED
 ```
 
-这些属于 Agent Runtime 上下文。
+规则：
+
+* 新建 Conversation 默认 `AGENT_ACTIVE`；
+* 一个用户最多只能有一个非 `CLOSED` Conversation；
+* `CLOSED` 后不能 reopen；
+* 用户再次咨询时创建新的 Conversation；
+* `updated_at` 表示最近会话活动时间，新增消息或状态变化时更新。
+
+数据库应对“一个用户最多一个活跃 Conversation”提供最终约束，优先使用 PostgreSQL 部分唯一索引。
 
 ---
 
 ## 3. Message
 
-Message 表示 Conversation 中实际发生的用户可见消息。
+Message 表示用户可见的真实会话记录。
 
-建议字段：
+字段：
 
-| 字段                | 说明    |
-| ----------------- | ----- |
-| `id`              | 消息 ID |
-| `conversation_id` | 所属会话  |
-| `sender_type`     | 发送者   |
-| `content`         | 消息正文  |
-| `sequence_no`     | 会话内顺序 |
-| `created_at`      | 创建时间  |
+| 字段                | 约束                      |
+| ----------------- | ----------------------- |
+| `id`              | Integer PK              |
+| `conversation_id` | FK，非空，有索引               |
+| `sender_type`     | `MessageSenderType`     |
+| `content`         | Text，非空、trim 后不能为空      |
+| `sequence_no`     | Integer，非空              |
+| `created_at`      | timezone-aware DateTime |
 
-发送者类型：
+发送者：
 
 ```text
 USER
@@ -73,44 +103,79 @@ HUMAN
 SYSTEM
 ```
 
-建议约束：
+约束：
 
 ```text
 UNIQUE(conversation_id, sequence_no)
 ```
 
-Tool 调用、LLM 内部执行过程和异常日志不属于 Message。
+`sequence_no` 从 1 开始。
+
+新增消息时应在事务中锁定 Conversation，保证并发情况下消息顺序不会重复。
+
+Message 创建后不支持修改或删除。
+
+### 持久化内容
+
+保存：
+
+* 用户实际消息；
+* Agent 最终展示给用户的回复；
+* 人工客服回复；
+* 必要的 SYSTEM 状态提示。
+
+不保存到 Message：
+
+* Prompt；
+* Agent 内部上下文；
+* ToolCall；
+* Tool 参数和返回值；
+* LLM 中间结果；
+* 重试过程；
+* 异常堆栈；
+* token 统计。
+
+Message 是会话历史，不是 Agent 执行日志。
 
 ---
 
-## 4. HandoffTicket
+## 4. 不同状态允许的 Message
 
-HandoffTicket 表示当前问题需要人工继续处理。
+| Conversation 状态   | USER | AGENT | HUMAN | SYSTEM |
+| ----------------- | ---: | ----: | ----: | -----: |
+| `AGENT_ACTIVE`    |    ✓ |     ✓ |     ✗ |      ✓ |
+| `HANDOFF_PENDING` |    ✓ |     ✗ |     ✗ |      ✓ |
+| `HUMAN_ACTIVE`    |    ✓ |     ✗ |     ✓ |      ✓ |
+| `CLOSED`          |    ✗ |     ✗ |     ✗ |      ✗ |
 
-建议字段：
-
-| 字段                            | 说明              |
-| ----------------------------- | --------------- |
-| `id`                          | Ticket ID       |
-| `conversation_id`             | 来源 Conversation |
-| `status`                      | 人工处理状态          |
-| `reason`                      | 转人工原因           |
-| `summary`                     | 当前问题摘要          |
-| `related_order_item_id`       | 相关订单商品，可空       |
-| `related_after_sales_case_id` | 相关售后，可空         |
-| `created_at`                  | 创建时间            |
-| `accepted_at`                 | 人工接入时间，可空       |
-| `closed_at`                   | 关闭时间，可空         |
-
-第一阶段一个 Conversation 最多存在一个 HandoffTicket。
-
-暂不区分具体人工客服 `assignee`，默认只有一个逻辑人工处理入口。
+ConversationService 必须校验这些规则。
 
 ---
 
-## 5. HandoffReason
+## 5. HandoffTicket
 
-第一阶段支持：
+HandoffTicket 表示当前 Conversation 需要人工继续处理。
+
+字段：
+
+| 字段                            | 约束                |
+| ----------------------------- | ----------------- |
+| `id`                          | Integer PK        |
+| `conversation_id`             | FK，非空，UNIQUE      |
+| `status`                      | `HandoffStatus`   |
+| `reason`                      | `HandoffReason`   |
+| `summary`                     | Text，非空           |
+| `related_order_item_id`       | nullable FK       |
+| `related_after_sales_case_id` | nullable FK       |
+| `created_at`                  | DateTime          |
+| `accepted_at`                 | nullable DateTime |
+| `closed_at`                   | nullable DateTime |
+
+一个 Conversation 第一阶段最多一个 HandoffTicket。
+
+当前不记录具体 `assignee`。
+
+HandoffReason：
 
 ```text
 USER_REQUEST
@@ -121,108 +186,37 @@ TOOL_FAILURE
 SYSTEM_ERROR
 ```
 
-其中 `summary` 用于让人工快速了解：
-
-* 用户诉求；
-* 订单和商品；
-* 已完成的查询；
-* 已执行的故障排查；
-* Service 重要结果；
-* 当前尚未解决的问题。
-
-summary 不替代完整 Message 历史。
-
----
-
-## 6. Conversation 状态机
-
-只保留四个状态：
+HandoffStatus：
 
 ```text
-AGENT_ACTIVE
-HANDOFF_PENDING
-HUMAN_ACTIVE
+PENDING
+PROCESSING
 CLOSED
 ```
 
-状态流：
-
-```text
-                  ┌──────────────┐
-                  │ AGENT_ACTIVE │
-                  └──────┬───────┘
-                         │
-              ┌──────────┴──────────┐
-              │                     │
-           问题结束              需要人工
-              │                     │
-              ▼                     ▼
-          ┌────────┐        ┌─────────────────┐
-          │ CLOSED │        │ HANDOFF_PENDING │
-          └────────┘        └────────┬────────┘
-                                     │
-                                  人工接入
-                                     ▼
-                             ┌──────────────┐
-                             │ HUMAN_ACTIVE │
-                             └──────┬───────┘
-                                    │
-                                 处理完成
-                                    ▼
-                                ┌────────┐
-                                │ CLOSED │
-                                └────────┘
-```
-
-不增加 `WAITING_USER`。等待用户回复属于普通会话行为。
+`summary` 必填，即使用户第一句话就是“转人工”。
 
 ---
 
-## 7. 状态下的消息路由
+## 6. 状态机
 
-### AGENT_ACTIVE
-
-```text
-USER Message
-→ Agent Runtime
-```
-
-Agent 可以查询业务、Knowledge、补问和执行允许的 Tool。
-
-### HANDOFF_PENDING
-
-用户消息继续保存，但：
+Conversation：
 
 ```text
-不再触发 Agent 自动业务处理
+AGENT_ACTIVE
+   ├─ 问题结束 → CLOSED
+   └─ 请求人工 → HANDOFF_PENDING
+                      ↓
+                  人工接受
+                      ↓
+                 HUMAN_ACTIVE
+                      ↓
+                  处理完成
+                      ↓
+                    CLOSED
 ```
 
-### HUMAN_ACTIVE
-
-```text
-USER Message
-→ 人工客服
-```
-
-人工回复保存为：
-
-```text
-sender_type = HUMAN
-```
-
-Agent 不自动回复。
-
-### CLOSED
-
-不继续向原 Conversation 写入新的普通客服消息。
-
-用户再次咨询时创建新的 Conversation。
-
----
-
-## 8. HandoffTicket 状态
-
-第一阶段：
+HandoffTicket：
 
 ```text
 PENDING
@@ -243,182 +237,211 @@ HandoffTicket.CLOSED
 ↔ Conversation.CLOSED
 ```
 
-第一阶段 Handoff 完成时同时关闭 Conversation。
-
 ---
 
-## 9. 原子性要求
+## 7. Handoff 操作规则
 
-以下操作中 Conversation 和 HandoffTicket 状态必须在同一事务中修改：
+### request_handoff()
+
+只允许：
 
 ```text
-request_handoff()
-accept_handoff()
-close_handoff()
+Conversation.AGENT_ACTIVE
+→ HANDOFF_PENDING
 ```
 
-例如：
+同时创建：
 
 ```text
-创建 HandoffTicket(PENDING)
+HandoffTicket.PENDING
+```
+
+两项修改必须在同一事务中完成。
+
+重复 Handoff 必须拒绝。
+
+### accept_handoff()
+
+只允许：
+
+```text
+Conversation.HANDOFF_PENDING
 +
-Conversation → HANDOFF_PENDING
+HandoffTicket.PENDING
 ```
 
-必须同时成功或同时失败。
-
-不能出现：
+转换为：
 
 ```text
-Conversation = HANDOFF_PENDING
-但没有 HandoffTicket
+Conversation.HUMAN_ACTIVE
++
+HandoffTicket.PROCESSING
 ```
 
-只有 HandoffTicket 成功持久化后，系统才能告诉用户已经完成转人工。
+同一事务完成。
 
-如果数据库等 Handoff 基础设施本身不可用，只能告知系统异常，不能伪造成功转接。
+### close_handoff()
+
+只允许：
+
+```text
+Conversation.HUMAN_ACTIVE
++
+HandoffTicket.PROCESSING
+```
+
+转换为：
+
+```text
+Conversation.CLOSED
++
+HandoffTicket.CLOSED
+```
+
+并写入相应关闭时间。
+
+只有 HandoffTicket 真正创建成功后，系统才能认为转人工成功。
 
 ---
 
-## 10. 与 AfterSalesCase 的关系
+## 8. ConversationService
 
-三个对象保持独立：
-
-```text
-Conversation
-= 聊了什么
-
-AfterSalesCase
-= 形成了什么售后业务
-
-HandoffTicket
-= 什么问题需要人工处理
-```
-
-例如质保：
+第一阶段建议提供：
 
 ```text
-基础质保数据无法确定
-→ HandoffTicket
-→ 没有 AfterSalesCase
+create_conversation(user_id)
+get_conversation(conversation_id, user_id)
+get_active_conversation(user_id)
+list_user_conversations(user_id)
+list_messages(conversation_id, user_id)
+
+add_user_message(conversation_id, user_id, content)
+add_agent_message(conversation_id, content)
+add_system_message(conversation_id, content)
+add_human_message(conversation_id, content)
+
+close_conversation(conversation_id, user_id)
 ```
 
-而：
+职责：
 
-```text
-WARRANTY_SERVICE 已正式创建
-→ AfterSalesCase
-→ HandoffTicket
-→ 人工判断 REPAIR / REPLACEMENT
-```
+* Conversation 所有权校验；
+* 状态校验；
+* Message sender/state 校验；
+* Message 顺序；
+* Conversation 生命周期；
+* `updated_at` / `closed_at` 更新。
+
+Agent、API 或其他调用方不得直接修改 Conversation ORM 状态。
 
 ---
 
-## 11. Service 边界
+## 9. HandoffService
 
-后续建议形成：
-
-### ConversationService
-
-负责：
+建议提供：
 
 ```text
-create_conversation()
-get_conversation()
-add_user_message()
-add_agent_message()
-add_human_message()
-close_conversation()
+request_handoff(
+    conversation_id,
+    reason,
+    summary,
+    related_order_item_id=None,
+    related_after_sales_case_id=None,
+)
+
+accept_handoff(ticket_id)
+
+close_handoff(ticket_id)
 ```
 
-以及会话归属、状态校验和消息顺序。
+职责：
 
-### HandoffService
-
-负责：
-
-```text
-request_handoff()
-accept_handoff()
-close_handoff()
-```
-
-以及 Ticket 与 Conversation 状态同步。
-
-Agent 不直接修改 Conversation 或 Handoff 数据库状态。
+* HandoffTicket 生命周期；
+* Conversation 与 Ticket 状态同步；
+* 防止重复 Handoff；
+* 校验关联资源是否存在；
+* 保证事务原子性。
 
 ---
 
-## 12. 与 Agent Runtime 的边界
+## 10. REST API
 
-Conversation 层负责：
+Conversation Core 第一阶段只使用普通 REST，不实现流式返回。
 
-```text
-会话生命周期
-消息持久化
-当前处理方
-人工接管
-消息路由
-```
-
-Agent Runtime 负责：
+建议：
 
 ```text
-理解用户意图
-构建上下文
-Tool Calling
-多轮补问
-错误恢复
-Loop Guard
-生成回复
-决定是否请求 Handoff
+POST /conversations
+GET  /conversations
+GET  /conversations/{conversation_id}
+GET  /conversations/{conversation_id}/messages
+
+POST /conversations/{conversation_id}/messages
+POST /conversations/{conversation_id}/close
 ```
 
-未来 Agent 仍通过 Tool 调用现有：
+其中：
 
 ```text
-OrderService
-ProductService
-AfterSalesService
-KnowledgeService
+POST /conversations/{conversation_id}/messages
 ```
 
-不直接访问 Repository 或数据库。
+本阶段只负责：
+
+```text
+校验用户
+→ 保存 USER Message
+→ 返回 Message
+```
+
+不调用 LLM。
+
+Handoff 第一阶段以 Service 为主完成测试；如无当前实际前端需要，不必提前建设完整人工客服 HTTP API。
 
 ---
 
-## 13. 当前阶段不设计
+## 11. 权限
 
-暂不增加：
+用户只能：
 
-```text
-Turn
-AgentRun
-ToolCall 持久化
-AgentMemory
-ContextSnapshot
-ApprovalRequest
-客服账号体系
-客服分组与队列
-SLA / Priority
-多次 Handoff
-Agent 辅助人工
-```
+* 查询自己的 Conversation；
+* 查询自己的 Message；
+* 向自己的 Conversation 写 USER Message；
+* 关闭自己的可关闭 Conversation。
 
-只有核心场景实际需要时再扩展。
+`AGENT`、`SYSTEM`、`HUMAN` Message 由内部 Service 调用产生，不允许普通用户伪造 sender 类型。
 
 ---
 
-## 14. 实现完成后的文档同步
+## 12. 与现有业务的边界
 
-Conversation / Message / HandoffTicket 实现并测试通过后，再更新当前权威文档：
+Conversation Core 不复制现有业务规则。
+
+未来：
 
 ```text
-data-model.md
-architecture.md
-data-flow.md
-SERVICE_CONTRACTS.md
-AGENTS.md
+Conversation / Agent Runtime
+→ Tool
+→ OrderService / ProductService / AfterSalesService / KnowledgeService
 ```
 
-实现前不要把这些能力描述为当前已有功能。
+权限、售后资格、质保期限、重复申请等仍由现有 Service 判断。
+
+Conversation、AfterSalesCase、HandoffTicket 保持独立。
+
+---
+
+## 13. 验收条件
+
+至少验证：
+
+* 用户只能访问自己的 Conversation；
+* 一个用户最多一个活跃 Conversation；
+* CLOSED 后不能继续写消息；
+* Message sequence 连续且并发下不重复；
+* Message sender 与 Conversation 状态规则正确；
+* request / accept / close Handoff 状态正确；
+* Conversation 与 HandoffTicket 状态始终一致；
+* Handoff 状态变化具有事务原子性；
+* 一个 Conversation 不能创建多个 HandoffTicket；
+* 不产生 Agent Runtime、ToolCall、LLM 等超出范围的实现。

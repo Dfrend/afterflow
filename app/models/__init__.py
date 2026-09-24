@@ -1,7 +1,11 @@
 """Core business SQLAlchemy models."""
 
 from app.models.after_sales_case import AfterSalesCase
-from app.models.enums import AfterSalesStatus, AfterSalesType, OrderStatus, WarrantyResolution
+from app.models.conversation import Conversation
+from app.models.message import Message
+from app.models.handoff_ticket import HandoffTicket
+from app.models.enums import (AfterSalesStatus, AfterSalesType, OrderStatus, WarrantyResolution,
+                              ConversationStatus, MessageSenderType, HandoffStatus, HandoffReason)
 from app.models.order import Order
 from app.models.order_item import OrderItem
 from app.models.product import Product
@@ -9,6 +13,8 @@ from app.models.user import User
 
 __all__ = [
     "AfterSalesCase",
+    "Conversation", "Message", "HandoffTicket",
+    "ConversationStatus", "MessageSenderType", "HandoffStatus", "HandoffReason",
     "AfterSalesStatus",
     "AfterSalesType",
     "WarrantyResolution",

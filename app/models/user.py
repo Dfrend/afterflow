@@ -8,6 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
 
 if TYPE_CHECKING:
+    from app.models.conversation import Conversation
     from app.models.after_sales_case import AfterSalesCase
     from app.models.order import Order
 
@@ -26,3 +27,4 @@ class User(Base):
         back_populates="user",
         passive_deletes=True,
     )
+    conversations: Mapped[list[Conversation]] = relationship(back_populates="user", passive_deletes=True)
