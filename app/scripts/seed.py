@@ -17,6 +17,7 @@ from app.models import (
     OrderStatus,
     Product,
     User,
+    WarrantyResolution,
 )
 
 
@@ -134,7 +135,7 @@ ORDER_SEEDS = (
         delivered_days_ago=None,
     ),
     OrderSeed(
-        key="warranty_repair",
+        key="warranty_processing",
         user_key="bob",
         product_key="earbuds",
         status=OrderStatus.DELIVERED,
@@ -144,7 +145,7 @@ ORDER_SEEDS = (
         delivered_days_ago=30,
     ),
     OrderSeed(
-        key="warranty_replacement",
+        key="warranty_pending",
         user_key="alice",
         product_key="stand",
         status=OrderStatus.DELIVERED,
@@ -255,6 +256,7 @@ def _get_or_create_case(
     status: AfterSalesStatus,
     reason: str,
     refund_amount: Decimal | None,
+    warranty_resolution: WarrantyResolution | None = None,
 ) -> AfterSalesCase:
     case = session.scalar(
         select(AfterSalesCase).where(
@@ -274,6 +276,7 @@ def _get_or_create_case(
     case.status = status
     case.reason = reason
     case.refund_amount = refund_amount
+    case.warranty_resolution = warranty_resolution
     session.flush()
     return case
 
@@ -325,19 +328,20 @@ def seed() -> None:
             _get_or_create_case(
                 session,
                 users["bob"],
-                seeded_orders["warranty_repair"][1],
-                AfterSalesType.WARRANTY_REPAIR,
+                seeded_orders["warranty_processing"][1],
+                AfterSalesType.WARRANTY_SERVICE,
                 AfterSalesStatus.PROCESSING,
                 "耳机出现故障，申请质保维修",
                 None,
+                WarrantyResolution.REPAIR,
             ),
             _get_or_create_case(
                 session,
                 users["alice"],
-                seeded_orders["warranty_replacement"][1],
-                AfterSalesType.WARRANTY_REPLACEMENT,
+                seeded_orders["warranty_pending"][1],
+                AfterSalesType.WARRANTY_SERVICE,
                 AfterSalesStatus.PENDING,
-                "商品在质保期内故障，申请质保换新",
+                "商品在质保期内故障，提交质保服务请求",
                 None,
             ),
         ]

@@ -16,6 +16,7 @@ from app.models import (
     OrderStatus,
     Product,
     User,
+    WarrantyResolution,
 )
 from app.schemas.after_sales import AfterSalesCaseRead
 
@@ -67,7 +68,8 @@ class ProductAndAfterSalesModelTests(unittest.TestCase):
                 db.commit()
             db.rollback()
 
-    def test_all_five_after_sales_types_persist_and_validate_in_schema(self) -> None:
+    def test_four_after_sales_types_and_resolutions_persist_and_serialize(self) -> None:
+        self.assertEqual([type_.value for type_ in AfterSalesType], ["REFUND", "EXCHANGE", "RETURN_REFUND", "WARRANTY_SERVICE"])
         with self.session_factory() as db:
             user = User(name="Schema Test User")
             product = Product(
@@ -113,6 +115,15 @@ class ProductAndAfterSalesModelTests(unittest.TestCase):
 
             saved_cases = db.scalars(select(AfterSalesCase).order_by(AfterSalesCase.id)).all()
             self.assertEqual([case.type for case in saved_cases], list(AfterSalesType))
+            warranty = saved_cases[-1]
+            for resolution in (None, WarrantyResolution.REPAIR, WarrantyResolution.REPLACEMENT):
+                warranty.warranty_resolution = resolution
+                db.commit()
+                db.refresh(warranty)
+                self.assertEqual(warranty.warranty_resolution, resolution)
+                self.assertEqual(AfterSalesCaseRead.model_validate(warranty).warranty_resolution, resolution)
+            warranty.warranty_resolution = None
+            db.commit()
             self.assertEqual(
                 [AfterSalesCaseRead.model_validate(case).type for case in saved_cases],
                 list(AfterSalesType),

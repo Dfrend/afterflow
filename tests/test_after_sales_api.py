@@ -19,6 +19,7 @@ from app.models import (
     OrderStatus,
     Product,
     User,
+    WarrantyResolution,
 )
 
 
@@ -138,25 +139,29 @@ class AfterSalesCreationApiTests(unittest.TestCase):
             db.commit()
             return case.id
 
-    def test_creates_eligible_ordinary_case(self) -> None:
-        response = self._post(self.owner_item_id)
+    def test_creates_each_eligible_ordinary_type(self) -> None:
+        for case_type in (AfterSalesType.REFUND, AfterSalesType.EXCHANGE, AfterSalesType.RETURN_REFUND):
+            with self.subTest(case_type=case_type):
+                response = self._post(self.owner_item_id, case_type)
+                self.assertEqual(response.status_code, 201, response.text)
+                self.assertEqual(response.json()["type"], case_type.value)
+                self.assertEqual(response.json()["status"], "PENDING")
+                self.assertIsNone(response.json()["warranty_resolution"])
+                with self.session_factory() as db:
+                    saved = db.scalar(select(AfterSalesCase))
+                    self.assertEqual(saved.order_item_id, self.owner_item_id)
+                    db.delete(saved)
+                    db.commit()
 
-        self.assertEqual(response.status_code, 201, response.text)
-        self.assertEqual(response.json()["type"], "RETURN_REFUND")
-        self.assertEqual(response.json()["status"], "PENDING")
+    def test_rejects_warranty_type_without_creating_case(self) -> None:
+        response = self._post(self.owner_item_id, AfterSalesType.WARRANTY_SERVICE)
+        self.assertEqual(response.status_code, 422)
         with self.session_factory() as db:
-            saved = db.scalar(select(AfterSalesCase))
-            self.assertEqual(saved.order_item_id, self.owner_item_id)
-
-    def test_creates_warranty_case_pending_manual_review(self) -> None:
-        response = self._post(
-            self.owner_item_id,
-            AfterSalesType.WARRANTY_REPAIR,
-        )
-
-        self.assertEqual(response.status_code, 201, response.text)
-        self.assertEqual(response.json()["type"], "WARRANTY_REPAIR")
-        self.assertEqual(response.json()["status"], "PENDING")
+            self.assertIsNone(db.scalar(select(AfterSalesCase.id)))
+        schema = self.client.get("/openapi.json").json()
+        request_schema = schema["components"]["schemas"]["AfterSalesCaseCreate"]
+        allowed = request_schema["properties"]["after_sales_type"]["enum"]
+        self.assertEqual(allowed, ["REFUND", "EXCHANGE", "RETURN_REFUND"])
 
     def test_rejects_another_users_order_item(self) -> None:
         response = self._post(self.other_user_item_id)
@@ -271,9 +276,11 @@ class AfterSalesCreationApiTests(unittest.TestCase):
             user_id=self.other_user_id,
         )
         with self.session_factory() as db:
+            db.get(AfterSalesCase, older_case_id).type = AfterSalesType.WARRANTY_SERVICE
             db.get(AfterSalesCase, older_case_id).created_at = datetime(
                 2025, 1, 1, tzinfo=timezone.utc
             )
+            db.get(AfterSalesCase, older_case_id).warranty_resolution = WarrantyResolution.REPAIR
             db.get(AfterSalesCase, newer_case_id).created_at = datetime(
                 2025, 1, 2, tzinfo=timezone.utc
             )
@@ -290,6 +297,7 @@ class AfterSalesCreationApiTests(unittest.TestCase):
         self.assertNotIn(other_case_id, [case["id"] for case in results])
         self.assertEqual(results[0]["order_item"]["product"]["name"], "Test headset")
         self.assertIn("created_at", results[0])
+        self.assertEqual(results[1]["warranty_resolution"], "REPAIR")
 
     def test_detail_returns_order_item_product_and_case_fields(self) -> None:
         case_id = self._add_existing_case(
@@ -310,6 +318,7 @@ class AfterSalesCreationApiTests(unittest.TestCase):
         self.assertEqual(body["order_item"]["quantity"], 1)
         self.assertIn("created_at", body)
         self.assertIn("updated_at", body)
+        self.assertIsNone(body["warranty_resolution"])
 
     def test_user_cannot_read_another_users_case(self) -> None:
         case_id = self._add_existing_case(

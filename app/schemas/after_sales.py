@@ -1,10 +1,11 @@
 from enum import Enum
 from datetime import datetime
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.models import AfterSalesStatus, AfterSalesType
+from app.models import AfterSalesStatus, AfterSalesType, WarrantyResolution
 from app.schemas.orders import OrderItemRead
 
 
@@ -21,7 +22,11 @@ class EligibilityResult(BaseModel):
 
 class AfterSalesCaseCreate(BaseModel):
     order_item_id: int = Field(gt=0)
-    after_sales_type: AfterSalesType
+    after_sales_type: Literal[
+        AfterSalesType.REFUND,
+        AfterSalesType.EXCHANGE,
+        AfterSalesType.RETURN_REFUND,
+    ]
     reason: str = Field(min_length=1, max_length=1000)
 
     @field_validator("reason")
@@ -41,6 +46,7 @@ class AfterSalesCaseCreated(BaseModel):
     type: AfterSalesType
     status: AfterSalesStatus
     reason: str
+    warranty_resolution: WarrantyResolution | None
 
 
 class AfterSalesCaseRead(BaseModel):
@@ -53,6 +59,7 @@ class AfterSalesCaseRead(BaseModel):
     reason: str
     status: AfterSalesStatus
     refund_amount: Decimal | None
+    warranty_resolution: WarrantyResolution | None
     created_at: datetime
     updated_at: datetime
 
@@ -65,6 +72,7 @@ class AfterSalesCaseListItem(BaseModel):
     type: AfterSalesType
     status: AfterSalesStatus
     reason: str
+    warranty_resolution: WarrantyResolution | None
     created_at: datetime
     order_item: OrderItemRead
 

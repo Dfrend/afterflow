@@ -15,7 +15,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
-from app.models.enums import AfterSalesStatus, AfterSalesType
+from app.models.enums import AfterSalesStatus, AfterSalesType, WarrantyResolution
 
 if TYPE_CHECKING:
     from app.models.order_item import OrderItem
@@ -75,6 +75,17 @@ class AfterSalesCase(TimestampMixin, Base):
     )
     refund_amount: Mapped[float | None] = mapped_column(
         Numeric(12, 2),
+        nullable=True,
+    )
+    warranty_resolution: Mapped[WarrantyResolution | None] = mapped_column(
+        SAEnum(
+            WarrantyResolution,
+            name="warranty_resolution",
+            native_enum=False,
+            create_constraint=True,
+            validate_strings=True,
+            values_callable=lambda enum_type: [item.value for item in enum_type],
+        ),
         nullable=True,
     )
 

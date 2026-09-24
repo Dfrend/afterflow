@@ -10,11 +10,12 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.exceptions import PermissionDenied
 from app.db.session import engine, get_db
+from app.db.migrations import upgrade_legacy_schema
 from app.main import app
 from app.models import (
     AfterSalesStatus,
@@ -41,6 +42,51 @@ from app.services.products import ProductService
     "set AFTERFLOW_RUN_POSTGRES_ACCEPTANCE=1 to run PostgreSQL acceptance",
 )
 class PostgreSQLSeedAcceptanceTests(unittest.TestCase):
+    def test_legacy_warranty_values_upgrade_idempotently(self) -> None:
+        with engine.connect() as connection:
+            transaction = connection.begin()
+            try:
+                seeded = connection.execute(text(
+                    "SELECT id, status, warranty_resolution FROM after_sales_cases "
+                    "WHERE type = 'WARRANTY_SERVICE' ORDER BY id"
+                )).all()
+                self.assertEqual(len(seeded), 2, "Seed should contain two warranty cases")
+                self.assertEqual({(row.status, row.warranty_resolution) for row in seeded},
+                                 {("PROCESSING", "REPAIR"), ("PENDING", None)})
+                rows = [row.id for row in seeded]
+                connection.execute(text('ALTER TABLE after_sales_cases DROP CONSTRAINT after_sales_type'))
+                connection.execute(text(
+                    "UPDATE after_sales_cases SET type = 'WARRANTY_REPAIR', warranty_resolution = NULL WHERE id = :id"
+                ), {"id": rows[0]})
+                # A current WARRANTY_SERVICE row must retain its existing resolution.
+                current_resolution = connection.execute(text(
+                    "SELECT warranty_resolution FROM after_sales_cases WHERE id = :id"
+                ), {"id": rows[1]}).scalar_one()
+                upgrade_legacy_schema(connection)
+                self.assertEqual(connection.execute(text(
+                    "SELECT warranty_resolution FROM after_sales_cases WHERE id = :id"
+                ), {"id": rows[1]}).scalar_one(), current_resolution)
+                connection.execute(text('ALTER TABLE after_sales_cases DROP CONSTRAINT after_sales_type'))
+                connection.execute(text('ALTER TABLE after_sales_cases DROP CONSTRAINT warranty_resolution'))
+                connection.execute(text('ALTER TABLE after_sales_cases DROP COLUMN warranty_resolution'))
+                connection.execute(text(
+                    "UPDATE after_sales_cases SET type = 'WARRANTY_REPAIR' WHERE id = :id"
+                ), {"id": rows[0]})
+                connection.execute(text(
+                    "UPDATE after_sales_cases SET type = 'WARRANTY_REPLACEMENT' WHERE id = :id"
+                ), {"id": rows[1]})
+                upgrade_legacy_schema(connection)
+                upgrade_legacy_schema(connection)
+                upgraded = connection.execute(text(
+                    "SELECT type, warranty_resolution FROM after_sales_cases WHERE id IN (:first, :second) ORDER BY id"
+                ), {"first": rows[0], "second": rows[1]}).all()
+                self.assertEqual(upgraded, [("WARRANTY_SERVICE", "REPAIR"), ("WARRANTY_SERVICE", "REPLACEMENT")])
+                self.assertEqual(connection.execute(text(
+                    "SELECT COUNT(*) FROM after_sales_cases WHERE type = 'WARRANTY_SERVICE'"
+                )).scalar_one(), 2)
+            finally:
+                transaction.rollback()
+
     def test_seed_account_completes_business_flow_in_postgres(self) -> None:
         connection = engine.connect()
         outer_transaction = connection.begin()
@@ -191,7 +237,7 @@ class PostgreSQLSeedAcceptanceTests(unittest.TestCase):
                         service.check_eligibility(
                             owner.id,
                             item_ids["expired_warranty"],
-                            AfterSalesType.WARRANTY_REPAIR,
+                            AfterSalesType.WARRANTY_SERVICE,
                             now=now,
                         ).decision,
                         EligibilityDecision.DENY,

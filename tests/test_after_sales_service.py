@@ -18,7 +18,7 @@ from app.models import (
     Product,
     User,
 )
-from app.core.exceptions import ResourceNotFound
+from app.core.exceptions import BusinessRuleViolation, DuplicateRequest, ResourceNotFound
 from app.repositories.after_sales import AfterSalesRepository
 from app.schemas.after_sales import EligibilityDecision
 from app.services.after_sales import AfterSalesService
@@ -26,6 +26,7 @@ from app.services.orders import OrderService
 from app.services.products import ProductService
 from app.repositories.orders import OrderRepository
 from app.repositories.products import ProductRepository
+from app.schemas.after_sales import AfterSalesCaseCreate
 
 
 class AfterSalesEligibilityTests(unittest.TestCase):
@@ -113,7 +114,6 @@ class AfterSalesEligibilityTests(unittest.TestCase):
         order_item_id: int,
         *,
         after_sales_type: AfterSalesType = AfterSalesType.RETURN_REFUND,
-        issue_description: str | None = None,
         checked_at: datetime | None = None,
     ):
         with self.session_factory() as db:
@@ -121,7 +121,6 @@ class AfterSalesEligibilityTests(unittest.TestCase):
                 user_id=self.user_id,
                 order_item_id=order_item_id,
                 after_sales_type=after_sales_type,
-                issue_description=issue_description,
                 now=checked_at if checked_at is not None else self.now,
             )
             self.assertTrue(result.reason.strip())
@@ -264,7 +263,7 @@ class AfterSalesEligibilityTests(unittest.TestCase):
 
         result = self._check_result(
             item_id,
-            after_sales_type=AfterSalesType.WARRANTY_REPAIR,
+            after_sales_type=AfterSalesType.WARRANTY_SERVICE,
         )
         self.assertEqual(result.decision, EligibilityDecision.ALLOW)
         self.assertIn("故障范围", result.reason)
@@ -278,7 +277,7 @@ class AfterSalesEligibilityTests(unittest.TestCase):
 
         result = self._check_result(
             item_id,
-            after_sales_type=AfterSalesType.WARRANTY_REPLACEMENT,
+            after_sales_type=AfterSalesType.WARRANTY_SERVICE,
         )
         self.assertEqual(result.decision, EligibilityDecision.DENY)
         self.assertIn("到期", result.reason)
@@ -293,12 +292,12 @@ class AfterSalesEligibilityTests(unittest.TestCase):
 
         just_before_expiry = self._check_result(
             item_id,
-            after_sales_type=AfterSalesType.WARRANTY_REPAIR,
+            after_sales_type=AfterSalesType.WARRANTY_SERVICE,
             checked_at=datetime(2024, 2, 29, 11, 59, 59, 999999, tzinfo=timezone.utc),
         )
         at_expiry = self._check_result(
             item_id,
-            after_sales_type=AfterSalesType.WARRANTY_REPAIR,
+            after_sales_type=AfterSalesType.WARRANTY_SERVICE,
             checked_at=datetime(2024, 2, 29, 12, tzinfo=timezone.utc),
         )
 
@@ -313,7 +312,17 @@ class AfterSalesEligibilityTests(unittest.TestCase):
         )
 
         self.assertEqual(
-            self._check(item_id, AfterSalesType.WARRANTY_REPAIR),
+            self._check(item_id, AfterSalesType.WARRANTY_SERVICE),
+            EligibilityDecision.DENY,
+        )
+
+    def test_cancelled_warranty_order_is_denied(self) -> None:
+        item_id = self._create_order_item(
+            status=OrderStatus.CANCELLED,
+            delivered_at=None,
+        )
+        self.assertEqual(
+            self._check(item_id, AfterSalesType.WARRANTY_SERVICE),
             EligibilityDecision.DENY,
         )
 
@@ -326,7 +335,7 @@ class AfterSalesEligibilityTests(unittest.TestCase):
 
         result = self._check_result(
             item_id,
-            after_sales_type=AfterSalesType.WARRANTY_REPAIR,
+            after_sales_type=AfterSalesType.WARRANTY_SERVICE,
         )
         self.assertEqual(result.decision, EligibilityDecision.MANUAL_REVIEW)
         self.assertIn("未记录", result.reason)
@@ -339,24 +348,24 @@ class AfterSalesEligibilityTests(unittest.TestCase):
         )
 
         self.assertEqual(
-            self._check(item_id, AfterSalesType.WARRANTY_REPAIR),
+            self._check(item_id, AfterSalesType.WARRANTY_SERVICE),
             EligibilityDecision.DENY,
         )
 
-    def test_fault_details_require_manual_review(self) -> None:
+    def test_fault_description_is_not_eligibility_input(self) -> None:
         item_id = self._create_order_item(
             status=OrderStatus.DELIVERED,
             delivered_at=self.now - timedelta(days=30),
             warranty_months=12,
         )
 
-        result = self._check_result(
-            item_id,
-            after_sales_type=AfterSalesType.WARRANTY_REPAIR,
-            issue_description="设备进水后无法开机",
+        import inspect
+
+        self.assertNotIn("issue_description", inspect.signature(AfterSalesService.check_eligibility).parameters)
+        self.assertEqual(
+            self._check(item_id, AfterSalesType.WARRANTY_SERVICE),
+            EligibilityDecision.ALLOW,
         )
-        self.assertEqual(result.decision, EligibilityDecision.MANUAL_REVIEW)
-        self.assertIn("责任", result.reason)
 
     def test_missing_delivery_timestamp_requires_manual_review_for_warranty(self) -> None:
         item_id = self._create_order_item(
@@ -366,7 +375,7 @@ class AfterSalesEligibilityTests(unittest.TestCase):
         )
 
         self.assertEqual(
-            self._check(item_id, AfterSalesType.WARRANTY_REPAIR),
+            self._check(item_id, AfterSalesType.WARRANTY_SERVICE),
             EligibilityDecision.MANUAL_REVIEW,
         )
 
@@ -383,7 +392,7 @@ class AfterSalesEligibilityTests(unittest.TestCase):
 
         result = self._check_result(
             item_id,
-            after_sales_type=AfterSalesType.WARRANTY_REPAIR,
+            after_sales_type=AfterSalesType.WARRANTY_SERVICE,
         )
         self.assertEqual(result.decision, EligibilityDecision.MANUAL_REVIEW)
         self.assertIn("商品信息缺失", result.reason)
@@ -398,7 +407,7 @@ class AfterSalesEligibilityTests(unittest.TestCase):
 
         result = self._check_result(
             item_id,
-            after_sales_type=AfterSalesType.WARRANTY_REPAIR,
+            after_sales_type=AfterSalesType.WARRANTY_SERVICE,
         )
         self.assertEqual(result.decision, EligibilityDecision.DENY)
         self.assertIn("重复", result.reason)
@@ -418,6 +427,31 @@ class AfterSalesEligibilityTests(unittest.TestCase):
                     self._check(item_id, case_type),
                     EligibilityDecision.ALLOW,
                 )
+
+    def test_warranty_creation_requires_allow_and_leaves_resolution_unset(self) -> None:
+        allowed = self._create_order_item(status=OrderStatus.DELIVERED, delivered_at=self.now - timedelta(days=1))
+        manual = self._create_order_item(status=OrderStatus.DELIVERED, delivered_at=None)
+        denied = self._create_order_item(status=OrderStatus.SHIPPED, delivered_at=None)
+        with self.session_factory() as db:
+            service = self._service(db)
+            case = service.create_warranty_case(self.user_id, allowed, "故障报修")
+            self.assertEqual(case.type, AfterSalesType.WARRANTY_SERVICE)
+            self.assertEqual(case.status, AfterSalesStatus.PENDING)
+            self.assertIsNone(case.warranty_resolution)
+            with self.assertRaises(DuplicateRequest):
+                service.create_warranty_case(self.user_id, allowed, "重复报修")
+            for item_id in (manual, denied):
+                with self.subTest(item_id=item_id), self.assertRaises(BusinessRuleViolation):
+                    service.create_warranty_case(self.user_id, item_id, "故障报修")
+            self.assertEqual(db.query(AfterSalesCase).count(), 1)
+
+    def test_self_service_rejects_warranty_even_if_request_is_bypassed(self) -> None:
+        item_id = self._create_order_item(status=OrderStatus.DELIVERED, delivered_at=self.now - timedelta(days=1))
+        request = AfterSalesCaseCreate.model_construct(order_item_id=item_id, after_sales_type=AfterSalesType.WARRANTY_SERVICE, reason="故障")
+        with self.session_factory() as db:
+            with self.assertRaises(BusinessRuleViolation):
+                self._service(db).create_self_service_case(self.user_id, request)
+            self.assertEqual(db.query(AfterSalesCase).count(), 0)
 
 
 if __name__ == "__main__":

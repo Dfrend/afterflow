@@ -28,12 +28,6 @@ ORDINARY_AFTER_SALES_TYPES = frozenset(
         AfterSalesType.RETURN_REFUND,
     }
 )
-WARRANTY_AFTER_SALES_TYPES = frozenset(
-    {
-        AfterSalesType.WARRANTY_REPAIR,
-        AfterSalesType.WARRANTY_REPLACEMENT,
-    }
-)
 NON_REAPPLICABLE_CASE_STATUSES = frozenset(
     {
         AfterSalesStatus.PENDING,
@@ -125,7 +119,6 @@ class AfterSalesService:
         order_item_id: int,
         after_sales_type: AfterSalesType = AfterSalesType.RETURN_REFUND,
         *,
-        issue_description: str | None = None,
         now: datetime | None = None,
     ) -> EligibilityResult:
         """Check deterministic ordinary and basic warranty eligibility.
@@ -165,7 +158,7 @@ class AfterSalesService:
         if after_sales_type in ORDINARY_AFTER_SALES_TYPES:
             return self._check_ordinary_eligibility(order.status, order.delivered_at, now)
 
-        if after_sales_type in WARRANTY_AFTER_SALES_TYPES:
+        if after_sales_type == AfterSalesType.WARRANTY_SERVICE:
             try:
                 product = self.product_service.get_product(item.product_id)
             except ResourceNotFound:
@@ -178,7 +171,6 @@ class AfterSalesService:
                 order.delivered_at,
                 product.warranty_months,
                 now,
-                issue_description,
             )
 
         return EligibilityResult(
@@ -186,33 +178,80 @@ class AfterSalesService:
             reason="暂不支持该售后类型的自动资格判断",
         )
 
-    def create_case(
+    def create_self_service_case(
         self,
         user_id: int,
         request: AfterSalesCaseCreate,
     ) -> AfterSalesCase:
-        """Validate, serialize and persist a single after-sales application."""
+        """Create an ordinary user application; manual review may remain pending."""
+        if request.after_sales_type not in ORDINARY_AFTER_SALES_TYPES:
+            raise BusinessRuleViolation(
+                "普通自助入口不支持该售后类型",
+                code="AFTER_SALES_TYPE_NOT_SELF_SERVICE",
+            )
+        return self._create_case(
+            user_id,
+            request.order_item_id,
+            request.after_sales_type,
+            request.reason,
+            allow_manual_review=True,
+        )
+
+    def create_warranty_case(
+        self,
+        user_id: int,
+        order_item_id: int,
+        reason: str,
+    ) -> AfterSalesCase:
+        """Create a formal warranty request only after basic eligibility ALLOW."""
+        reason = reason.strip()
+        if not reason or len(reason) > 1000:
+            raise BusinessRuleViolation(
+                "质保原因长度必须为 1 至 1000 字符",
+                code="INVALID_AFTER_SALES_REASON",
+            )
+        return self._create_case(
+            user_id,
+            order_item_id,
+            AfterSalesType.WARRANTY_SERVICE,
+            reason,
+            allow_manual_review=False,
+        )
+
+    def _create_case(
+        self,
+        user_id: int,
+        order_item_id: int,
+        after_sales_type: AfterSalesType,
+        reason: str,
+        *,
+        allow_manual_review: bool,
+    ) -> AfterSalesCase:
+        """Serialize ownership, eligibility and duplicate checks under one lock."""
         db = self.repository.db
         try:
-            item = self.repository.get_order_item_for_update(request.order_item_id)
+            item = self.repository.get_order_item_for_update(order_item_id)
             if item is None:
                 raise ResourceNotFound(
                     "订单商品项不存在",
                     code="ORDER_ITEM_NOT_FOUND",
-                    details={"order_item_id": request.order_item_id},
+                    details={"order_item_id": order_item_id},
                 )
 
             # Reuse the established ownership and Product service boundaries.
             self.order_service.get_user_order(item.order_id, user_id)
-            self.product_service.get_product(item.product_id)
+            if after_sales_type in ORDINARY_AFTER_SALES_TYPES:
+                self.product_service.get_product(item.product_id)
 
             eligibility = self.check_eligibility(
                 user_id=user_id,
                 order_item_id=item.id,
-                after_sales_type=request.after_sales_type,
-                issue_description=request.reason,
+                after_sales_type=after_sales_type,
             )
-            if eligibility.decision == EligibilityDecision.DENY:
+            if eligibility.decision == EligibilityDecision.DENY or (
+                eligibility.decision == EligibilityDecision.MANUAL_REVIEW
+                and not allow_manual_review
+            ):
                 if self.repository.list_effective_cases_for_order_item(item.id):
                     raise DuplicateRequest(
                         "该订单商品已有有效售后申请",
@@ -237,9 +276,10 @@ class AfterSalesService:
             case = AfterSalesCase(
                 user_id=user_id,
                 order_item_id=item.id,
-                type=request.after_sales_type,
-                reason=request.reason,
+                type=after_sales_type,
+                reason=reason,
                 status=AfterSalesStatus.PENDING,
+                warranty_resolution=None,
             )
             self.repository.add_case(case)
             db.flush()
@@ -251,7 +291,7 @@ class AfterSalesService:
                 raise DuplicateRequest(
                     "该订单商品已有有效售后申请",
                     code="DUPLICATE_AFTER_SALES_CASE",
-                    details={"order_item_id": request.order_item_id},
+                    details={"order_item_id": order_item_id},
                 ) from exc
             raise
         except Exception:
@@ -308,7 +348,6 @@ class AfterSalesService:
         delivered_at: datetime | None,
         warranty_months: int | None,
         now: datetime | None,
-        issue_description: str | None,
     ) -> EligibilityResult:
         if order_status == OrderStatus.CANCELLED:
             return EligibilityResult(
@@ -367,12 +406,6 @@ class AfterSalesService:
             return EligibilityResult(
                 decision=EligibilityDecision.DENY,
                 reason="商品基础质保期已到期",
-            )
-
-        if issue_description and issue_description.strip():
-            return EligibilityResult(
-                decision=EligibilityDecision.MANUAL_REVIEW,
-                reason="商品仍在基础质保期内，但故障范围及责任需人工核实",
             )
 
         return EligibilityResult(

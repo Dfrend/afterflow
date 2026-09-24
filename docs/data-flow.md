@@ -14,7 +14,7 @@ HTTP Request → API → Service → Repository → PostgreSQL
 HTTP Request → Knowledge API → KnowledgeService → knowledge/**/*.md
 ```
 
-售后 Service 使用确定性代码读取订单、商品和售后记录；不调用 Agent/LLM。当前售后资格判断仅通过 Service 暴露，API 提供申请创建及售后记录查询。详见 [ARCHITECTURE.md](architecture.md) 与 [SERVICE_CONTRACTS.md](SERVICE_CONTRACTS.md)。
+售后 Service 使用确定性代码读取订单、商品和售后记录；不调用 Agent/LLM。`check_eligibility()` 只判断基础资格，不接收故障描述。公开 `POST /after-sales` 经 `create_self_service_case()` 仅创建 `REFUND`、`EXCHANGE`、`RETURN_REFUND`；`create_warranty_case()` 是未来 Agent / 人工辅助流程调用的受控 Service 入口，仅在基础资格 `ALLOW` 时创建 `WARRANTY_SERVICE / PENDING / warranty_resolution=null`。读取列表/详情可序列化人工最终处理方式 `REPAIR` / `REPLACEMENT`；当前尚无人工审核或修改接口。详见 [ARCHITECTURE.md](architecture.md) 与 [SERVICE_CONTRACTS.md](SERVICE_CONTRACTS.md)。
 
 ## 下一阶段设想（尚未实现）
 

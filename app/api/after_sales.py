@@ -57,5 +57,5 @@ def create_after_sales_case(
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> AfterSalesCaseCreated:
     service = _build_service(db)
-    case = service.create_case(current_user.id, request)
+    case = service.create_self_service_case(current_user.id, request)
     return AfterSalesCaseCreated.model_validate(case)

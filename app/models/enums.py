@@ -14,8 +14,12 @@ class AfterSalesType(str, Enum):
     REFUND = "REFUND"
     EXCHANGE = "EXCHANGE"
     RETURN_REFUND = "RETURN_REFUND"
-    WARRANTY_REPAIR = "WARRANTY_REPAIR"
-    WARRANTY_REPLACEMENT = "WARRANTY_REPLACEMENT"
+    WARRANTY_SERVICE = "WARRANTY_SERVICE"
+
+
+class WarrantyResolution(str, Enum):
+    REPAIR = "REPAIR"
+    REPLACEMENT = "REPLACEMENT"
 
 
 class AfterSalesStatus(str, Enum):

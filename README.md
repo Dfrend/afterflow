@@ -6,11 +6,12 @@ Python 3.12 后端，当前提供订单/商品查询、确定性售后资格判�
 
 - FastAPI + SQLAlchemy 2.x + Pydantic Settings；PostgreSQL 16。
 - 订单、订单项和商品查询；商品含品牌、型号、类别及基础质保月数。
-- 普通售后和基础质保资格判断、申请创建、售后列表和详情；所有权与重复申请防护。
+- 普通售后 `REFUND`、`EXCHANGE`、`RETURN_REFUND` 可通过 `POST /after-sales` 自助创建；基础质保资格判断与受控的 `WARRANTY_SERVICE` 创建由 Service 提供；售后列表和详情包含人工处理方式 `warranty_resolution`。
 - Markdown/YAML 知识文档查询；统一业务异常响应。
 - `/health` 执行数据库 `SELECT 1` 检查连接。
 
 当前认证仅使用开发/测试用 `X-User-Id`，不是生产身份认证。售后资格判断目前由 Service 提供，不单独暴露 HTTP 检查接口。
+用户不能通过普通售后 API 提交质保请求。`WARRANTY_SERVICE` 仅表示正式提交质保服务请求，创建时为 `PENDING` 且 `warranty_resolution=null`；人工最终维修或换新分别记为 `REPAIR`、`REPLACEMENT`。当前尚无人工审核或处理方式修改流程，未来 Agent / 人工辅助流程可调用受控 Service 入口。
 
 ## 本地启动（PowerShell）
 

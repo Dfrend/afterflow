@@ -6,7 +6,7 @@
 
 - **`ALLOW`**：当前数据库事实满足已实现的基础自动规则，可进入售后流程；不等于退款已执行、申请已批准或具体故障责任已确认。
 - **`DENY`**：存在确定的禁止条件，例如未签收、订单取消、质保为零或已过质保期、已有有效售后。
-- **`MANUAL_REVIEW`**：超过自动处理范围，或数据/故障事实不足以安全决定。它不等于自动批准。
+- **`MANUAL_REVIEW`**：普通售后超过自动处理范围，或基础数据不足以判断质保资格。它不等于自动批准。
 
 `check_eligibility()` 返回 `EligibilityResult(decision, reason)`，每种结果带可读原因。
 
@@ -24,23 +24,26 @@
 
 ## 质保售后
 
-适用于 `WARRANTY_REPAIR`、`WARRANTY_REPLACEMENT`：
+适用于 `WARRANTY_SERVICE`；资格检查只使用数据库中的确定性事实，不接收故障描述：
 
 - 取消订单或订单尚未签收：`DENY`；缺失签收时间：`MANUAL_REVIEW`。
+- 订单项不存在、订单不属于用户或已有有效售后：`DENY`；商品信息缺失：`MANUAL_REVIEW`。
 - 使用商品 `warranty_months`；质保从订单 `delivered_at` 起算，不使用下单、付款或发货时间。
 - 未记录质保月数：`MANUAL_REVIEW`；0 个月：`DENY`；负值按无效数据转人工（数据库约束正常情况下不允许保存负值）。
 - 期限按**日历月**增加；目标月份没有对应日时夹到该月最后一天。例如月末日期加月会按目标月份日历长度截断。
 - 检查时刻 `>=` 起算时刻加质保月数，即认为已经到期并 `DENY`；严格早于到期时刻才仍在基础质保期内。
-- 仍在保但请求带有非空故障描述时，返回 `MANUAL_REVIEW`，因为故障范围/责任尚需核实。没有故障描述时可 `ALLOW` 进入基础流程，但原因明确说明仍需核实故障范围。
+- 满足基础条件时返回 `ALLOW`，表示可以继续故障排查和申请前流程；不表示故障责任已确认、免费维修或维修/换新已获批准。
 - 具体故障责任、人为损坏/进水、品牌特殊条款、个人送保以及维修/换新选择不由当前规则强行判断。
 
-售后创建请求中的 `reason` 会作为故障描述传入资格检查；因此在质保期内提交通常进入 `MANUAL_REVIEW`，随后可创建待处理记录。
+正式质保请求统一使用 `WARRANTY_SERVICE`。创建时 `warranty_resolution=null`；人工最终确定处理方式后才可为 `REPAIR` 或 `REPLACEMENT`，当前没有人工修改 API 或审核流程。
 
 ## 重复申请与售后创建
 
 同一 `OrderItem` 已有状态为 `PENDING`、`PROCESSING` 或 `COMPLETED` 的售后记录时，资格检查为 `DENY`，不能再次申请。`REJECTED`、`CANCELLED` 历史记录不阻止重试。`list_open_cases_for_order_item()` 的“进行中”口径更窄，只返回 `PENDING` 和 `PROCESSING`。
 
-创建流程由 Service 完成：检查订单商品存在、订单所有权和商品 → 调用 `check_eligibility()` → 检查重复 → 持久化。`DENY` 转业务错误（已有有效记录时为 `DuplicateRequest`，其他不符合条件时为 `BusinessRuleViolation`）；`ALLOW` 和 `MANUAL_REVIEW` 都可创建记录，初始状态均为 `PENDING`。待处理状态不表示自动批准。
+普通用户通过 `POST /after-sales` 自助提交 `REFUND`、`EXCHANGE`、`RETURN_REFUND`，由 `create_self_service_case()` 处理：`ALLOW`、`MANUAL_REVIEW` 均创建 `PENDING`，`DENY` 不创建。该公开接口拒绝 `WARRANTY_SERVICE`。
+
+受控的 `create_warranty_case()` 仅在基础资格为 `ALLOW` 时创建 `WARRANTY_SERVICE / PENDING / warranty_resolution=null`；`MANUAL_REVIEW`、`DENY` 均不创建。未来由 Agent 或人工辅助流程决定何时调用；当前没有普通用户质保创建 API。两种创建均校验订单商品与归属、调用资格检查并防重复；已有有效记录时抛 `DuplicateRequest`，其他资格拒绝时抛 `BusinessRuleViolation`。
 
 创建使用订单商品行锁串行化同项申请，PostgreSQL 部分唯一索引作为数据库最终防线；Service 在事务中写入并提交。唯一索引覆盖 `PENDING`、`PROCESSING`、`COMPLETED`。
 

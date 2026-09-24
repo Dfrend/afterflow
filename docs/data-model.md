@@ -64,6 +64,7 @@
 | `type` | `AfterSalesType` | 非空，数据库 CHECK 约束枚举值 |
 | `reason` | String(1000) | 非空 |
 | `status` | `AfterSalesStatus` | 非空，数据库 CHECK 约束枚举值 |
+| `warranty_resolution` | `WarrantyResolution` | 可空；非空时数据库 CHECK 仅允许 `REPAIR`、`REPLACEMENT` |
 | `refund_amount` | Numeric(12, 2) | 可空；非空时 `>= 0` |
 | `created_at` | timezone-aware DateTime | 非空，数据库生成默认值 |
 | `updated_at` | timezone-aware DateTime | 非空，数据库默认值并在 ORM 更新时刷新 |
@@ -73,7 +74,8 @@
 ## 枚举
 
 - `OrderStatus`：`PENDING_PAYMENT`、`PAID`、`SHIPPED`、`DELIVERED`、`COMPLETED`、`CANCELLED`
-- `AfterSalesType`：`REFUND`、`EXCHANGE`、`RETURN_REFUND`、`WARRANTY_REPAIR`、`WARRANTY_REPLACEMENT`
+- `AfterSalesType`：`REFUND`、`EXCHANGE`、`RETURN_REFUND`、`WARRANTY_SERVICE`
+- `WarrantyResolution`：`REPAIR`、`REPLACEMENT`；普通售后与新建质保请求默认均为 `null`，仅表示人工最终确定的处理方式
 - `AfterSalesStatus`：`PENDING`、`PROCESSING`、`COMPLETED`、`REJECTED`、`CANCELLED`
 
 SQLAlchemy 使用非原生 Enum 并创建数据库 CHECK 约束，数据库保存上述字符串值。
@@ -94,3 +96,5 @@ User 1 ── * AfterSalesCase * ── 1 OrderItem
 ## 表创建与兼容升级
 
 尚未使用 Alembic。执行 `python -m app.db.init_db` 会创建当前模型表并调用 `upgrade_legacy_schema()` 处理旧版 PostgreSQL schema；它不是带版本号的迁移历史。字段、约束及规则变更须同步更新本文件和相关测试。
+
+兼容升级先新增 nullable `warranty_resolution`，将历史维修/换新类型合并为 `WARRANTY_SERVICE` 并分别写入 `REPAIR` / `REPLACEMENT`，已有 `WARRANTY_SERVICE` 保持原值，再收紧 `after_sales_type` 和 `warranty_resolution` CHECK。升级可重复执行。

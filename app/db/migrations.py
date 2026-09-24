@@ -102,6 +102,21 @@ def upgrade_legacy_schema(connection: Connection) -> None:
     # Remove the previous constraint before normalizing old enum spellings or
     # mapping the deprecated RETURN value into the current RETURN_REFUND type.
     _drop_check_constraint(connection, "after_sales_cases", "after_sales_type")
+    case_columns = _column_names(connection, "after_sales_cases")
+    if "warranty_resolution" not in case_columns:
+        connection.execute(
+            text('ALTER TABLE "after_sales_cases" ADD COLUMN "warranty_resolution" VARCHAR(11)')
+        )
+    # Preserve decisions attached to historical warranty types before merging them.
+    connection.execute(
+        text(
+            "UPDATE after_sales_cases SET warranty_resolution = CASE LOWER(type) "
+            "WHEN 'warranty_repair' THEN 'REPAIR' "
+            "WHEN 'warranty_replacement' THEN 'REPLACEMENT' "
+            "ELSE warranty_resolution END "
+            "WHERE LOWER(type) IN ('warranty_repair', 'warranty_replacement')"
+        )
+    )
 
     # Normalize values from the T2 lowercase representation before applying
     # the new uppercase enum constraints.
@@ -126,8 +141,8 @@ def upgrade_legacy_schema(connection: Connection) -> None:
             "WHEN 'return' THEN 'RETURN_REFUND' "
             "WHEN 'return_and_refund' THEN 'RETURN_REFUND' "
             "WHEN 'return_refund' THEN 'RETURN_REFUND' "
-            "WHEN 'warranty_repair' THEN 'WARRANTY_REPAIR' "
-            "WHEN 'warranty_replacement' THEN 'WARRANTY_REPLACEMENT' "
+            "WHEN 'warranty_repair' THEN 'WARRANTY_SERVICE' "
+            "WHEN 'warranty_replacement' THEN 'WARRANTY_SERVICE' "
             "ELSE UPPER(type) END, "
             "status = UPPER(status)"
         )
@@ -144,8 +159,13 @@ def upgrade_legacy_schema(connection: Connection) -> None:
         connection,
         "after_sales_cases",
         "after_sales_type",
-        "type IN ('REFUND', 'EXCHANGE', 'RETURN_REFUND', "
-        "'WARRANTY_REPAIR', 'WARRANTY_REPLACEMENT')",
+        "type IN ('REFUND', 'EXCHANGE', 'RETURN_REFUND', 'WARRANTY_SERVICE')",
+    )
+    _replace_check_constraint(
+        connection,
+        "after_sales_cases",
+        "warranty_resolution",
+        "warranty_resolution IS NULL OR warranty_resolution IN ('REPAIR', 'REPLACEMENT')",
     )
     _replace_check_constraint(
         connection,

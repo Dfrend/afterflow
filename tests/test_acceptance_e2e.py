@@ -279,7 +279,7 @@ class MinimalAfterSalesAcceptanceTests(unittest.TestCase):
             expired_warranty = service.check_eligibility(
                 self.owner_id,
                 self.item_ids["expired_warranty"],
-                AfterSalesType.WARRANTY_REPAIR,
+                AfterSalesType.WARRANTY_SERVICE,
                 now=self.now,
             )
             self.assertEqual(expired_warranty.decision, EligibilityDecision.DENY)
@@ -292,14 +292,13 @@ class MinimalAfterSalesAcceptanceTests(unittest.TestCase):
             )
             self.assertEqual(undelivered.decision, EligibilityDecision.DENY)
 
-            manual_review = service.check_eligibility(
+            warranty_allowed = service.check_eligibility(
                 self.owner_id,
                 self.item_ids["recent"],
-                AfterSalesType.WARRANTY_REPAIR,
-                issue_description="设备进水后无法开机",
+                AfterSalesType.WARRANTY_SERVICE,
                 now=self.now,
             )
-            self.assertEqual(manual_review.decision, EligibilityDecision.MANUAL_REVIEW)
+            self.assertEqual(warranty_allowed.decision, EligibilityDecision.ALLOW)
 
             with self.assertRaises(PermissionDenied):
                 service.list_open_cases_for_order_item(

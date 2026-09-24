@@ -22,12 +22,13 @@
 
 模块：`app.services.after_sales.AfterSalesService`
 
-- `check_eligibility(user_id, order_item_id, after_sales_type=AfterSalesType.RETURN_REFUND, *, issue_description=None, now=None) -> EligibilityResult`：读取订单项、订单、商品及历史售后，返回 `ALLOW` / `DENY` / `MANUAL_REVIEW` 和原因；不创建或修改记录。`now` 是可选测试时钟入口。
-- `create_case(user_id, request: AfterSalesCaseCreate) -> AfterSalesCase`：重用上述判断并创建申请。`ALLOW` 和 `MANUAL_REVIEW` 都创建为 `PENDING`；`DENY` 不创建。包含行锁、重复校验和事务提交。
+- `check_eligibility(user_id, order_item_id, after_sales_type=AfterSalesType.RETURN_REFUND, *, now=None) -> EligibilityResult`：读取订单项、订单、商品及历史售后，返回 `ALLOW` / `DENY` / `MANUAL_REVIEW` 和原因；不接收故障描述，不判断故障责任，不创建或修改记录。`now` 是可选测试时钟入口。
+- `create_self_service_case(user_id, request: AfterSalesCaseCreate) -> AfterSalesCase`：仅支持 `REFUND`、`EXCHANGE`、`RETURN_REFUND`；`ALLOW` 和 `MANUAL_REVIEW` 创建 `PENDING`，`DENY` 拒绝。公开 `POST /after-sales` 使用此入口，Schema 也只允许这三类。
+- `create_warranty_case(user_id, order_item_id, reason) -> AfterSalesCase`：受控 Service 入口，仅支持创建 `WARRANTY_SERVICE`；只有基础资格 `ALLOW` 才创建 `PENDING` 且 `warranty_resolution=null`。`MANUAL_REVIEW`、`DENY` 不创建。当前无质保 HTTP 创建接口，也没有人工审核或处理方式修改 API。
 - `list_user_cases(user_id) -> list[AfterSalesCase]`：只读取该用户的记录，按创建时间倒序，预加载商品信息。
 - `get_user_case(case_id, user_id) -> AfterSalesCase`：读取单条并校验归属；不存在为 `ResourceNotFound(code="AFTER_SALES_CASE_NOT_FOUND")`，越权为 `PermissionDenied(code="AFTER_SALES_CASE_ACCESS_DENIED")`。
 - `list_open_cases_for_order_item(user_id, order_item_id) -> list[AfterSalesCase]`：校验订单商品存在及归属，只返回 `PENDING`、`PROCESSING`；不存在订单项为 `ResourceNotFound`，越权为 `PermissionDenied`。
-- 创建异常：已存在有效售后时 `DuplicateRequest(code="DUPLICATE_AFTER_SALES_CASE")`；其他资格拒绝时 `BusinessRuleViolation(code="AFTER_SALES_NOT_ELIGIBLE")`；商品项/订单/商品缺失时 `ResourceNotFound`；越权为 `PermissionDenied`。以上读取不修改数据；创建成功会持久化并提交。
+- 两种创建共用订单商品行锁、重复校验、部分唯一索引和事务提交。已存在有效售后时 `DuplicateRequest(code="DUPLICATE_AFTER_SALES_CASE")`；其他资格拒绝时 `BusinessRuleViolation(code="AFTER_SALES_NOT_ELIGIBLE")`；商品项/订单缺失时 `ResourceNotFound`；普通售后商品缺失亦为 `ResourceNotFound`，质保商品缺失为资格 `MANUAL_REVIEW` 并拒绝创建；越权为 `PermissionDenied`。
 
 有效/阻止重申状态为 `PENDING`、`PROCESSING`、`COMPLETED`；“进行中列表”仅含前两者。细则见 [BUSINESS_RULES.md](BUSINESS_RULES.md)。
 
