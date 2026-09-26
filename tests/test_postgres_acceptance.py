@@ -5,19 +5,27 @@ initializing Seed data. A surrounding transaction rolls back test records.
 """
 
 import os
+import json
 import unittest
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.exceptions import PermissionDenied
+from app.agent.llm.fake import FakeLLMClient
+from app.agent.tools import Tool, ToolContext, ToolRegistry, ToolResult, ToolSideEffect
+from app.agent.tools.builtin import register_action_tools
+from app.agent.types import LLMResponse, ToolCall
+from pydantic import BaseModel, ConfigDict
 from app.db.session import engine, get_db
 from app.db.migrations import upgrade_legacy_schema
 from app.main import app
 from app.models import (
+    AfterSalesCase,
     AfterSalesStatus,
     AfterSalesType,
     Order,
@@ -26,10 +34,15 @@ from app.models import (
     Product,
     User,
     ConversationStatus, HandoffReason, HandoffStatus,
+    Message,
+    ConfirmationRequest, ConfirmationStatus,
 )
+from app.repositories.confirmations import ConfirmationRepository
 from app.repositories.conversations import ConversationRepository, MessageRepository
 from app.repositories.handoffs import HandoffRepository
+from app.services.warranty_workflows import WarrantyWorkflowService
 from app.services.conversations import ConversationService
+from app.services.confirmations import ConfirmationService
 from app.services.handoffs import HandoffService
 from app.repositories.after_sales import AfterSalesRepository
 from app.repositories.orders import OrderRepository
@@ -47,6 +60,189 @@ from app.services.products import ProductService
     "set AFTERFLOW_RUN_POSTGRES_ACCEPTANCE=1 to run PostgreSQL acceptance",
 )
 class PostgreSQLSeedAcceptanceTests(unittest.TestCase):
+    def test_warranty_workflow_is_atomic_in_postgres(self) -> None:
+        connection = engine.connect()
+        outer = connection.begin()
+        factory = sessionmaker(bind=connection, expire_on_commit=False,
+                               join_transaction_mode="create_savepoint")
+        marker = "T11 Warranty acceptance"
+        try:
+            with factory() as db:
+                user = User(name=marker)
+                product = Product(name="T11 Test Earbuds", category="Electronics",
+                                  price=Decimal("99.00"), warranty_months=12)
+                order = Order(user=user, status=OrderStatus.DELIVERED,
+                              total_amount=Decimal("99.00"),
+                              delivered_at=datetime.now(timezone.utc) - timedelta(days=30))
+                item = OrderItem(order=order, product=product, quantity=1,
+                                 unit_price=Decimal("99.00"))
+                db.add_all((user, product, order, item))
+                db.commit()
+                conversations_repo = ConversationRepository(db)
+                conversation = ConversationService(
+                    conversations_repo, MessageRepository(db)).create_conversation(user.id)
+                orders = OrderService(OrderRepository(db))
+                products = ProductService(ProductRepository(db))
+                after_sales = AfterSalesService(AfterSalesRepository(db), orders, products)
+                handoffs = HandoffService(HandoffRepository(db), conversations_repo)
+                result = WarrantyWorkflowService(after_sales, handoffs).submit(
+                    user_id=user.id, conversation_id=conversation.id,
+                    order_item_id=item.id, reason="左耳无声", handoff_summary="转人工审核质保",
+                )
+                self.assertEqual(result.outcome, "WARRANTY_SUBMITTED")
+                self.assertEqual(result.case.type, AfterSalesType.WARRANTY_SERVICE)
+                self.assertEqual(result.case.status, AfterSalesStatus.PENDING)
+                self.assertIsNone(result.case.warranty_resolution)
+                self.assertEqual(result.ticket.status, HandoffStatus.PENDING)
+                self.assertEqual(result.ticket.related_after_sales_case_id, result.case.id)
+                db.refresh(conversation)
+                self.assertEqual(conversation.status, ConversationStatus.HANDOFF_PENDING)
+        finally:
+            if outer.is_active:
+                outer.rollback()
+            connection.close()
+        with engine.connect() as check:
+            self.assertIsNone(check.scalar(select(User.id).where(User.name == marker)))
+
+    def test_confirmed_action_tool_in_postgres_transaction(self) -> None:
+        connection = engine.connect()
+        outer = connection.begin()
+        factory = sessionmaker(bind=connection, expire_on_commit=False,
+                               join_transaction_mode="create_savepoint")
+        try:
+            with factory() as db:
+                user = User(name="T9 Action acceptance")
+                product = Product(name="T9 Test Product", category="Electronics",
+                                  price=Decimal("80.00"), warranty_months=12)
+                order = Order(user=user, status=OrderStatus.DELIVERED,
+                              total_amount=Decimal("80.00"))
+                item = OrderItem(order=order, product=product, quantity=1,
+                                 unit_price=Decimal("80.00"))
+                db.add_all([user, product, order, item])
+                db.commit()
+                conversation_repo = ConversationRepository(db)
+                conversations = ConversationService(conversation_repo, MessageRepository(db))
+                conversation = conversations.create_conversation(user.id)
+                orders = OrderService(OrderRepository(db))
+                products = ProductService(ProductRepository(db))
+                after_sales = AfterSalesService(AfterSalesRepository(db), orders, products)
+                tools = ToolRegistry()
+                register_action_tools(tools, order_service=orders, after_sales_service=after_sales)
+                confirmations = ConfirmationService(ConfirmationRepository(db), conversation_repo, tools)
+                arguments = {"order_item_id": item.id, "after_sales_type": "REFUND", "reason": "Test request"}
+                pending = confirmations.create_request(conversation.id, user.id,
+                                                       "create_self_service_case", arguments,
+                                                       "Test confirmation")
+                self.assertEqual(pending.status, ConfirmationStatus.PENDING)
+                result = tools.execute("create_self_service_case",
+                                       ToolContext(user_id=user.id, conversation_id=conversation.id),
+                                       dict(pending.arguments))
+                self.assertTrue(result.success, result)
+                executed = confirmations.mark_executed(pending.id)
+                self.assertEqual(executed.status, ConfirmationStatus.EXECUTED)
+                case = db.get(AfterSalesCase, result.data["id"])
+                self.assertEqual((case.user_id, case.order_item_id, case.type, case.status),
+                                 (user.id, item.id, AfterSalesType.REFUND, AfterSalesStatus.PENDING))
+        finally:
+            if outer.is_active:
+                outer.rollback()
+            connection.close()
+        with engine.connect() as check:
+            self.assertIsNone(check.scalar(select(User.id).where(User.name == "T9 Action acceptance")))
+
+    def test_confirmation_core_in_postgres(self) -> None:
+        class Arguments(BaseModel):
+            model_config = ConfigDict(extra="forbid")
+            reference: str
+
+        class TestWrite(Tool):
+            name = "postgres_confirmation_test"
+            description = "Acceptance-only synthetic action"
+            input_model = Arguments
+            side_effect = ToolSideEffect.WRITE
+            requires_confirmation = True
+
+            def execute(self, context: ToolContext, arguments: Arguments) -> ToolResult:
+                raise AssertionError("T8 must not execute write Tools")
+
+        connection = engine.connect()
+        outer = connection.begin()
+        factory = sessionmaker(bind=connection, expire_on_commit=False,
+                               join_transaction_mode="create_savepoint")
+        try:
+            with factory() as db:
+                user = User(name="Confirmation acceptance")
+                db.add(user)
+                db.commit()
+                conversations_repo = ConversationRepository(db)
+                conversation = ConversationService(conversations_repo, MessageRepository(db)).create_conversation(user.id)
+                registry = ToolRegistry()
+                registry.register(TestWrite())
+                service = ConfirmationService(ConfirmationRepository(db), conversations_repo, registry)
+                request = service.create_request(conversation.id, user.id, TestWrite.name,
+                                                 {"reference": "seed"}, "Synthetic confirmation")
+                self.assertEqual(request.status, ConfirmationStatus.PENDING)
+                self.assertEqual(request.arguments, {"reference": "seed"})
+                self.assertEqual(db.get(ConfirmationRequest, request.id).tool_name, TestWrite.name)
+                self.assertEqual(service.cancel(request.id, user.id).status, ConfirmationStatus.CANCELLED)
+                self.assertIsNotNone(request.resolved_at)
+        finally:
+            if outer.is_active:
+                outer.rollback()
+            connection.close()
+        with engine.connect() as check:
+            self.assertIsNone(check.scalar(select(User.id).where(User.name == "Confirmation acceptance")))
+
+    def test_agent_api_reads_seed_orders_without_leaving_records(self) -> None:
+        marker = "T7 PostgreSQL Agent acceptance"
+        connection = engine.connect()
+        outer = connection.begin()
+        factory = sessionmaker(bind=connection, expire_on_commit=False,
+                               join_transaction_mode="create_savepoint")
+        original_overrides = app.dependency_overrides.copy()
+        try:
+            with factory() as setup:
+                user = setup.scalar(select(User).where(User.name == USER_NAMES["alice"]))
+                self.assertIsNotNone(user, "run `python -m app.scripts.seed` first")
+                user_id = user.id
+                service = ConversationService(ConversationRepository(setup), MessageRepository(setup))
+                active = service.get_active_conversation(user_id)
+                conversation_id = active.id if active else service.create_conversation(user_id).id
+                setup.rollback()
+
+            def override_db():
+                with factory() as db:
+                    yield db
+
+            app.dependency_overrides[get_db] = override_db
+            llm = FakeLLMClient([
+                LLMResponse(tool_call=ToolCall(id="seed-orders", name="list_user_orders", arguments={})),
+                LLMResponse(final_answer="已查询您的订单。"),
+            ])
+            with patch("app.api.conversations.DeepSeekLLMClient", return_value=llm):
+                with TestClient(app) as client:
+                    response = client.post(
+                        f"/conversations/{conversation_id}/messages",
+                        headers={"X-User-Id": str(user_id)}, json={"content": marker},
+                    )
+            self.assertEqual(response.status_code, 201, response.text)
+            body = response.json()
+            self.assertEqual(body["user_message"]["content"], marker)
+            self.assertEqual(body["output_messages"][0]["content"], "已查询您的订单。")
+            self.assertEqual(body["conversation_status"], "AGENT_ACTIVE")
+            tool_result = json.loads(llm.calls[1].messages[-1].content)
+            self.assertTrue(tool_result["success"])
+            self.assertGreater(len(tool_result["data"]), 0)
+            self.assertTrue(all(order["items"] for order in tool_result["data"]))
+        finally:
+            app.dependency_overrides.clear()
+            app.dependency_overrides.update(original_overrides)
+            if outer.is_active:
+                outer.rollback()
+            connection.close()
+        with engine.connect() as check:
+            self.assertEqual(check.scalar(select(Message.id).where(Message.content == marker)), None)
+
     def test_conversation_core_transaction_in_postgres(self) -> None:
         connection = engine.connect()
         outer = connection.begin()

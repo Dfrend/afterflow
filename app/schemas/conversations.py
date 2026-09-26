@@ -3,6 +3,8 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.models import ConversationStatus, HandoffReason, HandoffStatus, MessageSenderType
+from app.schemas.confirmations import ConfirmationRead
+from app.agent.tools.results import ToolResult
 
 
 class ConversationCreate(BaseModel):
@@ -39,6 +41,19 @@ class MessageRead(BaseModel):
     content: str
     sequence_no: int
     created_at: datetime
+
+
+class ConversationInteractionRead(BaseModel):
+    user_message: MessageRead
+    output_messages: list[MessageRead]
+    conversation_status: ConversationStatus
+    confirmation: ConfirmationRead | None = None
+
+
+class ConfirmationExecutionRead(BaseModel):
+    confirmation: ConfirmationRead
+    output_messages: list[MessageRead]
+    tool_result: ToolResult
 
 
 class HandoffTicketRead(BaseModel):

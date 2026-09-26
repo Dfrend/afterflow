@@ -35,3 +35,7 @@ class BusinessRuleViolation(BusinessException):
 
 class DuplicateRequest(BusinessException):
     default_code = "DUPLICATE_REQUEST"
+
+
+class AgentInteractionFailed(BusinessException):
+    default_code = "AGENT_TURN_FAILED"

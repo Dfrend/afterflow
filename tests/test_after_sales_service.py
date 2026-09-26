@@ -20,7 +20,7 @@ from app.models import (
 )
 from app.core.exceptions import BusinessRuleViolation, DuplicateRequest, ResourceNotFound
 from app.repositories.after_sales import AfterSalesRepository
-from app.schemas.after_sales import EligibilityDecision
+from app.schemas.after_sales import EligibilityDecision, WarrantyPeriodStatus
 from app.services.after_sales import AfterSalesService
 from app.services.orders import OrderService
 from app.services.products import ProductService
@@ -245,6 +245,25 @@ class AfterSalesEligibilityTests(unittest.TestCase):
         self.assertEqual(result.decision, EligibilityDecision.DENY)
         self.assertIn("无权", result.reason)
 
+    def test_warranty_status_is_not_exposed_to_another_user(self) -> None:
+        item_id = self._create_order_item(
+            status=OrderStatus.DELIVERED,
+            delivered_at=self.now - timedelta(days=1),
+        )
+        with self.session_factory() as db:
+            another_user = User(name="Warranty Stranger")
+            db.add(another_user)
+            db.flush()
+            result = self._service(db).check_eligibility(
+                user_id=another_user.id,
+                order_item_id=item_id,
+                after_sales_type=AfterSalesType.WARRANTY_SERVICE,
+                now=self.now,
+            )
+        self.assertEqual(result.decision, EligibilityDecision.DENY)
+        self.assertEqual(result.warranty_period_status, WarrantyPeriodStatus.UNKNOWN)
+        self.assertIsNone(result.warranty_expires_at)
+
     def test_rejected_case_does_not_block_new_eligibility_check(self) -> None:
         item_id = self._create_order_item(
             status=OrderStatus.DELIVERED,
@@ -267,6 +286,8 @@ class AfterSalesEligibilityTests(unittest.TestCase):
         )
         self.assertEqual(result.decision, EligibilityDecision.ALLOW)
         self.assertIn("故障范围", result.reason)
+        self.assertEqual(result.warranty_period_status, WarrantyPeriodStatus.ACTIVE)
+        self.assertEqual(result.warranty_expires_at, datetime(2027, 6, 24, 12, tzinfo=timezone.utc))
 
     def test_warranty_at_exact_expiration_is_denied(self) -> None:
         item_id = self._create_order_item(
@@ -281,6 +302,8 @@ class AfterSalesEligibilityTests(unittest.TestCase):
         )
         self.assertEqual(result.decision, EligibilityDecision.DENY)
         self.assertIn("到期", result.reason)
+        self.assertEqual(result.warranty_period_status, WarrantyPeriodStatus.EXPIRED)
+        self.assertEqual(result.warranty_expires_at, self.now)
 
     def test_warranty_uses_calendar_months_and_excludes_expiration_instant(self) -> None:
         delivered_at = datetime(2024, 1, 31, 12, tzinfo=timezone.utc)
@@ -303,6 +326,9 @@ class AfterSalesEligibilityTests(unittest.TestCase):
 
         self.assertEqual(just_before_expiry.decision, EligibilityDecision.ALLOW)
         self.assertEqual(at_expiry.decision, EligibilityDecision.DENY)
+        self.assertEqual(just_before_expiry.warranty_period_status, WarrantyPeriodStatus.ACTIVE)
+        self.assertEqual(at_expiry.warranty_period_status, WarrantyPeriodStatus.EXPIRED)
+        self.assertEqual(at_expiry.warranty_expires_at, datetime(2024, 2, 29, 12, tzinfo=timezone.utc))
 
     def test_warranty_expired_before_check_is_denied(self) -> None:
         item_id = self._create_order_item(
@@ -321,10 +347,10 @@ class AfterSalesEligibilityTests(unittest.TestCase):
             status=OrderStatus.CANCELLED,
             delivered_at=None,
         )
-        self.assertEqual(
-            self._check(item_id, AfterSalesType.WARRANTY_SERVICE),
-            EligibilityDecision.DENY,
-        )
+        result = self._check_result(item_id, after_sales_type=AfterSalesType.WARRANTY_SERVICE)
+        self.assertEqual(result.decision, EligibilityDecision.DENY)
+        self.assertEqual(result.warranty_period_status, WarrantyPeriodStatus.UNKNOWN)
+        self.assertIsNone(result.warranty_expires_at)
 
     def test_missing_warranty_period_requires_manual_review(self) -> None:
         item_id = self._create_order_item(
@@ -339,6 +365,8 @@ class AfterSalesEligibilityTests(unittest.TestCase):
         )
         self.assertEqual(result.decision, EligibilityDecision.MANUAL_REVIEW)
         self.assertIn("未记录", result.reason)
+        self.assertEqual(result.warranty_period_status, WarrantyPeriodStatus.UNKNOWN)
+        self.assertIsNone(result.warranty_expires_at)
 
     def test_zero_month_warranty_is_denied(self) -> None:
         item_id = self._create_order_item(
@@ -347,10 +375,10 @@ class AfterSalesEligibilityTests(unittest.TestCase):
             warranty_months=0,
         )
 
-        self.assertEqual(
-            self._check(item_id, AfterSalesType.WARRANTY_SERVICE),
-            EligibilityDecision.DENY,
-        )
+        result = self._check_result(item_id, after_sales_type=AfterSalesType.WARRANTY_SERVICE)
+        self.assertEqual(result.decision, EligibilityDecision.DENY)
+        self.assertEqual(result.warranty_period_status, WarrantyPeriodStatus.EXPIRED)
+        self.assertEqual(result.warranty_expires_at, self.now - timedelta(days=1))
 
     def test_fault_description_is_not_eligibility_input(self) -> None:
         item_id = self._create_order_item(
@@ -411,6 +439,8 @@ class AfterSalesEligibilityTests(unittest.TestCase):
         )
         self.assertEqual(result.decision, EligibilityDecision.DENY)
         self.assertIn("重复", result.reason)
+        self.assertEqual(result.warranty_period_status, WarrantyPeriodStatus.ACTIVE)
+        self.assertIsNotNone(result.warranty_expires_at)
 
     def test_non_warranty_types_remain_supported(self) -> None:
         item_id = self._create_order_item(

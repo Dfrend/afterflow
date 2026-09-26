@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.exceptions import (
+    AgentInteractionFailed,
     BusinessException,
     BusinessRuleViolation,
     DuplicateRequest,
@@ -24,6 +25,7 @@ BUSINESS_EXCEPTION_STATUS = {
     PermissionDenied: 403,
     BusinessRuleViolation: 422,
     DuplicateRequest: 409,
+    AgentInteractionFailed: 503,
 }
 
 

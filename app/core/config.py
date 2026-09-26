@@ -1,6 +1,8 @@
 from functools import lru_cache
 
-from pydantic import Field
+from typing import Literal
+
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
@@ -17,6 +19,12 @@ class Settings(BaseSettings):
     postgres_user: str = "after_sales"
     postgres_password: str
     database_url: str | None = Field(default=None, validation_alias="DATABASE_URL")
+
+    deepseek_api_key: SecretStr | None = None
+    deepseek_base_url: str = "https://api.deepseek.com"
+    deepseek_model: str = "deepseek-flash"
+    deepseek_reasoning_effort: Literal["low", "high", "max"] = "high"
+    deepseek_timeout_seconds: float = Field(default=120, gt=0)
 
     model_config = SettingsConfigDict(
         env_file=".env",

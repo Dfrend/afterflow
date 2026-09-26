@@ -8,10 +8,13 @@ from app.schemas.after_sales import (
     AfterSalesCaseRead,
     EligibilityDecision,
     EligibilityResult,
+    WarrantyPeriodStatus,
 )
 from app.schemas.orders import OrderItemRead, OrderRead, ProductSummary
 from app.schemas.products import ProductRead
 from app.schemas.knowledge import KnowledgeDocumentRead, KnowledgeScope, KnowledgeType
+from app.schemas.confirmations import ConfirmationAction, ConfirmationRead
+from app.schemas.conversations import ConfirmationExecutionRead
 
 __all__ = [
     "AfterSalesCaseCreate",
@@ -21,6 +24,7 @@ __all__ = [
     "AfterSalesCaseRead",
     "EligibilityDecision",
     "EligibilityResult",
+    "WarrantyPeriodStatus",
     "OrderItemRead",
     "OrderRead",
     "ProductSummary",
@@ -28,4 +32,7 @@ __all__ = [
     "KnowledgeDocumentRead",
     "KnowledgeScope",
     "KnowledgeType",
+    "ConfirmationAction",
+    "ConfirmationRead",
+    "ConfirmationExecutionRead",
 ]

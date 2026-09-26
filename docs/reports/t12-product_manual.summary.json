@@ -1,0 +1,34 @@
+{
+  "total_runs": 1,
+  "first_attempt_successes": 1,
+  "multi_tool_responses": 0,
+  "runs_with_multi_tool": 0,
+  "llm_attempts": 3,
+  "retry_attempts": 0,
+  "runs_with_retry": 0,
+  "retry_recovered_runs": 0,
+  "final_failures": 0,
+  "average_agent_steps": 3.0,
+  "tool_counts": {
+    "list_user_orders": 1,
+    "get_related_knowledge": 1
+  },
+  "duplicate_tool_executions": 0,
+  "grounding_flag_counts": {},
+  "database_before": {
+    "conversations": 29,
+    "messages": 53,
+    "active": {
+      "alice": null,
+      "bob": null
+    }
+  },
+  "database_after": {
+    "conversations": 29,
+    "messages": 53,
+    "active": {
+      "alice": null,
+      "bob": null
+    }
+  }
+}

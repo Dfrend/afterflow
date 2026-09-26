@@ -2,7 +2,7 @@
 
 本文定义 Afterflow 下一阶段 Conversation Core 的实现规格。
 
-Conversation Core 已按本文实现；本文保留为设计依据。Agent Runtime、LLM、Tool Calling 和完整人工客服系统仍未实现。
+Conversation Core 已按本文实现；本文保留为 Core 设计依据。后续已实现 Agent Runtime、只读 Tool、需确认的普通售后与质保转人工 Action Tool、DeepSeek Provider 与 Conversation API 接入，完整人工客服系统仍未实现。
 
 ---
 
@@ -386,15 +386,17 @@ POST /conversations/{conversation_id}/close
 POST /conversations/{conversation_id}/messages
 ```
 
-本阶段只负责：
+当前实现已扩展为：
 
 ```text
 校验用户
 → 保存 USER Message
-→ 返回 Message
+→ 提交事务并重新读取会话状态
+→ AGENT_ACTIVE 时运行 AgentRuntime（只读查询或普通售后待确认提议）
+→ 返回 user_message、output_messages、conversation_status、可空 confirmation
 ```
 
-不调用 LLM。
+HANDOFF_PENDING、HUMAN_ACTIVE 仅保存 USER 消息；CLOSED 拒绝写入。Agent 失败不回滚已提交的 USER 消息。Conversation Core 初期的单 Message 响应已由交互结果响应取代。
 
 Handoff 第一阶段以 Service 为主完成测试；如无当前实际前端需要，不必提前建设完整人工客服 HTTP API。
 

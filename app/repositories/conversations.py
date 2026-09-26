@@ -11,6 +11,12 @@ class ConversationRepository:
     def get(self, conversation_id: int) -> Conversation | None:
         return self.db.get(Conversation, conversation_id)
 
+    def get_fresh(self, conversation_id: int) -> Conversation | None:
+        return self.db.scalar(
+            select(Conversation).where(Conversation.id == conversation_id)
+            .execution_options(populate_existing=True)
+        )
+
     def lock(self, conversation_id: int) -> Conversation | None:
         if self.db.bind.dialect.name == "sqlite":
             # SQLite ignores FOR UPDATE. Acquire its write lock before reading

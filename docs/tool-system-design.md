@@ -1,0 +1,707 @@
+# Tool System 设计
+
+本文定义 Afterflow Agent Tool System 的结构、执行边界和第一批 Tool。
+
+Tool 是 Agent Runtime 与现有业务 Service 之间的适配层。Tool 不直接访问 Repository、ORM 或数据库，也不复制确定性业务规则。
+
+当前实现注册第 8 节的七个 READ_ONLY Tool，以及需显式确认的 `create_self_service_case` 和 `submit_warranty_service` WRITE Tool。Runtime 提议阶段只保存 ConfirmationRequest；确认 API 用冻结参数执行普通售后或质保转人工工作流。其他 WRITE、CONTROL 与独立 Handoff Tool 仍为后续设计。
+
+---
+
+## 1. 总体结构
+
+```text
+LLM
+ ↓
+Tool Call
+ ↓
+AgentRuntime
+ ↓
+ToolRegistry
+ ↓
+Tool
+ ↓
+Service
+ ↓
+Repository / Knowledge
+```
+
+Tool 负责：
+
+* 向 LLM 暴露可理解的能力；
+* 校验 Tool 参数；
+* 将 Runtime 注入的可信上下文传给 Service；
+* 将 Service 结果转换为适合 LLM 使用的结构化结果。
+
+---
+
+## 2. Tool 基本定义
+
+每个 Tool 至少包含：
+
+```text
+name
+description
+input_schema
+side_effect
+requires_confirmation
+terminal_on_success
+execute()
+```
+
+概念接口：
+
+```text
+execute(
+    context: ToolContext,
+    arguments: validated arguments
+) -> ToolResult
+```
+
+`input_schema` 使用明确的结构化 Schema，不接受任意 JSON。
+
+---
+
+## 3. ToolDefinition
+
+暴露给 LLM 的 ToolDefinition 只包含：
+
+```text
+name
+description
+input_schema
+```
+
+以下内容属于 Runtime 内部元数据，不依赖 LLM 判断：
+
+```text
+side_effect
+requires_confirmation
+terminal_on_success
+execute()
+```
+
+LLM 可以提出 Tool Call，但是否真正执行由 Runtime 决定。
+
+---
+
+## 4. ToolContext
+
+ToolContext 由 Runtime 创建。
+
+第一阶段至少包含：
+
+```text
+user_id
+conversation_id
+```
+
+这些可信字段不能由 LLM 参数提供或覆盖。
+
+例如：
+
+```text
+LLM:
+get_order(order_id=10)
+
+Runtime:
+user_id = 当前 Conversation 所属用户
+
+Tool:
+OrderService.get_user_order(
+    order_id=10,
+    user_id=context.user_id
+)
+```
+
+---
+
+## 5. ToolResult
+
+Tool 不向 LLM 返回 ORM 实体或 Python Exception。
+
+统一返回结构化结果。
+
+成功：
+
+```json
+{
+  "success": true,
+  "data": {}
+}
+```
+
+业务失败：
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "ORDER_NOT_FOUND",
+    "message": "订单不存在"
+  }
+}
+```
+
+业务异常转换为 ToolResult。
+
+未知技术异常由 Runtime 按异常策略处理，不向 LLM 暴露 traceback。
+
+---
+
+## 6. Tool 类型
+
+第一阶段使用三类：
+
+```text
+READ_ONLY
+WRITE
+CONTROL
+```
+
+### READ_ONLY
+
+只读取业务事实，不产生业务副作用。
+
+默认：
+
+```text
+requires_confirmation = false
+terminal_on_success = false
+```
+
+### WRITE
+
+创建或修改业务数据。
+
+是否需要确认由 Tool metadata 明确指定。
+
+当前面向用户的业务写操作均要求确认。
+
+### CONTROL
+
+改变 Agent / Conversation 流程，例如 Handoff。
+
+不等同于普通业务写操作。
+
+---
+
+## 7. ToolRegistry
+
+ToolRegistry 负责：
+
+```text
+register(tool)
+get(tool_name)
+list_definitions()
+execute(tool_name, context, arguments)
+```
+
+职责：
+
+* 管理 Tool 注册；
+* 向 ContextBuilder 提供 ToolDefinition；
+* 查找 Tool；
+* 执行参数 Schema 校验；
+* 调用对应 Tool。
+
+AgentRuntime 不使用大量 `if tool_name == ...` 分支实现工具路由。
+
+---
+
+## 8. 第一批 READ_ONLY Tool
+
+第一阶段 Agent Runtime Core 优先实现只读 Tool：
+
+```text
+list_user_orders
+get_order
+get_product
+
+list_after_sales_cases
+get_after_sales_case
+check_after_sales_eligibility
+
+get_related_knowledge
+```
+
+---
+
+## 9. list_user_orders
+
+输入：
+
+```json
+{}
+```
+
+内部调用：
+
+```text
+OrderService.list_user_orders(context.user_id)
+```
+
+输出至少包含：
+
+```text
+order id
+order status
+created_at
+delivered_at
+total_amount
+order items
+product id
+product name
+brand
+model
+quantity
+unit price
+```
+
+用于帮助 Agent 定位用户提到的订单和商品。
+
+---
+
+## 10. get_order
+
+输入：
+
+```json
+{
+  "order_id": 10
+}
+```
+
+内部调用：
+
+```text
+OrderService.get_user_order(
+    order_id,
+    context.user_id
+)
+```
+
+输出订单详情、时间状态及订单项。
+
+用户身份不能作为 Tool 参数。
+
+---
+
+## 11. get_product
+
+输入：
+
+```json
+{
+  "product_id": 3
+}
+```
+
+内部调用：
+
+```text
+ProductService.get_product(product_id)
+```
+
+输出：
+
+```text
+id
+name
+brand
+model
+category
+price
+warranty_months
+```
+
+---
+
+## 12. list_after_sales_cases
+
+输入：
+
+```json
+{}
+```
+
+内部调用：
+
+```text
+AfterSalesService.list_user_cases(context.user_id)
+```
+
+输出用户现有售后记录及必要商品信息。
+
+---
+
+## 13. get_after_sales_case
+
+输入：
+
+```json
+{
+  "case_id": 30
+}
+```
+
+内部调用：
+
+```text
+AfterSalesService.get_user_case(
+    case_id,
+    context.user_id
+)
+```
+
+输出售后类型、状态、原因、相关订单商品及质保最终处理方式等信息。
+
+---
+
+## 14. check_after_sales_eligibility
+
+输入：
+
+```json
+{
+  "order_item_id": 21,
+  "after_sales_type": "WARRANTY_SERVICE"
+}
+```
+
+`after_sales_type` 仅允许：
+
+```text
+REFUND
+EXCHANGE
+RETURN_REFUND
+WARRANTY_SERVICE
+```
+
+内部调用：
+
+```text
+AfterSalesService.check_eligibility(...)
+```
+
+普通售后输出 `decision`、`reason`。`WARRANTY_SERVICE` 输出：
+
+```text
+warranty_period_status: ACTIVE | EXPIRED | UNKNOWN
+warranty_expires_at: ISO 8601 时间或 null
+application_eligibility: ALLOW | DENY | MANUAL_REVIEW
+application_reason: 可读原因
+```
+
+其中：
+
+```text
+ALLOW
+DENY
+MANUAL_REVIEW
+```
+
+基础质保期状态与能否再次申请是两个独立结论。例如已有有效申请时，`application_eligibility=DENY` 可与 `warranty_period_status=ACTIVE` 同时出现。Agent 只解释 Service 结果，不根据签收时间或质保月数自行计算。
+
+---
+
+## 15. get_related_knowledge
+
+输入：
+
+```json
+{
+  "product_id": 3,
+  "knowledge_type": "TROUBLESHOOTING"
+}
+```
+
+字段可根据需要为空。
+
+`knowledge_type` 支持：
+
+```text
+RETURN_POLICY
+WARRANTY_POLICY
+PRODUCT_MANUAL
+TROUBLESHOOTING
+FAQ
+```
+
+如果提供 `product_id`：
+
+```text
+Tool
+→ ProductService
+→ 获取真实 brand / category / product_id
+→ KnowledgeService.get_related_knowledge(...)
+```
+
+不允许 LLM 自行提供可信的品牌、类目等业务 metadata 作为最终依据。
+
+输出当前匹配知识文档的：
+
+```text
+id
+title
+type
+scope
+content
+source_path
+```
+
+当前知识库较小，可返回完整正文。
+
+---
+
+## 16. Action Tool
+
+当前已实现两个 Action Tool；独立的 `request_handoff` 仍为设计项：
+
+```text
+create_self_service_case
+submit_warranty_service
+```
+
+---
+
+## 17. create_self_service_case
+
+Metadata：
+
+```text
+side_effect = WRITE
+requires_confirmation = true
+terminal_on_success = false
+```
+
+输入：
+
+```json
+{
+  "order_item_id": 21,
+  "after_sales_type": "RETURN_REFUND",
+  "reason": "用户不再需要该商品"
+}
+```
+
+类型仅允许：
+
+```text
+REFUND
+EXCHANGE
+RETURN_REFUND
+```
+
+内部调用：
+
+```text
+AfterSalesService.create_self_service_case(...)
+```
+
+未经 ConfirmationRequest 明确确认不得执行。
+
+确认摘要由 `OrderService.get_user_order_item()` 返回的归属订单商品及已校验的类型、原因构成，不使用 LLM 自由描述。成功结果序列化 `id`、`order_item_id`、`type`、`status` 等必要字段；Service 拒绝与重复申请转为结构化 ToolResult。
+
+---
+
+## 18. submit_warranty_service
+
+Metadata：
+
+```text
+side_effect = WRITE
+requires_confirmation = true
+terminal_on_success = true
+```
+
+它表示一个完整业务动作：
+
+```text
+创建 WARRANTY_SERVICE
++
+创建 HandoffTicket
++
+Conversation → HANDOFF_PENDING
+```
+
+输入至少包含：
+
+```text
+order_item_id
+reason
+handoff_summary
+```
+
+该流程应由独立 Workflow/Application Service 保证一致性。
+
+Tool 不直接组合 Repository 写操作。
+
+当前由 `WarrantyWorkflowService` 组合 `AfterSalesService.create_warranty_case()` 与 `HandoffService.request_handoff()`；确认执行的外层事务一起提交质保单、HandoffTicket、Conversation 状态、Confirmation 终态和 SYSTEM 消息。提议摘要复用 Service 资格结果：`MANUAL_REVIEW` 明确提示只转人工，`DENY` 不建立待确认申请。执行时再次校验资格；`ALLOW` 创建质保单并转人工，`MANUAL_REVIEW` 只转人工，`DENY` 不创建。成功后 Runtime 不再调用 LLM 继续业务决策。
+
+---
+
+## 19. request_handoff
+
+Metadata：
+
+```text
+side_effect = CONTROL
+requires_confirmation = false
+terminal_on_success = true
+```
+
+输入：
+
+```text
+reason
+summary
+related_order_item_id 可空
+related_after_sales_case_id 可空
+```
+
+LLM 可主动使用的 reason 第一阶段限制为：
+
+```text
+USER_REQUEST
+MANUAL_REVIEW
+AGENT_CANNOT_RESOLVE
+KNOWLEDGE_INSUFFICIENT
+```
+
+以下原因由 Runtime 自身使用：
+
+```text
+TOOL_FAILURE
+SYSTEM_ERROR
+```
+
+内部调用：
+
+```text
+HandoffService.request_handoff(...)
+```
+
+成功后立即停止 Agent Loop。
+
+---
+
+## 20. Confirmation
+
+如果：
+
+```text
+requires_confirmation = true
+```
+
+Runtime 只完成：
+
+```text
+Tool 查找
+→ 参数 Schema 校验
+→ 参数规范化
+→ 创建 ConfirmationRequest
+```
+
+此时不能执行 Tool。
+
+用户通过确认 API 后，Runtime 使用 ConfirmationRequest 中保存的：
+
+```text
+tool_name
+validated arguments
+```
+
+执行原 Tool。
+
+前端确认时不能重新提交业务参数。
+
+当前 confirm API 经受控执行服务处理 `create_self_service_case` 或 `submit_warranty_service`，成功标记 `EXECUTED`，业务失败标记 `FAILED`，同时保存用户可见结果。质保成功后保存 SYSTEM Message 并切换到 `HANDOFF_PENDING`。取消 API 执行 `PENDING → CANCELLED`，不调用 Tool。未注册的其他写 Tool 仍返回 `CONFIRMATION_EXECUTION_UNAVAILABLE`。
+
+---
+
+## 21. Tool Error
+
+Tool 参数 Schema 错误：
+
+```text
+→ 返回结构化 validation error
+→ 允许 LLM 修正
+```
+
+Service 业务异常：
+
+```text
+→ ToolResult.error
+→ 不自动重试
+```
+
+READ_ONLY 技术异常：
+
+```text
+→ Runtime 可有限重试
+```
+
+WRITE / CONTROL：
+
+```text
+→ 不自动重试
+```
+
+---
+
+## 22. Knowledge / RAG 演进
+
+未来增加语义检索时，不修改 Agent Loop。
+
+新增：
+
+```text
+search_knowledge
+```
+
+作为 Retrieval Tool。
+
+建议：
+
+```text
+Agent
+→ search_knowledge
+→ Retrieval Layer
+→ Vector / Hybrid Search
+→ relevant chunks
+→ Agent LLM 生成最终答案
+```
+
+RAG Tool 主要负责 Retrieval，不在 Tool 内再次构建完整回答。
+
+`get_related_knowledge` 和 `search_knowledge` 可以同时存在：
+
+```text
+get_related_knowledge
+= metadata 精确获取知识
+
+search_knowledge
+= 自然语言语义检索
+```
+
+Tool 名称表达业务能力，不使用 `RAG_Tool` 作为对 LLM 暴露的能力名。
+
+---
+
+## 23. 当前阶段不做
+
+暂不实现：
+
+```text
+Tool Chain
+并行 Tool Call
+异步 Tool Executor
+动态 Tool 下载
+MCP
+ToolCall 持久化
+复杂 Tool 权限系统
+多 Agent Tool 隔离
+```
+
+第一阶段优先保证 Tool → Service 边界清晰、Schema 明确、执行安全。

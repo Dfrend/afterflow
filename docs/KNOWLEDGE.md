@@ -52,7 +52,7 @@ API：`GET /knowledge` 支持 `type`、`scope`、`category`、`brand`、`product
 - `categories/food/`：Food 特殊退换申请参考规则。
 - `categories/electronics/`：电子产品质保申请说明。
 - `brands/xiaomi/`：Xiaomi 送保流程示例。
-- `products/seed_wireless_earbuds/`：Seed Wireless Earbuds 使用说明、故障排查和质保信息。Front Matter 当前 `product_id: 2`。当前 PostgreSQL Seed 商品 ID 为 2，单元验收 fixture 也使用 2；但 `seed.py` 依赖数据库自增主键，并未显式固定商品 ID，因此全新/重建数据库不保证仍为 2。运行 `get_related_knowledge()` 前应确认本地 Seed 商品 ID 与 Front Matter 一致；不一致时需同步更新知识 metadata。PostgreSQL 验收测试会读取实际商品 ID。
+- `products/seed_wireless_earbuds/`：Seed Wireless Earbuds 使用说明、质保信息及少量故障排查，现覆盖单侧无声/断连、无法充电、无法配对/频繁断连。Front Matter 当前 `product_id: 2`。当前 PostgreSQL Seed 商品 ID 为 2，单元验收 fixture 也使用 2；但 `seed.py` 依赖数据库自增主键，并未显式固定商品 ID，因此全新/重建数据库不保证仍为 2。运行 `get_related_knowledge()` 前应确认本地 Seed 商品 ID 与 Front Matter 一致；不一致时需同步更新知识 metadata。PostgreSQL 验收测试会读取实际商品 ID。
 - `categories/furniture/`：升降椅安装说明（类别级，而非独立商品级文档）。
 
 以上文件均为开发/测试知识。尤其 Xiaomi 品牌政策不代表 Xiaomi 的真实商业承诺或正式质保规则；上线前须由业务与合规方核实替换。知识查询不执行售后资格判断，业务规则仍由 `AfterSalesService` 负责。

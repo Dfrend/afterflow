@@ -47,6 +47,19 @@ class ConversationService:
             raise PermissionDenied("无权访问该会话", code="CONVERSATION_ACCESS_DENIED")
         return conversation
 
+    def get_conversation_for_runtime(self, conversation_id: int) -> Conversation:
+        """Trusted internal read; refresh state before an Agent turn begins."""
+        conversation = self.repository.get_fresh(conversation_id)
+        if conversation is None:
+            raise ResourceNotFound("会话不存在", code="CONVERSATION_NOT_FOUND")
+        return conversation
+
+    def release_runtime_read_transaction(self) -> None:
+        """End a dedicated Runtime read phase before external LLM work."""
+        if self.db.new or self.db.dirty or self.db.deleted:
+            raise RuntimeError("Runtime read phase has uncommitted writes")
+        self.db.rollback()
+
     def get_active_conversation(self, user_id: int) -> Conversation | None:
         return self.repository.get_active_for_user(user_id)
 

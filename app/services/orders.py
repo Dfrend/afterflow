@@ -1,5 +1,5 @@
 from app.core.exceptions import PermissionDenied, ResourceNotFound
-from app.models import Order
+from app.models import Order, OrderItem
 from app.repositories.orders import OrderRepository
 
 
@@ -27,3 +27,11 @@ class OrderService:
                 details={"order_id": order_id},
             )
         return order
+
+    def get_user_order_item(self, order_item_id: int, user_id: int) -> OrderItem:
+        """Return an order item only after the owning order is checked."""
+        item = self.repository.get_item_by_id(order_item_id)
+        if item is None:
+            raise ResourceNotFound("订单商品项不存在", code="ORDER_ITEM_NOT_FOUND")
+        self.get_user_order(item.order_id, user_id)
+        return item

@@ -10,6 +10,7 @@ from app.db.base import Base, TimestampMixin
 from app.models.enums import ConversationStatus
 
 if TYPE_CHECKING:
+    from app.models.confirmation_request import ConfirmationRequest
     from app.models.handoff_ticket import HandoffTicket
     from app.models.message import Message
     from app.models.user import User
@@ -37,3 +38,4 @@ class Conversation(TimestampMixin, Base):
     user: Mapped[User] = relationship(back_populates="conversations")
     messages: Mapped[list[Message]] = relationship(back_populates="conversation", passive_deletes=True)
     handoff_ticket: Mapped[HandoffTicket | None] = relationship(back_populates="conversation", uselist=False, passive_deletes=True)
+    confirmation_requests: Mapped[list[ConfirmationRequest]] = relationship(back_populates="conversation", passive_deletes=True)

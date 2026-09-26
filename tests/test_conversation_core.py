@@ -11,6 +11,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.agent.llm.fake import FakeLLMClient
+from app.agent.types import LLMResponse
 from app.core.exceptions import BusinessRuleViolation, DuplicateRequest, PermissionDenied
 from app.db.base import Base
 from app.db.session import get_db
@@ -170,8 +172,11 @@ class ConversationCoreTests(unittest.TestCase):
         self.assertEqual(self.client.get(f"/conversations/{cid}/messages", headers=one).json(), [])
         self.assertEqual(self.client.post(f"/conversations/{cid}/messages", headers=one,
                                           json={"content": "hi", "sender_type": "AGENT"}).status_code, 422)
-        message = self.client.post(f"/conversations/{cid}/messages", headers=one, json={"content": "hi"})
-        self.assertEqual((message.status_code, message.json()["sender_type"], message.json()["sequence_no"]), (201, "USER", 1))
-        self.assertEqual(len(self.client.get(f"/conversations/{cid}/messages", headers=one).json()), 1)
+        with patch("app.api.conversations.DeepSeekLLMClient", return_value=FakeLLMClient([LLMResponse(final_answer="hello")])):
+            message = self.client.post(f"/conversations/{cid}/messages", headers=one, json={"content": "hi"})
+        self.assertEqual((message.status_code, message.json()["user_message"]["sender_type"],
+                          message.json()["user_message"]["sequence_no"]), (201, "USER", 1))
+        self.assertEqual(message.json()["output_messages"][0]["sender_type"], "AGENT")
+        self.assertEqual(len(self.client.get(f"/conversations/{cid}/messages", headers=one).json()), 2)
         self.assertEqual(self.client.post(f"/conversations/{cid}/close", headers=one).json()["status"], "CLOSED")
         self.assertEqual(self.client.post(f"/conversations/{cid}/messages", headers=one, json={"content": "late"}).status_code, 422)

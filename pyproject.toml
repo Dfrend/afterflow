@@ -10,6 +10,7 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi==0.115.6",
     "markdown-it-py>=4.2,<5",
+    "openai>=2,<3",
     "pydantic==2.10.6",
     "pydantic-settings==2.7.1",
     "psycopg[binary]==3.2.3",
@@ -26,3 +27,6 @@ test = [
 
 [tool.setuptools.packages.find]
 include = ["app*"]
+
+[tool.setuptools.package-data]
+"app.agent.prompts" = ["*.md"]

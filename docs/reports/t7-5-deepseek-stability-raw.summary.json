@@ -1,0 +1,40 @@
+{
+  "total_runs": 70,
+  "first_attempt_successes": 67,
+  "multi_tool_responses": 3,
+  "runs_with_multi_tool": 3,
+  "llm_attempts": 182,
+  "retry_attempts": 3,
+  "runs_with_retry": 3,
+  "retry_recovered_runs": 3,
+  "final_failures": 0,
+  "average_agent_steps": 2.557,
+  "tool_counts": {
+    "list_user_orders": 50,
+    "check_after_sales_eligibility": 10,
+    "list_after_sales_cases": 19,
+    "get_related_knowledge": 11,
+    "get_order": 9,
+    "get_product": 10
+  },
+  "duplicate_tool_executions": 0,
+  "grounding_flag_counts": {
+    "missing_required_tool:get_order": 1
+  },
+  "database_before": {
+    "conversations": 29,
+    "messages": 53,
+    "active": {
+      "alice": null,
+      "bob": null
+    }
+  },
+  "database_after": {
+    "conversations": 29,
+    "messages": 53,
+    "active": {
+      "alice": null,
+      "bob": null
+    }
+  }
+}

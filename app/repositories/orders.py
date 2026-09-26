@@ -30,3 +30,9 @@ class OrderRepository:
             )
         )
         return self.db.scalar(statement)
+
+    def get_item_by_id(self, order_item_id: int) -> OrderItem | None:
+        return self.db.scalar(
+            select(OrderItem).where(OrderItem.id == order_item_id)
+            .options(selectinload(OrderItem.product)),
+        )

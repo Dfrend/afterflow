@@ -3,12 +3,33 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
+from app.agent.context import ContextBuilder
+from app.agent.llm.deepseek import DeepSeekLLMClient
+from app.agent.runtime import AgentRuntime
+from app.agent.tools import ToolRegistry
+from app.agent.tools.builtin import register_action_tools, register_read_only_tools
 from app.api.dependencies import get_current_user
 from app.db.session import get_db
 from app.models import User
+from app.repositories.after_sales import AfterSalesRepository
+from app.repositories.confirmations import ConfirmationRepository
 from app.repositories.conversations import ConversationRepository, MessageRepository
-from app.schemas.conversations import ConversationCreate, ConversationRead, MessageCreate, MessageRead
+from app.repositories.handoffs import HandoffRepository
+from app.repositories.orders import OrderRepository
+from app.repositories.products import ProductRepository
+from app.schemas.conversations import (
+    ConversationCreate, ConversationInteractionRead, ConversationRead, MessageCreate, MessageRead,
+)
+from app.schemas.confirmations import ConfirmationRead
+from app.services.after_sales import AfterSalesService
+from app.services.conversation_interactions import ConversationInteractionService
+from app.services.confirmations import ConfirmationService
 from app.services.conversations import ConversationService
+from app.services.knowledge import KnowledgeService
+from app.services.handoffs import HandoffService
+from app.services.orders import OrderService
+from app.services.products import ProductService
+from app.services.warranty_workflows import WarrantyWorkflowService
 
 
 router = APIRouter(prefix="/conversations", tags=["conversations"])
@@ -16,6 +37,32 @@ router = APIRouter(prefix="/conversations", tags=["conversations"])
 
 def _service(db: Session) -> ConversationService:
     return ConversationService(ConversationRepository(db), MessageRepository(db))
+
+
+def get_interaction_service(db: Annotated[Session, Depends(get_db)]) -> ConversationInteractionService:
+    conversations = _service(db)
+
+    def runtime_factory() -> AgentRuntime:
+        orders = OrderService(OrderRepository(db))
+        products = ProductService(ProductRepository(db))
+        after_sales = AfterSalesService(AfterSalesRepository(db), orders, products)
+        tools = ToolRegistry()
+        register_read_only_tools(
+            tools,
+            order_service=orders,
+            product_service=products,
+            after_sales_service=after_sales,
+            knowledge_service=KnowledgeService(),
+        )
+        handoffs = HandoffService(HandoffRepository(db), ConversationRepository(db))
+        warranty_workflow = WarrantyWorkflowService(after_sales, handoffs)
+        register_action_tools(tools, order_service=orders, after_sales_service=after_sales,
+                              warranty_workflow=warranty_workflow)
+        confirmations = ConfirmationService(ConfirmationRepository(db), ConversationRepository(db), tools)
+        return AgentRuntime(conversations, ContextBuilder(conversations, tools), DeepSeekLLMClient(),
+                            tools, confirmations)
+
+    return ConversationInteractionService(conversations, runtime_factory)
 
 
 @router.post("", response_model=ConversationRead, status_code=status.HTTP_201_CREATED)
@@ -43,11 +90,17 @@ def list_messages(conversation_id: int, db: Annotated[Session, Depends(get_db)],
     return [MessageRead.model_validate(m) for m in _service(db).list_messages(conversation_id, user.id)]
 
 
-@router.post("/{conversation_id}/messages", response_model=MessageRead, status_code=status.HTTP_201_CREATED)
+@router.post("/{conversation_id}/messages", response_model=ConversationInteractionRead, status_code=status.HTTP_201_CREATED)
 def create_message(conversation_id: int, request: MessageCreate,
-                   db: Annotated[Session, Depends(get_db)],
-                   user: Annotated[User, Depends(get_current_user)]) -> MessageRead:
-    return MessageRead.model_validate(_service(db).add_user_message(conversation_id, user.id, request.content))
+                   interaction: Annotated[ConversationInteractionService, Depends(get_interaction_service)],
+                   user: Annotated[User, Depends(get_current_user)]) -> ConversationInteractionRead:
+    result = interaction.post_user_message(conversation_id, user.id, request.content)
+    return ConversationInteractionRead(
+        user_message=MessageRead.model_validate(result.user_message),
+        output_messages=[MessageRead.model_validate(message) for message in result.output_messages],
+        conversation_status=result.conversation_status,
+        confirmation=ConfirmationRead.model_validate(result.confirmation) if result.confirmation else None,
+    )
 
 
 @router.post("/{conversation_id}/close", response_model=ConversationRead)

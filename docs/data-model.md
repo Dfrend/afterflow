@@ -1,6 +1,6 @@
 # 核心业务数据模型
 
-本文以 `app/models/` 当前 SQLAlchemy 2.x 定义为准。当前实现五个售后业务实体及 Conversation、Message、HandoffTicket；知识文档存于 Markdown 文件，Agent Runtime 实体尚未实现。
+本文以 `app/models/` 当前 SQLAlchemy 2.x 定义为准。当前实现五个售后业务实体及 Conversation、Message、HandoffTicket、ConfirmationRequest；知识文档存于 Markdown 文件。Agent Runtime 本身不持久化 Turn、AgentRun 或 ToolCall。
 
 ## 实体与字段
 
@@ -83,6 +83,10 @@
 
 `id` Integer PK；`conversation_id` 非空 FK `conversations.id`，RESTRICT 且唯一；`status` 非空 `HandoffStatus`；`reason` 非空 `HandoffReason`；`summary` 非空 Text 且 trim 后非空；`related_order_item_id`、`related_after_sales_case_id` 为可空 RESTRICT FK 且有索引；`created_at` 为带时区时间，`accepted_at`、`closed_at` 可空。
 
+### ConfirmationRequest (`confirmation_requests`)
+
+`id` Integer PK；`conversation_id` 非空 FK `conversations.id`，RESTRICT 且有索引；`tool_name` 非空 String(100)、`summary` 非空 Text，均有非空白 CHECK；`arguments` 非空 JSON，保存 Tool Schema 校验和规范化后的固定参数；`status` 非空 `ConfirmationStatus`；`created_at` 为带时区时间，`resolved_at` 可空。CHECK 保证仅 `PENDING` 的 `resolved_at` 为空，其余终态不为空。PostgreSQL 与 SQLite 部分唯一索引 `uq_confirmations_conversation_pending` 保证一个会话同时最多一个 `PENDING` 请求。该实体属于 Runtime 安全状态，不是 Message。
+
 ## 枚举
 
 - `OrderStatus`：`PENDING_PAYMENT`、`PAID`、`SHIPPED`、`DELIVERED`、`COMPLETED`、`CANCELLED`
@@ -93,6 +97,7 @@
 - `MessageSenderType`：`USER`、`AGENT`、`HUMAN`、`SYSTEM`
 - `HandoffStatus`：`PENDING`、`PROCESSING`、`CLOSED`
 - `HandoffReason`：`USER_REQUEST`、`MANUAL_REVIEW`、`AGENT_CANNOT_RESOLVE`、`KNOWLEDGE_INSUFFICIENT`、`TOOL_FAILURE`、`SYSTEM_ERROR`
+- `ConfirmationStatus`：`PENDING`、`EXECUTED`、`CANCELLED`、`FAILED`
 
 SQLAlchemy 使用非原生 Enum 并创建数据库 CHECK 约束，数据库保存上述字符串值。
 
@@ -103,13 +108,14 @@ User 1 ── * Order 1 ── * OrderItem * ── 1 Product
 User 1 ── * AfterSalesCase * ── 1 OrderItem
 User 1 ── * Conversation 1 ── * Message
 Conversation 1 ── 0..1 HandoffTicket
+Conversation 1 ── * ConfirmationRequest（同时最多一个 PENDING）
 ```
 
 `orders.user_id`、`after_sales_cases.user_id` 是 RESTRICT；`order_items.order_id` 是 CASCADE；`order_items.product_id`、`after_sales_cases.order_item_id` 是 RESTRICT。ORM 暴露相应 `relationship`；订单删除时 ORM 对订单项启用 `all, delete-orphan`。
 
 ## 当前不包含
 
-没有数据库版 `PolicyDocument`、Turn、AgentRun、ToolCall 或 ApprovalRequest。知识使用仓库 `knowledge/` Markdown；Agent Runtime 数据模型留待后续阶段。
+没有数据库版 `PolicyDocument`、Turn、AgentRun、ToolCall 或复杂 ApprovalRequest。知识使用仓库 `knowledge/` Markdown；当前 Runtime 仅持久化 ConfirmationRequest 安全状态，不持久化 Turn 或 ToolCall。
 
 ## 表创建与兼容升级
 

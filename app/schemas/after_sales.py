@@ -15,9 +15,17 @@ class EligibilityDecision(str, Enum):
     MANUAL_REVIEW = "MANUAL_REVIEW"
 
 
+class WarrantyPeriodStatus(str, Enum):
+    ACTIVE = "ACTIVE"
+    EXPIRED = "EXPIRED"
+    UNKNOWN = "UNKNOWN"
+
+
 class EligibilityResult(BaseModel):
     decision: EligibilityDecision
     reason: str
+    warranty_period_status: WarrantyPeriodStatus | None = None
+    warranty_expires_at: datetime | None = None
 
 
 class AfterSalesCaseCreate(BaseModel):

@@ -34,6 +34,10 @@ class KnowledgeServiceTests(unittest.TestCase):
             [document.id for document in documents],
             ["seed_wireless_earbuds_troubleshooting"],
         )
+        content = documents[0].content
+        self.assertIn("单侧无声或单侧断连", content)
+        self.assertIn("无法充电", content)
+        self.assertIn("无法配对或频繁断连", content)
 
     def test_filter_by_category(self) -> None:
         documents = self.service.list_documents(category="Electronics")

@@ -57,3 +57,10 @@ class HandoffReason(str, Enum):
     KNOWLEDGE_INSUFFICIENT = "KNOWLEDGE_INSUFFICIENT"
     TOOL_FAILURE = "TOOL_FAILURE"
     SYSTEM_ERROR = "SYSTEM_ERROR"
+
+
+class ConfirmationStatus(str, Enum):
+    PENDING = "PENDING"
+    EXECUTED = "EXECUTED"
+    CANCELLED = "CANCELLED"
+    FAILED = "FAILED"

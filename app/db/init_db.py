@@ -4,6 +4,7 @@ from app.db.session import engine
 from app.models import (  # noqa: F401
     AfterSalesCase,
     Conversation,
+    ConfirmationRequest,
     Message,
     HandoffTicket,
     Order,
