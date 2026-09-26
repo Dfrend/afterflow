@@ -20,6 +20,7 @@ from app.services.after_sales import AfterSalesService
 from app.services.confirmations import ConfirmationService
 from app.services.conversations import ConversationService
 from app.services.handoffs import HandoffService
+from app.services.handoff_workflows import HandoffWorkflowService
 from app.services.orders import OrderService
 from app.services.products import ProductService
 from app.services.warranty_workflows import WarrantyWorkflowService
@@ -46,12 +47,28 @@ class ConfirmationExecutionService:
         return connection.begin()
 
     @staticmethod
-    def _tools(db: Session) -> ToolRegistry:
+    def _tools(
+        db: Session, *, initiating_confirmation_id: int | None = None
+    ) -> ToolRegistry:
         orders = OrderService(OrderRepository(db))
         products = ProductService(ProductRepository(db))
         after_sales = AfterSalesService(AfterSalesRepository(db), orders, products)
-        handoffs = HandoffService(HandoffRepository(db), ConversationRepository(db))
-        warranty_workflow = WarrantyWorkflowService(after_sales, handoffs)
+        conversation_repository = ConversationRepository(db)
+        handoffs = HandoffService(
+            HandoffRepository(db), conversation_repository
+        )
+        messages = MessageRepository(db)
+        handoff_workflow = HandoffWorkflowService(
+            handoffs,
+            ConversationService(conversation_repository, messages),
+            ConfirmationRepository(db),
+        )
+        warranty_workflow = WarrantyWorkflowService(
+            after_sales,
+            handoffs,
+            handoff_workflow,
+            initiating_confirmation_id=initiating_confirmation_id,
+        )
         tools = ToolRegistry()
         register_action_tools(tools, order_service=orders, after_sales_service=after_sales,
                               warranty_workflow=warranty_workflow)
@@ -70,7 +87,9 @@ class ConfirmationExecutionService:
                 conversations = ConversationService(repositories, MessageRepository(db))
                 try:
                     request = confirmations.get_for_execution(request_id, user_id)
-                    tools = self._tools(db)
+                    tools = self._tools(
+                        db, initiating_confirmation_id=request.id
+                    )
                     try:
                         tool = tools.get(request.tool_name)
                     except UnknownToolError as exc:

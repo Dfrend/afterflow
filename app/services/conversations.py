@@ -70,20 +70,35 @@ class ConversationService:
         self.get_conversation(conversation_id, user_id)
         return self.messages.list_for_conversation(conversation_id)
 
+    def get_message_for_conversation(
+        self, message_id: int, conversation_id: int, user_id: int
+    ) -> Message:
+        self.get_conversation(conversation_id, user_id)
+        message = self.messages.get_by_id(message_id)
+        if message is None or message.conversation_id != conversation_id:
+            raise ResourceNotFound("会话消息不存在", code="MESSAGE_NOT_FOUND")
+        return message
+
     def add_user_message(self, conversation_id: int, user_id: int, content: str) -> Message:
         return self._add_message(conversation_id, MessageSenderType.USER, content, user_id)
 
     def add_agent_message(self, conversation_id: int, content: str) -> Message:
         return self._add_message(conversation_id, MessageSenderType.AGENT, content)
 
-    def add_system_message(self, conversation_id: int, content: str) -> Message:
-        return self._add_message(conversation_id, MessageSenderType.SYSTEM, content)
+    def add_system_message(
+        self, conversation_id: int, content: str, *, commit: bool = True
+    ) -> Message:
+        """Append a system message, optionally joining an outer workflow transaction."""
+        return self._add_message(
+            conversation_id, MessageSenderType.SYSTEM, content, commit=commit
+        )
 
     def add_human_message(self, conversation_id: int, content: str) -> Message:
         return self._add_message(conversation_id, MessageSenderType.HUMAN, content)
 
     def _add_message(self, conversation_id: int, sender: MessageSenderType,
-                     content: str, user_id: int | None = None) -> Message:
+                     content: str, user_id: int | None = None, *,
+                     commit: bool = True) -> Message:
         content = content.strip()
         if not content:
             raise BusinessRuleViolation("消息内容不能为空", code="MESSAGE_CONTENT_EMPTY")
@@ -101,7 +116,10 @@ class ConversationService:
                               content=content, sequence_no=self.messages.next_sequence(conversation_id))
             self.messages.add(message)
             conversation.updated_at = datetime.now(timezone.utc)
-            self.db.commit()
+            if commit:
+                self.db.commit()
+            else:
+                self.db.flush()
             self.db.refresh(message)
             return message
         except Exception:

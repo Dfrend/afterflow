@@ -15,7 +15,7 @@ from app.agent.types import LLMResponse, ToolCall
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
-from app.models import HandoffReason, MessageSenderType, User
+from app.models import HandoffReason, MessageSenderType, SupportAgent, User
 from app.repositories.conversations import ConversationRepository, MessageRepository
 from app.repositories.handoffs import HandoffRepository
 from app.services.conversations import ConversationService
@@ -32,7 +32,7 @@ class ConversationInteractionTests(unittest.TestCase):
         Base.metadata.create_all(self.engine)
         self.factory = sessionmaker(self.engine, expire_on_commit=False)
         with self.factory() as db:
-            db.add_all([User(name="Alice"), User(name="Bob")])
+            db.add_all([User(name="Alice"), User(name="Bob"), SupportAgent(name="Agent One")])
             db.commit()
 
         def override_db():
@@ -98,7 +98,7 @@ class ConversationInteractionTests(unittest.TestCase):
             self.assertEqual(pending.json()["output_messages"], [])
             with self.factory() as db:
                 _, handoff = self.services(db)
-                handoff.accept_handoff(ticket_id)
+                handoff.accept_handoff(ticket_id, 1)
             human = self.client.post(self.url, headers=self.headers, json={"content": "补充信息"})
             self.assertEqual(human.status_code, 201)
             self.assertEqual(human.json()["conversation_status"], "HUMAN_ACTIVE")

@@ -2,7 +2,7 @@
 
 本文描述当前阶段需要支持的主要真实用户流程，用于约束后续 Conversation、Agent、Tool 和 Handoff 设计。
 
-当前已实现能力以代码和当前架构文档为准；Conversation、Agent、需确认的普通售后与质保转人工工作流已实现，人工最终审核仍未实现。
+当前已实现能力以代码和架构文档为准：Agent 可请求 Handoff；客服可接单、在同一 Conversation 对话、处理 MANUAL_REVIEW 资格与质保审核并关闭工单。生产客服认证和实际售后履约未实现。
 
 ---
 
@@ -235,10 +235,11 @@ Agent 只补问完成当前任务必要的信息：
 流程：
 
 ```text
-创建 HandoffTicket
-→ Conversation 进入等待人工
-→ Agent 停止自动业务处理
-→ 人工接管
+Agent 调用 `request_handoff` 并持久化 HandoffTicket 与 SYSTEM 通知
+→ Conversation 进入 `HANDOFF_PENDING`
+→ 客服接单，进入 `HUMAN_ACTIVE`
+→ USER/HUMAN 在同一 Conversation 对话
+→ 客服关闭 Handoff 与 Conversation
 ```
 
 用户明确要求人工后，不继续强迫用户使用 Agent。
@@ -268,11 +269,13 @@ Agent 只补问完成当前任务必要的信息：
 
 只有 HandoffTicket 真正创建成功后，系统才能告诉用户“已经转人工”。
 
+当前实现限制：`request_handoff` Tool 只接受 `USER_REQUEST`、`KNOWLEDGE_INSUFFICIENT`、`AGENT_CANNOT_RESOLVE`；`MANUAL_REVIEW` 由确认后的质保工作流转交。工具持续失败或系统异常目前不会自动创建 Handoff。
+
 ---
 
 ## 核心闭环
 
-当前已跑通到 Handoff 创建和状态切换的闭环：
+Phase 3 已通过 SQLite 端到端与 PostgreSQL 16 专项验收。Handoff 关闭只记录本次审核/沟通结论，不会把质保单改成 `COMPLETED`，也不表示真实维修或换新已完成。
 
 ```text
 用户消息
@@ -284,4 +287,4 @@ Agent 只补问完成当前任务必要的信息：
 → 必要时 Handoff
 ```
 
-人工继续处理、维修/换新决定、客服账号与工作台仍待后续实现。
+当前已实现最小客服身份记录、队列读取、接单、消息、人工资格核实、质保审核与关闭 API；生产认证、完整工作台、排队/SLA 和售后履约仍待后续实现。

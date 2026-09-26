@@ -12,7 +12,11 @@ from app.core.exceptions import BusinessRuleViolation
 from app.models import AfterSalesCase, AfterSalesType, HandoffReason, HandoffTicket
 from app.schemas.after_sales import EligibilityDecision, EligibilityResult
 from app.services.after_sales import AfterSalesService
+from app.repositories.confirmations import ConfirmationRepository
+from app.repositories.conversations import MessageRepository
+from app.services.conversations import ConversationService
 from app.services.handoffs import HandoffService
+from app.services.handoff_workflows import HandoffWorkflowService
 
 
 class WarrantyWorkflowFailed(RuntimeError):
@@ -27,9 +31,24 @@ class WarrantyWorkflowResult:
 
 
 class WarrantyWorkflowService:
-    def __init__(self, after_sales: AfterSalesService, handoffs: HandoffService) -> None:
+    def __init__(
+        self,
+        after_sales: AfterSalesService,
+        handoffs: HandoffService,
+        handoff_workflow: HandoffWorkflowService | None = None,
+        *,
+        initiating_confirmation_id: int | None = None,
+    ) -> None:
         self.after_sales = after_sales
         self.handoffs = handoffs
+        self.handoff_workflow = handoff_workflow or HandoffWorkflowService(
+            handoffs,
+            ConversationService(
+                handoffs.conversations, MessageRepository(handoffs.db)
+            ),
+            ConfirmationRepository(handoffs.db),
+        )
+        self.initiating_confirmation_id = initiating_confirmation_id
 
     def check_eligibility(self, user_id: int, order_item_id: int) -> EligibilityResult:
         return self.after_sales.check_eligibility(
@@ -47,21 +66,31 @@ class WarrantyWorkflowService:
         if eligibility.decision == EligibilityDecision.DENY:
             raise BusinessRuleViolation(eligibility.reason, code="AFTER_SALES_NOT_ELIGIBLE")
         if eligibility.decision == EligibilityDecision.MANUAL_REVIEW:
-            ticket = self.handoffs.request_handoff(
-                conversation_id, HandoffReason.MANUAL_REVIEW, handoff_summary,
+            handoff = self.handoff_workflow.request_handoff(
+                user_id=user_id,
+                conversation_id=conversation_id,
+                reason=HandoffReason.MANUAL_REVIEW,
+                summary=handoff_summary,
                 related_order_item_id=order_item_id,
+                initiating_confirmation_id=self.initiating_confirmation_id,
             )
-            return WarrantyWorkflowResult("MANUAL_REVIEW_HANDOFF", None, ticket)
+            return WarrantyWorkflowResult(
+                "MANUAL_REVIEW_HANDOFF", None, handoff.ticket
+            )
 
         case = self.after_sales.create_warranty_case(user_id, order_item_id, reason)
         try:
-            ticket = self.handoffs.request_handoff(
-                conversation_id, HandoffReason.USER_REQUEST, handoff_summary,
+            handoff = self.handoff_workflow.request_handoff(
+                user_id=user_id,
+                conversation_id=conversation_id,
+                reason=HandoffReason.USER_REQUEST,
+                summary=handoff_summary,
                 related_order_item_id=order_item_id,
                 related_after_sales_case_id=case.id,
+                initiating_confirmation_id=self.initiating_confirmation_id,
             )
         except Exception as exc:
             # A case has already been staged in the caller's outer transaction.
             # Do not let ToolRegistry turn this into a commit-able ToolResult.
             raise WarrantyWorkflowFailed("Warranty handoff failed") from exc
-        return WarrantyWorkflowResult("WARRANTY_SUBMITTED", case, ticket)
+        return WarrantyWorkflowResult("WARRANTY_SUBMITTED", case, handoff.ticket)

@@ -7,6 +7,7 @@ from app.api.health import router as health_router
 from app.api.knowledge import router as knowledge_router
 from app.api.orders import router as orders_router
 from app.api.products import router as products_router
+from app.api.support import router as support_router
 from app.core.config import get_settings
 from app.core.exception_handlers import register_exception_handlers
 
@@ -26,3 +27,4 @@ app.include_router(confirmations_router)
 app.include_router(knowledge_router)
 app.include_router(orders_router)
 app.include_router(products_router)
+app.include_router(support_router)

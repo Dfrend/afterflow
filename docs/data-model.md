@@ -1,6 +1,8 @@
 # 核心业务数据模型
 
-本文以 `app/models/` 当前 SQLAlchemy 2.x 定义为准。当前实现五个售后业务实体及 Conversation、Message、HandoffTicket、ConfirmationRequest；知识文档存于 Markdown 文件。Agent Runtime 本身不持久化 Turn、AgentRun 或 ToolCall。
+本文以 `app/models/` 当前 SQLAlchemy 2.x 定义为准。
+
+T13–T20 已按当前模型和 PostgreSQL 16 专项验收同步；Handoff 与售后实体生命周期独立，审核结论不表示实际履约。当前实现售后业务实体、SupportAgent、Conversation、Message、HandoffTicket 和 ConfirmationRequest；知识文档存于 Markdown 文件。Agent Runtime 本身不持久化 Turn、AgentRun 或 ToolCall。
 
 ## 实体与字段
 
@@ -81,7 +83,11 @@
 
 ### HandoffTicket (`handoff_tickets`)
 
-`id` Integer PK；`conversation_id` 非空 FK `conversations.id`，RESTRICT 且唯一；`status` 非空 `HandoffStatus`；`reason` 非空 `HandoffReason`；`summary` 非空 Text 且 trim 后非空；`related_order_item_id`、`related_after_sales_case_id` 为可空 RESTRICT FK 且有索引；`created_at` 为带时区时间，`accepted_at`、`closed_at` 可空。
+`id` Integer PK；`conversation_id` 非空 FK `conversations.id`，RESTRICT 且唯一；`status` 非空 `HandoffStatus`；`reason` 非空 `HandoffReason`；`summary` 非空 Text 且 trim 后非空；`related_order_item_id`、`related_after_sales_case_id`、`support_agent_id` 为可空 RESTRICT FK 且有索引；`resolution_summary` 为可空 Text；`created_at` 为带时区时间，`accepted_at`、`closed_at` 可空。接单 Service 校验客服存在并绑定 `support_agent_id`；关闭 Service 要求提供非空 `resolution_summary`。
+
+### SupportAgent (`support_agents`)
+
+`id` Integer PK；`name` 非空 String(255)，数据库 CHECK 拒绝空白名称。客服记录只提供人工侧开发身份解析和工单 assignee 关联，不包含团队、角色或生产认证信息。
 
 ### ConfirmationRequest (`confirmation_requests`)
 
@@ -108,6 +114,7 @@ User 1 ── * Order 1 ── * OrderItem * ── 1 Product
 User 1 ── * AfterSalesCase * ── 1 OrderItem
 User 1 ── * Conversation 1 ── * Message
 Conversation 1 ── 0..1 HandoffTicket
+SupportAgent 1 ── * HandoffTicket
 Conversation 1 ── * ConfirmationRequest（同时最多一个 PENDING）
 ```
 
@@ -119,6 +126,6 @@ Conversation 1 ── * ConfirmationRequest（同时最多一个 PENDING）
 
 ## 表创建与兼容升级
 
-尚未使用 Alembic。执行 `python -m app.db.init_db` 会创建当前模型表并调用 `upgrade_legacy_schema()` 处理旧版 PostgreSQL schema；它不是带版本号的迁移历史。字段、约束及规则变更须同步更新本文件和相关测试。
+尚未使用 Alembic。执行 `python -m app.db.init_db` 会创建当前模型表并调用 `upgrade_legacy_schema()` 处理兼容字段；它不是带版本号的迁移历史。当前会为旧 SQLite/PostgreSQL 开发数据库补充 `handoff_tickets.support_agent_id` 和 `resolution_summary`，并创建 assignee 索引。字段、约束及规则变更须同步更新本文件和相关测试。
 
 兼容升级先新增 nullable `warranty_resolution`，将历史维修/换新类型合并为 `WARRANTY_SERVICE` 并分别写入 `REPAIR` / `REPLACEMENT`，已有 `WARRANTY_SERVICE` 保持原值，再收紧 `after_sales_type` 和 `warranty_resolution` CHECK。升级可重复执行。

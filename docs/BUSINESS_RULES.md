@@ -1,5 +1,7 @@
 # 确定性售后业务规则
 
+Phase 3 转人工、人工资格核实及人工质保裁决已实现；关闭会话不改变售后单的履约状态。
+
 规则以 `app/services/after_sales.py` 和售后 Service 测试为准。资格判断由 Python 代码完成，不调用 LLM，也不读取知识正文来计算结果。
 
 ## Eligibility Decision
@@ -36,7 +38,9 @@
 - 即使已有有效售后导致申请资格 `DENY`，Service 仍独立计算基础质保期状态；此时可能同时返回 `warranty_period_status=ACTIVE`。订单项不存在、越权、未签收或关键数据不足时状态为 `UNKNOWN`，不得由调用方根据订单日期重新推断。
 - 具体故障责任、人为损坏/进水、品牌特殊条款、个人送保以及维修/换新选择不由当前规则强行判断。
 
-正式质保请求统一使用 `WARRANTY_SERVICE`。创建时 `warranty_resolution=null`；人工最终确定处理方式后才可为 `REPAIR` 或 `REPLACEMENT`，当前没有人工修改 API 或审核流程。
+正式质保请求统一使用 `WARRANTY_SERVICE`。创建时 `warranty_resolution=null`。自动 `ALLOW` 路径仍只能由 `AfterSalesService.create_warranty_case()` 创建 `PENDING` 申请；进入人工接管后，客服可将其审核为 `PROCESSING / REPAIR`、`PROCESSING / REPLACEMENT` 或 `REJECTED / null`。审核决定会写入 Conversation SYSTEM 消息，不代表实际维修、换新履约已完成。
+
+`MANUAL_REVIEW` 不会由自动创建入口建单。当前客服在接管对应 Handoff 后核实通过，可通过独立 HumanReviewService 路径创建 `WARRANTY_SERVICE / PENDING / null` 并在同一事务回填 Ticket 关联；核实不通过则记录理由并原子关闭 Ticket 与 Conversation，不创建 AfterSalesCase。该人工路径仍检查订单商品归属和有效售后重复约束，不改变自动资格规则。
 
 ## 重复申请与售后创建
 
@@ -55,4 +59,6 @@ Markdown 知识内容只提供检索，不参与资格合并、覆盖或冲突�
 
 每个用户最多保留一个非 CLOSED Conversation；关闭后可新建，会话不能重开。用户只可读取自己的会话/消息、发送 USER 消息，并直接关闭自己的 AGENT_ACTIVE 会话。内部 AGENT、HUMAN、SYSTEM 消息按 `docs/conversation-design.md` 的 sender/状态表校验，CLOSED 会话拒绝所有新消息。
 
-转人工仅允许 `AGENT_ACTIVE → HANDOFF_PENDING → HUMAN_ACTIVE → CLOSED`，HandoffTicket 同步 `PENDING → PROCESSING → CLOSED`。每个会话最多一个 Ticket；转人工摘要非空，关联业务资源必须存在并属于会话用户。Conversation 与 Ticket 状态变更在同一事务提交。
+转人工仅允许 `AGENT_ACTIVE → HANDOFF_PENDING → HUMAN_ACTIVE → CLOSED`，HandoffTicket 同步 `PENDING → PROCESSING → CLOSED`。每个会话最多一个 Ticket；转人工摘要非空，关联业务资源必须存在并属于会话用户。Conversation 与 Ticket 状态变更在同一事务提交。 Agent 侧仅开放 `request_handoff` CONTROL Tool，原因限于 `USER_REQUEST`、`KNOWLEDGE_INSUFFICIENT`、`AGENT_CANNOT_RESOLVE`。统一 Handoff Workflow 在同一事务取消旧 `PENDING` Confirmation、创建 Ticket、切换 Conversation 并写入 SYSTEM 通知；由确认触发的质保 Handoff 会保留当前 Confirmation，交由外层工作流标记为 `EXECUTED`。
+
+Phase 3 人工闭环已实现。客服通过开发期 `X-Support-Agent-Id` 识别；该 Header 不是生产认证。关闭 Handoff 只结束本次会话，不把 AfterSalesCase 改为 `COMPLETED`，也不代表真实退款、维修或换新已履约。

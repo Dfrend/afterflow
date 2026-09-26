@@ -1,4 +1,4 @@
-"""Opt-in end-to-end acceptance against the configured PostgreSQL Seed data.
+﻿"""Opt-in end-to-end acceptance against the configured PostgreSQL Seed data.
 
 Run with AFTERFLOW_RUN_POSTGRES_ACCEPTANCE=1 after starting PostgreSQL and
 initializing Seed data. A surrounding transaction rolls back test records.
@@ -7,15 +7,17 @@ initializing Seed data. A surrounding transaction rolls back test records.
 import os
 import json
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+from threading import Barrier
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
-from sqlalchemy import select, text
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.core.exceptions import PermissionDenied
+from app.core.exceptions import BusinessRuleViolation, PermissionDenied
 from app.agent.llm.fake import FakeLLMClient
 from app.agent.tools import Tool, ToolContext, ToolRegistry, ToolResult, ToolSideEffect
 from app.agent.tools.builtin import register_action_tools
@@ -33,17 +35,20 @@ from app.models import (
     OrderStatus,
     Product,
     User,
-    ConversationStatus, HandoffReason, HandoffStatus,
-    Message,
+    Conversation, ConversationStatus, HandoffReason, HandoffStatus,
+    Message, MessageSenderType, SupportAgent, WarrantyResolution,
+    HandoffTicket,
     ConfirmationRequest, ConfirmationStatus,
 )
 from app.repositories.confirmations import ConfirmationRepository
 from app.repositories.conversations import ConversationRepository, MessageRepository
 from app.repositories.handoffs import HandoffRepository
+from app.repositories.support_agents import SupportAgentRepository
 from app.services.warranty_workflows import WarrantyWorkflowService
 from app.services.conversations import ConversationService
 from app.services.confirmations import ConfirmationService
 from app.services.handoffs import HandoffService
+from app.services.human_review import HumanReviewService
 from app.repositories.after_sales import AfterSalesRepository
 from app.repositories.orders import OrderRepository
 from app.repositories.products import ProductRepository
@@ -53,6 +58,7 @@ from app.services.after_sales import AfterSalesService
 from app.services.knowledge import KnowledgeService
 from app.services.orders import OrderService
 from app.services.products import ProductService
+from app.services.support_agents import SupportAgentService
 
 
 @unittest.skipUnless(
@@ -85,6 +91,15 @@ class PostgreSQLSeedAcceptanceTests(unittest.TestCase):
                 products = ProductService(ProductRepository(db))
                 after_sales = AfterSalesService(AfterSalesRepository(db), orders, products)
                 handoffs = HandoffService(HandoffRepository(db), conversations_repo)
+                stale_confirmation = ConfirmationRequest(
+                    conversation_id=conversation.id,
+                    tool_name="create_self_service_case",
+                    arguments={"order_item_id": item.id},
+                    summary="Old pending request before handoff",
+                    status=ConfirmationStatus.PENDING,
+                )
+                db.add(stale_confirmation)
+                db.flush()
                 result = WarrantyWorkflowService(after_sales, handoffs).submit(
                     user_id=user.id, conversation_id=conversation.id,
                     order_item_id=item.id, reason="左耳无声", handoff_summary="转人工审核质保",
@@ -95,6 +110,9 @@ class PostgreSQLSeedAcceptanceTests(unittest.TestCase):
                 self.assertIsNone(result.case.warranty_resolution)
                 self.assertEqual(result.ticket.status, HandoffStatus.PENDING)
                 self.assertEqual(result.ticket.related_after_sales_case_id, result.case.id)
+                db.refresh(stale_confirmation)
+                self.assertEqual(stale_confirmation.status, ConfirmationStatus.CANCELLED)
+                self.assertIsNotNone(stale_confirmation.resolved_at)
                 db.refresh(conversation)
                 self.assertEqual(conversation.status, ConversationStatus.HANDOFF_PENDING)
         finally:
@@ -251,7 +269,8 @@ class PostgreSQLSeedAcceptanceTests(unittest.TestCase):
                                    join_transaction_mode="create_savepoint")
             with factory() as db:
                 user = User(name="Conversation acceptance")
-                db.add(user)
+                support_agent = SupportAgent(name="Conversation acceptance Agent")
+                db.add_all((user, support_agent))
                 db.commit()
                 conversations = ConversationRepository(db)
                 service = ConversationService(conversations, MessageRepository(db))
@@ -262,12 +281,190 @@ class PostgreSQLSeedAcceptanceTests(unittest.TestCase):
                 ticket = handoff.request_handoff(conversation.id, HandoffReason.USER_REQUEST, "need help")
                 self.assertEqual((conversation.status, ticket.status),
                                  (ConversationStatus.HANDOFF_PENDING, HandoffStatus.PENDING))
-                handoff.accept_handoff(ticket.id)
-                handoff.close_handoff(ticket.id)
+                handoff.accept_handoff(ticket.id, support_agent.id)
+                human_message = service.add_human_message(
+                    conversation.id, "PostgreSQL support reply"
+                )
+                user_message = service.add_user_message(
+                    conversation.id, user.id, "PostgreSQL user follow-up"
+                )
+                self.assertEqual(
+                    (human_message.sender_type, human_message.sequence_no),
+                    (MessageSenderType.HUMAN, 2),
+                )
+                self.assertEqual(
+                    (user_message.sender_type, user_message.sequence_no),
+                    (MessageSenderType.USER, 3),
+                )
+                handoff.close_handoff(ticket.id, "PostgreSQL acceptance complete")
                 self.assertEqual((conversation.status, ticket.status),
                                  (ConversationStatus.CLOSED, HandoffStatus.CLOSED))
         finally:
             outer.rollback()
+            connection.close()
+
+    def test_two_support_agents_cannot_accept_same_handoff(self) -> None:
+        """Exercise the competing accept transition on independent PostgreSQL sessions."""
+        from app.db.init_db import init_db
+
+        init_db()
+        owner_name = f"T14 PG concurrent owner {datetime.now(timezone.utc).timestamp()}"
+        agent_names = (owner_name + " Agent A", owner_name + " Agent B")
+        conversation_id = None
+        ticket_id = None
+        agent_ids: list[int] = []
+        user_id = None
+        try:
+            with Session(engine, expire_on_commit=False) as setup:
+                user = User(name=owner_name)
+                agents = [SupportAgent(name=name) for name in agent_names]
+                setup.add_all([user, *agents])
+                setup.commit()
+                user_id = user.id
+                agent_ids = [agent.id for agent in agents]
+                conversations = ConversationRepository(setup)
+                conversation = ConversationService(
+                    conversations, MessageRepository(setup)
+                ).create_conversation(user.id)
+                ticket = HandoffService(
+                    HandoffRepository(setup), conversations
+                ).request_handoff(
+                    conversation.id, HandoffReason.USER_REQUEST, "PostgreSQL concurrent accept"
+                )
+                conversation_id, ticket_id = conversation.id, ticket.id
+
+            barrier = Barrier(2)
+
+            def accept(agent_id: int) -> str:
+                with Session(engine, expire_on_commit=False) as db:
+                    conversations = ConversationRepository(db)
+                    handoffs = HandoffService(HandoffRepository(db), conversations)
+                    barrier.wait(timeout=10)
+                    try:
+                        handoffs.accept_handoff(ticket_id, agent_id)
+                    except BusinessRuleViolation:
+                        return "rejected"
+                    return "accepted"
+
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                outcomes = list(pool.map(accept, agent_ids))
+            self.assertEqual(sorted(outcomes), ["accepted", "rejected"])
+            with Session(engine) as check:
+                ticket = check.get(HandoffTicket, ticket_id)
+                conversation = check.get(Conversation, conversation_id)
+                self.assertEqual(ticket.status, HandoffStatus.PROCESSING)
+                self.assertIn(ticket.support_agent_id, agent_ids)
+                self.assertEqual(conversation.status, ConversationStatus.HUMAN_ACTIVE)
+        finally:
+            if user_id is not None:
+                with Session(engine) as cleanup:
+                    if conversation_id is not None:
+                        cleanup.execute(delete(Message).where(Message.conversation_id == conversation_id))
+                    if ticket_id is not None:
+                        cleanup.execute(delete(HandoffTicket).where(HandoffTicket.id == ticket_id))
+                    if conversation_id is not None:
+                        cleanup.execute(delete(Conversation).where(Conversation.id == conversation_id))
+                    cleanup.execute(delete(User).where(User.id == user_id))
+                    if agent_ids:
+                        cleanup.execute(delete(SupportAgent).where(SupportAgent.id.in_(agent_ids)))
+                    cleanup.commit()
+
+    def test_phase3_postgres_warranty_review_close_and_pending_close_guard(self) -> None:
+        connection = engine.connect()
+        outer = connection.begin()
+        factory = sessionmaker(
+            bind=connection, expire_on_commit=False,
+            join_transaction_mode="create_savepoint",
+        )
+        try:
+            with factory() as db:
+                user = User(name="T20 PostgreSQL review owner")
+                agent = SupportAgent(name="T20 PostgreSQL review agent")
+                product = Product(
+                    name="T20 PostgreSQL review product",
+                    category="Electronics", price=Decimal("45.00"),
+                    warranty_months=12,
+                )
+                order = Order(
+                    user=user, status=OrderStatus.DELIVERED,
+                    total_amount=Decimal("45.00"),
+                    delivered_at=datetime.now(timezone.utc),
+                )
+                item = OrderItem(
+                    order=order, product=product, quantity=1,
+                    unit_price=Decimal("45.00"),
+                )
+                case = AfterSalesCase(
+                    user=user, order_item=item,
+                    type=AfterSalesType.WARRANTY_SERVICE,
+                    reason="T20 PostgreSQL pending warranty",
+                    status=AfterSalesStatus.PENDING,
+                )
+                db.add_all((user, agent, product, order, item, case))
+                db.commit()
+                conversations = ConversationRepository(db)
+                messages = MessageRepository(db)
+                conversation = ConversationService(
+                    conversations, messages
+                ).create_conversation(user.id)
+                ticket = HandoffService(
+                    HandoffRepository(db), conversations
+                ).request_handoff(
+                    conversation.id, HandoffReason.USER_REQUEST,
+                    "T20 PostgreSQL warranty review",
+                    related_order_item_id=item.id,
+                    related_after_sales_case_id=case.id,
+                )
+                HandoffService(
+                    HandoffRepository(db), conversations
+                ).accept_handoff(ticket.id, agent.id)
+                ticket_id, agent_id = ticket.id, agent.id
+                conversation_id, case_id = conversation.id, case.id
+
+            def build_review(db: Session) -> HumanReviewService:
+                conversations = ConversationRepository(db)
+                messages = MessageRepository(db)
+                handoffs = HandoffRepository(db)
+                support_agents = SupportAgentRepository(db)
+                return HumanReviewService(
+                    handoffs, messages,
+                    HandoffService(handoffs, conversations, support_agents),
+                    ConversationService(conversations, messages),
+                    SupportAgentService(support_agents), conversations,
+                    AfterSalesRepository(db), OrderService(OrderRepository(db)),
+                )
+
+            with factory() as db:
+                review = build_review(db)
+                with self.assertRaises(BusinessRuleViolation):
+                    review.close_handoff(
+                        ticket_id, agent_id, "尚未审核，不可关闭"
+                    )
+
+            with factory() as db:
+                review = build_review(db)
+                case, _message = review.approve_warranty_case(
+                    ticket_id, agent_id, WarrantyResolution.REPLACEMENT,
+                    "PostgreSQL T20 核实后批准换新",
+                )
+                self.assertEqual(case.status, AfterSalesStatus.PROCESSING)
+                review.close_handoff(
+                    ticket_id, agent_id, "已记录审核结论，履约尚未完成"
+                )
+
+            with factory() as db:
+                case = db.get(AfterSalesCase, case_id)
+                ticket = db.get(HandoffTicket, ticket_id)
+                conversation = db.get(Conversation, conversation_id)
+                self.assertEqual(
+                    (case.status, case.warranty_resolution),
+                    (AfterSalesStatus.PROCESSING, WarrantyResolution.REPLACEMENT),
+                )
+                self.assertEqual(ticket.status, HandoffStatus.CLOSED)
+                self.assertEqual(conversation.status, ConversationStatus.CLOSED)
+        finally:
+            if outer.is_active:
+                outer.rollback()
             connection.close()
 
     def test_legacy_warranty_values_upgrade_idempotently(self) -> None:
@@ -574,6 +771,227 @@ class PostgreSQLSeedAcceptanceTests(unittest.TestCase):
             if outer_transaction.is_active:
                 outer_transaction.rollback()
             connection.close()
+
+
+    def test_warranty_approve_and_reject_race_has_one_postgres_winner(self) -> None:
+        marker = f"T16 PG decision race {datetime.now(timezone.utc).timestamp()}"
+        user_id = agent_id = item_id = case_id = conversation_id = ticket_id = None
+        try:
+            with Session(engine, expire_on_commit=False) as setup:
+                user = User(name=marker)
+                agent = SupportAgent(name=marker + " Agent")
+                product = Product(
+                    name=marker + " Product", category="Electronics",
+                    price=Decimal("50.00"), warranty_months=12,
+                )
+                order = Order(
+                    user=user, status=OrderStatus.DELIVERED,
+                    total_amount=Decimal("50.00"), delivered_at=datetime.now(timezone.utc),
+                )
+                item = OrderItem(
+                    order=order, product=product, quantity=1,
+                    unit_price=Decimal("50.00"),
+                )
+                case = AfterSalesCase(
+                    user=user, order_item=item, type=AfterSalesType.WARRANTY_SERVICE,
+                    reason="人工审核并发验收", status=AfterSalesStatus.PENDING,
+                )
+                setup.add_all((user, agent, product, order, item, case))
+                setup.commit()
+                user_id, agent_id, item_id, case_id = user.id, agent.id, item.id, case.id
+                conversations = ConversationRepository(setup)
+                conversation = ConversationService(
+                    conversations, MessageRepository(setup)
+                ).create_conversation(user.id)
+                ticket = HandoffService(
+                    HandoffRepository(setup), conversations
+                ).request_handoff(
+                    conversation.id,
+                    HandoffReason.USER_REQUEST,
+                    "PostgreSQL review decision race",
+                    related_order_item_id=item.id,
+                    related_after_sales_case_id=case.id,
+                )
+                HandoffService(HandoffRepository(setup), conversations).accept_handoff(
+                    ticket.id, agent.id
+                )
+                conversation_id, ticket_id = conversation.id, ticket.id
+
+            barrier = Barrier(2)
+
+            def decide(action: str) -> str:
+                with Session(engine, expire_on_commit=False) as db:
+                    conversations = ConversationRepository(db)
+                    messages = MessageRepository(db)
+                    handoffs = HandoffRepository(db)
+                    review = HumanReviewService(
+                        handoffs,
+                        messages,
+                        HandoffService(
+                            handoffs, conversations, SupportAgentRepository(db)
+                        ),
+                        ConversationService(conversations, messages),
+                        SupportAgentService(SupportAgentRepository(db)),
+                        conversations,
+                        AfterSalesRepository(db),
+                        OrderService(OrderRepository(db)),
+                    )
+                    barrier.wait(timeout=10)
+                    try:
+                        if action == "approve":
+                            review.approve_warranty_case(
+                                ticket_id, agent_id, WarrantyResolution.REPAIR,
+                                "PG 并发批准",
+                            )
+                        else:
+                            review.reject_warranty_case(
+                                ticket_id, agent_id, "PG 并发拒绝"
+                            )
+                    except (BusinessRuleViolation, PermissionDenied):
+                        return "rejected"
+                    return "accepted"
+
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                outcomes = list(pool.map(decide, ("approve", "reject")))
+            self.assertEqual(sorted(outcomes), ["accepted", "rejected"])
+            with Session(engine) as check:
+                case = check.get(AfterSalesCase, case_id)
+                self.assertIn(case.status, (AfterSalesStatus.PROCESSING, AfterSalesStatus.REJECTED))
+                self.assertEqual(
+                    case.warranty_resolution,
+                    WarrantyResolution.REPAIR if case.status == AfterSalesStatus.PROCESSING else None,
+                )
+                self.assertEqual(
+                    check.scalar(select(func.count(Message.id)).where(
+                        Message.conversation_id == conversation_id,
+                        Message.sender_type == MessageSenderType.SYSTEM,
+                    )),
+                    1,
+                )
+        finally:
+            if user_id is not None:
+                with Session(engine) as cleanup:
+                    if conversation_id is not None:
+                        cleanup.execute(delete(Message).where(Message.conversation_id == conversation_id))
+                    if ticket_id is not None:
+                        cleanup.execute(delete(HandoffTicket).where(HandoffTicket.id == ticket_id))
+                    if case_id is not None:
+                        cleanup.execute(delete(AfterSalesCase).where(AfterSalesCase.id == case_id))
+                    if conversation_id is not None:
+                        cleanup.execute(delete(Conversation).where(Conversation.id == conversation_id))
+                    if item_id is not None:
+                        cleanup.execute(delete(OrderItem).where(OrderItem.id == item_id))
+                    cleanup.execute(delete(Order).where(Order.user_id == user_id))
+                    cleanup.execute(delete(Product).where(Product.name == marker + " Product"))
+                    cleanup.execute(delete(User).where(User.id == user_id))
+                    if agent_id is not None:
+                        cleanup.execute(delete(SupportAgent).where(SupportAgent.id == agent_id))
+                    cleanup.commit()
+
+    def test_manual_warranty_approval_race_creates_one_case_in_postgres(self) -> None:
+        marker = f"T17 PG manual approval race {datetime.now(timezone.utc).timestamp()}"
+        user_id = agent_id = item_id = conversation_id = ticket_id = None
+        case_id = None
+        try:
+            with Session(engine, expire_on_commit=False) as setup:
+                user = User(name=marker)
+                agent = SupportAgent(name=marker + " Agent")
+                product = Product(
+                    name=marker + " Product", category="Electronics",
+                    price=Decimal("50.00"), warranty_months=None,
+                )
+                order = Order(
+                    user=user, status=OrderStatus.DELIVERED,
+                    total_amount=Decimal("50.00"), delivered_at=None,
+                )
+                item = OrderItem(
+                    order=order, product=product, quantity=1,
+                    unit_price=Decimal("50.00"),
+                )
+                setup.add_all((user, agent, product, order, item))
+                setup.commit()
+                user_id, agent_id, item_id = user.id, agent.id, item.id
+                conversations = ConversationRepository(setup)
+                conversation = ConversationService(
+                    conversations, MessageRepository(setup)
+                ).create_conversation(user.id)
+                ticket = HandoffService(
+                    HandoffRepository(setup), conversations
+                ).request_handoff(
+                    conversation.id,
+                    HandoffReason.MANUAL_REVIEW,
+                    "PostgreSQL manual warranty approval race",
+                    related_order_item_id=item.id,
+                )
+                HandoffService(HandoffRepository(setup), conversations).accept_handoff(
+                    ticket.id, agent.id
+                )
+                conversation_id, ticket_id = conversation.id, ticket.id
+
+            barrier = Barrier(2)
+
+            def approve() -> str:
+                with Session(engine, expire_on_commit=False) as db:
+                    conversations = ConversationRepository(db)
+                    messages = MessageRepository(db)
+                    handoffs = HandoffRepository(db)
+                    support_agents = SupportAgentRepository(db)
+                    review = HumanReviewService(
+                        handoffs,
+                        messages,
+                        HandoffService(handoffs, conversations, support_agents),
+                        ConversationService(conversations, messages),
+                        SupportAgentService(support_agents),
+                        conversations,
+                        AfterSalesRepository(db),
+                        OrderService(OrderRepository(db)),
+                    )
+                    barrier.wait(timeout=10)
+                    try:
+                        review.approve_manual_warranty_eligibility(
+                            ticket_id, agent_id, "PG 并发核验通过"
+                        )
+                    except (BusinessRuleViolation, PermissionDenied):
+                        return "rejected"
+                    return "accepted"
+
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                outcomes = list(pool.map(lambda _index: approve(), range(2)))
+            self.assertEqual(sorted(outcomes), ["accepted", "rejected"])
+            with Session(engine) as check:
+                ticket = check.get(HandoffTicket, ticket_id)
+                self.assertIsNotNone(ticket.related_after_sales_case_id)
+                case_id = ticket.related_after_sales_case_id
+                case = check.get(AfterSalesCase, case_id)
+                self.assertEqual(case.type, AfterSalesType.WARRANTY_SERVICE)
+                self.assertEqual(case.status, AfterSalesStatus.PENDING)
+                self.assertIsNone(case.warranty_resolution)
+                self.assertEqual(
+                    check.scalar(select(func.count(AfterSalesCase.id)).where(
+                        AfterSalesCase.order_item_id == item_id,
+                    )),
+                    1,
+                )
+        finally:
+            if user_id is not None:
+                with Session(engine) as cleanup:
+                    if conversation_id is not None:
+                        cleanup.execute(delete(Message).where(Message.conversation_id == conversation_id))
+                    if ticket_id is not None:
+                        cleanup.execute(delete(HandoffTicket).where(HandoffTicket.id == ticket_id))
+                    if case_id is not None:
+                        cleanup.execute(delete(AfterSalesCase).where(AfterSalesCase.id == case_id))
+                    if conversation_id is not None:
+                        cleanup.execute(delete(Conversation).where(Conversation.id == conversation_id))
+                    if item_id is not None:
+                        cleanup.execute(delete(OrderItem).where(OrderItem.id == item_id))
+                    cleanup.execute(delete(Order).where(Order.user_id == user_id))
+                    cleanup.execute(delete(Product).where(Product.name == marker + " Product"))
+                    cleanup.execute(delete(User).where(User.id == user_id))
+                    if agent_id is not None:
+                        cleanup.execute(delete(SupportAgent).where(SupportAgent.id == agent_id))
+                    cleanup.commit()
+
 
 
 if __name__ == "__main__":

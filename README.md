@@ -1,6 +1,6 @@
 # 智能电商售后系统
 
-Python 3.12 后端，当前提供订单/商品查询、确定性售后资格判断与申请创建、售后记录查询、Conversation Core、Markdown 知识检索及 PostgreSQL 健康检查。AgentRuntime 已接入 DeepSeek、普通售后确认 Tool 和质保提交转人工工作流。
+Python 3.12 后端，提供订单/商品和售后服务、Conversation Core、Agent Runtime、Markdown 知识检索，以及最小人工接管与质保审核闭环。
 
 ## 已实现能力
 
@@ -8,14 +8,14 @@ Python 3.12 后端，当前提供订单/商品查询、确定性售后资格判�
 - 订单、订单项和商品查询；商品含品牌、型号、类别及基础质保月数。
 - 普通售后 `REFUND`、`EXCHANGE`、`RETURN_REFUND` 可通过 `POST /after-sales` 自助创建；基础质保资格判断与受控的 `WARRANTY_SERVICE` 创建由 Service 提供；售后列表和详情包含人工处理方式 `warranty_resolution`。
 - Markdown/YAML 知识文档查询；统一业务异常响应。
-- Conversation、Message、HandoffTicket、ConfirmationRequest 持久化；ConversationService 管理会话、消息与权限，HandoffService 管理转人工状态，ConfirmationService 管理待确认请求与取消。`POST /conversations/{id}/messages` 经 ConversationInteractionService 先提交 USER 消息；`AGENT_ACTIVE` 时运行 Agent 并返回持久化回复，转人工状态只保存 USER 消息。当前无人工客服 HTTP API 或流式连接。
+- Conversation、Message、HandoffTicket、ConfirmationRequest 和 SupportAgent 开发身份持久化；`/support/handoffs` 提供待处理队列、工单详情、接单、HUMAN 消息、质保批准/拒绝、MANUAL_REVIEW 资格批准/终止拒绝及关闭。`HANDOFF_PENDING`、`HUMAN_ACTIVE` 时用户消息只入同一 Conversation，不触发 Agent。客服通过 `X-Support-Agent-Id` 与 `X-User-Id` 分离；两者都只是开发/测试身份，不是生产认证。
 - `LLMClient` 抽象、ContextBuilder、单 Tool Call Agent Loop、ToolRegistry、七个只读业务 Tool、`create_self_service_case` 与 `submit_warranty_service` 两个需确认的 WRITE Tool、DeepSeek Chat Completions Provider。默认测试使用 Fake LLM，不消耗外部 API。
 - `/health` 执行数据库 `SELECT 1` 检查连接。
 
-当前认证仅使用开发/测试用 `X-User-Id`，不是生产身份认证。售后资格判断目前由 Service 提供，不单独暴露 HTTP 检查接口。
-用户不能通过普通售后 API 提交质保请求。Agent 可经显式 Confirmation API 调用 `submit_warranty_service`：基础资格 `ALLOW` 时创建 `WARRANTY_SERVICE / PENDING / warranty_resolution=null` 并转人工，`MANUAL_REVIEW` 时只转人工，`DENY` 时不创建。人工最终维修或换新分别记为 `REPAIR`、`REPLACEMENT`；当前尚无人工审核或处理方式修改流程。
+当前身份仅使用开发/测试用 `X-User-Id` 与 `X-Support-Agent-Id`，不是生产身份认证。售后资格判断目前由 Service 提供，不单独暴露 HTTP 检查接口。
+用户不能通过普通售后 API 提交质保请求。Agent 经独立 Confirmation API 调用 `submit_warranty_service`：`ALLOW` 创建 `WARRANTY_SERVICE / PENDING / warranty_resolution=null` 并转人工，`MANUAL_REVIEW` 只转人工，`DENY` 不写入。接单客服可将待审质保单批准为 `PROCESSING / REPAIR` 或 `PROCESSING / REPLACEMENT`，也可拒绝为 `REJECTED / null`。
 
-Agent 可提议普通售后 `REFUND`、`EXCHANGE`、`RETURN_REFUND` 或正式质保服务，均经 `POST /confirmations/{id}/confirm` 明确确认后才执行；取消不写业务数据。质保工作流原子组合 `AfterSalesService.create_warranty_case()` 与 `HandoffService.request_handoff()`，成功后使用 SYSTEM 消息通知并停止 Agent 决策。其他 WRITE Tool、独立 CONTROL/Handoff Tool、人工最终审核、RAG/向量数据库、SSE/WebSocket 和完整人工客服系统尚未实现。
+Agent 可通过 `request_handoff` CONTROL Tool 将明确要求人工、知识不足或无法可靠处理的请求转交人工；Handoff 后 Agent 停止回复。MANUAL_REVIEW 人工通过会创建待审质保申请；不通过会留存说明并关闭 Handoff/Conversation。关闭只结束人工会话，不表示退款、维修或换新已经履约。未实现能力包括真实售后履约、生产认证、完整客服平台、其他 WRITE/CONTROL Tool、RAG/向量数据库、SSE/WebSocket。
 
 ## 本地启动（PowerShell）
 
@@ -85,10 +85,10 @@ Remove-Item Env:AFTERFLOW_RUN_POSTGRES_ACCEPTANCE
 在 `.env` 设置 `DEEPSEEK_API_KEY`，按上文初始化并装载 PostgreSQL Seed。查明 Seed User Alice 和 Bob 在当前库中的用户 ID 后，显式运行：
 
 ```powershell
-python -m app.scripts.agent_smoke_test --scenario all --alice-user-id 2 --bob-user-id 3
+python -m app.scripts.agent_smoke_test --scenario all --alice-user-id 2 --bob-user-id 3 --support-agent-id 1
 ```
 
-示例 ID 仅适用于对应 Seed 数据库；按实际主键替换。可用 `--scenario A` 至 `--scenario E` 单独运行。脚本打印 LLM 步数、Tool 调用及结果概要，并关闭自己创建的会话。此入口不属于默认 pytest，只有显式运行才会消耗 API；正常关闭的开发会话记录仍留在数据库中。
+示例 ID 仅适用于对应 Seed 数据库；按实际主键替换。可用 `--scenario A` 至 `--scenario F` 单独运行；F 覆盖真实模型主动转人工、客服接单以及后续用户消息不触发 Agent。脚本打印 LLM 步数、Tool 调用及结果概要，并关闭 Smoke 会话。此入口不属于默认 pytest，显式运行会调用真实模型；已关闭会话记录保留在数据库中。
 
 DeepSeek 偶尔仍会一次返回多个 Tool Call，即使请求设置了 `parallel_tool_calls=false`。Provider 会拒绝整个响应，Runtime 最多安全重试一次；不会执行其中第一个调用。排障文档未覆盖具体故障时，回答应说明资料范围并补问，不能凭模型生成的步骤替代知识文档。
 
@@ -102,7 +102,7 @@ python -m app.scripts.warranty_smoke_test
 
 70 次只读场景的重复验收、指标和 grounding 风险见 [T7.5 DeepSeek 稳定性报告](docs/reports/t7-5-deepseek-stability-2026-09-24.md)。
 
-当前第二阶段的只读、普通售后确认和质保转人工整体验收见 [T12 阶段报告](docs/reports/t12-stage-acceptance-2026-09-26.md)。
+Phase 3 端到端、PostgreSQL 16 与真实模型 Smoke 验收见 [T21 Phase 3 验收报告](docs/reports/t21-phase3-acceptance-2026-09-26.md)。
 
 ## 主要目录
 

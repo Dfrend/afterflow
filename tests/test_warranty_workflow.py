@@ -23,7 +23,7 @@ from app.main import app
 from app.models import (AfterSalesCase, AfterSalesStatus, AfterSalesType,
                         ConfirmationRequest, Conversation,
                         ConversationStatus, HandoffReason, HandoffStatus, HandoffTicket, Order,
-                        OrderItem, OrderStatus, Product, User)
+                        OrderItem, OrderStatus, Product, SupportAgent, User)
 from app.services.handoffs import HandoffService
 from app.repositories.handoffs import HandoffRepository
 from app.repositories.conversations import ConversationRepository
@@ -48,7 +48,7 @@ class WarrantyWorkflowTests(unittest.TestCase):
                           delivered_at=datetime.now(timezone.utc) - timedelta(days=30))
             item = OrderItem(order=order, product=product, quantity=1,
                              unit_price=Decimal("199.90"))
-            db.add_all((user, stranger, product, order, item))
+            db.add_all((user, stranger, product, order, item, SupportAgent(name="Agent One")))
             db.commit()
             self.user_id, self.item_id, self.order_id = user.id, item.id, order.id
 
@@ -152,6 +152,36 @@ class WarrantyWorkflowTests(unittest.TestCase):
         self.assertEqual(follow_up.json()["conversation_status"], "HANDOFF_PENDING")
         self.assertEqual(follow_up.json()["output_messages"], [])
 
+        with self.factory() as db:
+            ticket = db.scalar(select(HandoffTicket))
+            ticket_id = ticket.id
+        accepted = self.client.post(
+            f"/support/handoffs/{ticket_id}/accept",
+            headers={"X-Support-Agent-Id": "1"},
+        )
+        self.assertEqual(accepted.status_code, 200, accepted.text)
+        reviewed = self.client.post(
+            f"/support/handoffs/{ticket_id}/warranty/approve",
+            headers={"X-Support-Agent-Id": "1"},
+            json={"resolution": "REPAIR", "review_note": "核实后同意进入维修处理"},
+        )
+        self.assertEqual(reviewed.status_code, 200, reviewed.text)
+        self.assertEqual(reviewed.json()["case"]["status"], "PROCESSING")
+        self.assertEqual(reviewed.json()["case"]["warranty_resolution"], "REPAIR")
+        closed = self.client.post(
+            f"/support/handoffs/{ticket_id}/close",
+            headers={"X-Support-Agent-Id": "1"},
+            json={"resolution_summary": "已告知用户审核决定，维修履约后续处理。"},
+        )
+        self.assertEqual(closed.status_code, 200, closed.text)
+        self.assertEqual(closed.json()["status"], "CLOSED")
+        self.assertEqual(closed.json()["conversation_status"], "CLOSED")
+        with self.factory() as db:
+            case = db.scalar(select(AfterSalesCase))
+            self.assertEqual(case.status, AfterSalesStatus.PROCESSING)
+            self.assertEqual(case.warranty_resolution.value, "REPAIR")
+            self.assertNotEqual(case.status, AfterSalesStatus.COMPLETED)
+
     def test_cancel_has_no_business_writes(self):
         proposed, _ = self.propose()
         request_id = proposed.json()["confirmation"]["id"]
@@ -232,9 +262,9 @@ class WarrantyWorkflowTests(unittest.TestCase):
                 self.conversation_id, HandoffReason.USER_REQUEST, "other handoff",
             )
             if state in ("HUMAN_ACTIVE", "CLOSED"):
-                handoffs.accept_handoff(ticket.id)
+                handoffs.accept_handoff(ticket.id, 1)
             if state == "CLOSED":
-                handoffs.close_handoff(ticket.id)
+                handoffs.close_handoff(ticket.id, "人工处理完成")
         refused = self.confirm(request_id)
         self.assertEqual(refused.status_code, 422)
         self.assertEqual(refused.json()["error"]["code"],

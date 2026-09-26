@@ -1,14 +1,12 @@
 # Human Review 设计
 
-本文定义 Afterflow 第三阶段的人工接管与人工审核设计。
-
-第二阶段已冻结：Conversation Core、Agent Runtime、只读 Tool、普通售后确认写入、质保确认后创建申请并转人工均已实现。本阶段从已经存在的 `HandoffTicket` 开始补齐“人工真正接住问题”的后半段，不重做现有 Agent、Confirmation 和确定性售后规则。
+本文记录 Afterflow Phase 3 的人工接管与人工审核设计，并同步当前实现状态。T13–T19 能力已经实现；T20 默认测试、PostgreSQL 16 专项和真实模型 Handoff Smoke 均通过。具体验收结果见 [T21 Phase 3 验收报告](reports/t21-phase3-acceptance-2026-09-26.md)。
 
 ---
 
 ## 1. 阶段目标
 
-第三阶段需要完成以下闭环：
+Phase 3 实现并验收了以下最小闭环：
 
 ```text
 用户
@@ -43,28 +41,7 @@
 - 质保 `MANUAL_REVIEW` 时只 Handoff、不创建 `AfterSalesCase`；
 - Handoff 后 Agent 停止自动处理。
 
-当前已经存在但尚未形成真实人工业务入口的能力：
-
-```text
-HandoffService.accept_handoff()
-HandoffService.close_handoff()
-ConversationService.add_human_message()
-ConversationStatus.HUMAN_ACTIVE
-MessageSenderType.HUMAN
-AfterSalesStatus.PROCESSING / REJECTED / COMPLETED
-WarrantyResolution.REPAIR / REPLACEMENT
-```
-
-当前缺失：
-
-- 人工客服身份；
-- 人工待处理队列；
-- 人工接单 API；
-- HUMAN Message 的可信 HTTP 入口；
-- 人工质保资格核实；
-- 人工质保审核；
-- 人工处理结果记录；
-- 通用 Agent Handoff Tool。
+Phase 3 已实现：客服开发身份与待处理队列；工单详情和单客服接单；同一 Conversation 的 USER/HUMAN 消息；`ALLOW` 质保批准/拒绝；`MANUAL_REVIEW` 资格批准/终止拒绝；处理摘要与 Handoff/Conversation 关闭；受控的 `request_handoff` CONTROL Tool。开发身份 Header 不是生产认证，人工 API 不是完整客服平台。
 
 ---
 
@@ -544,11 +521,7 @@ REJECTED / null
 AfterSalesService.create_warranty_case()
 ```
 
-建议由新的 Human Review 业务入口完成，例如概念上：
-
-```text
-HumanReviewService.approve_manual_warranty_eligibility(...)
-```
+当前由 `HumanReviewService.approve_manual_warranty_eligibility(...)` 独立执行；它不放宽自动资格 Service 的规则。
 
 该入口必须检查：
 
@@ -837,7 +810,7 @@ PENDING → PROCESSING
 
 ### 16.2 MANUAL_REVIEW 创建质保
 
-以下必须原子完成：
+以下操作在同一个数据库事务中原子完成，并由 PostgreSQL 专项验收覆盖：
 
 ```text
 锁定 Ticket / Conversation
@@ -865,11 +838,11 @@ PENDING warranty
 → REJECTED
 ```
 
-需要锁定当前 Case，防止重复审核或并发产生两个不同结论。
+实现中锁定当前 Case，并由 PostgreSQL 并发验收验证不会产生两个不同结论。
 
 ### 16.4 关闭
 
-关闭 Ticket 和 Conversation 必须继续在同一事务完成。
+关闭 Ticket 和 Conversation 在同一事务完成，并由 PostgreSQL 状态与事务验收覆盖。
 
 ---
 
@@ -883,7 +856,7 @@ Conversation 进入 Handoff 后不能继续执行 Agent WRITE Confirmation。
 ConfirmationRequest.PENDING
 ```
 
-第三阶段应在进入 Handoff 的受控工作流中将其取消：
+当前 `HandoffWorkflowService` 会在进入 Handoff 的同一事务中取消旧的待确认请求：
 
 ```text
 PENDING → CANCELLED
@@ -903,14 +876,7 @@ AGENT_ACTIVE → HANDOFF_PENDING
 
 ## 18. 独立 Handoff Tool
 
-当前只有质保提交工作流会创建 Handoff，尚未覆盖：
-
-- 用户直接说“转人工”；
-- Knowledge 不足；
-- Agent 无法可靠完成任务；
-- Tool 持续失败后的受控转人工。
-
-第三阶段增加独立 CONTROL Tool：
+当前已注册独立的 Handoff CONTROL Tool：
 
 ```text
 request_handoff
@@ -931,14 +897,7 @@ Agent 无法可靠完成
 → AGENT_CANNOT_RESOLVE
 ```
 
-技术故障产生的：
-
-```text
-TOOL_FAILURE
-SYSTEM_ERROR
-```
-
-优先由 Runtime 自身选择，不要求 LLM 自由决定内部错误原因。
+该 Tool 只允许 `USER_REQUEST`、`KNOWLEDGE_INSUFFICIENT`、`AGENT_CANNOT_RESOLVE`；`MANUAL_REVIEW` 来自已确认的质保工作流。当前不会因 `TOOL_FAILURE` 或 `SYSTEM_ERROR` 自动创建 Handoff。
 
 Handoff 成功后：
 
@@ -954,9 +913,7 @@ Conversation = HANDOFF_PENDING
 
 ## 19. AgentRuntime 扩展边界
 
-当前 Runtime 拒绝所有 CONTROL Tool。
-
-第三阶段只为经过注册的安全 Handoff CONTROL Tool增加执行路径。
+当前 Runtime 仅允许注册的安全 Handoff CONTROL Tool `request_handoff`；其他 CONTROL Tool 仍拒绝执行。
 
 仍然保持：
 
@@ -1159,7 +1116,7 @@ SupportAgent accept
 
 ## 24. 第三阶段完成标准
 
-第三阶段完成后，应能够真实跑通：
+以下最小闭环已经通过 T20 验收并允许冻结 Phase 3：
 
 ```text
 用户提出问题
@@ -1192,4 +1149,4 @@ Conversation / Handoff / AfterSalesCase 生命周期保持独立
 跨对象写操作具有事务一致性
 ```
 
-达到以上条件后，Afterflow 才从“Agent 能把问题交给人工”进入“Agent + Human-in-the-loop 售后闭环”阶段。
+已验收能力包括 S9 用户主动转人工、ALLOW 质保人工处理、MANUAL_REVIEW 通过与终止拒绝、接单/消息/审核权限和并发保护。开发 Header 认证、完整客服平台、RAG/向量检索、流式传输与真实退款/维修/换新履约继续属于后续工作。

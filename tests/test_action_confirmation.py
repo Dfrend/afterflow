@@ -22,7 +22,7 @@ from app.db.session import get_db
 from app.main import app
 from app.models import (AfterSalesCase, AfterSalesStatus, AfterSalesType, ConfirmationRequest,
                         ConfirmationStatus, ConversationStatus, Order, OrderItem, OrderStatus,
-                        Product, User)
+                        Product, SupportAgent, User)
 from app.repositories.after_sales import AfterSalesRepository
 from app.repositories.conversations import ConversationRepository
 from app.repositories.handoffs import HandoffRepository
@@ -53,7 +53,7 @@ class ActionConfirmationTests(unittest.TestCase):
                               price=Decimal("99.00"), warranty_months=12)
             order = Order(user=user, status=OrderStatus.DELIVERED, total_amount=Decimal("99.00"))
             item = OrderItem(order=order, product=product, quantity=1, unit_price=Decimal("99.00"))
-            db.add_all([user, stranger, product, order, item])
+            db.add_all([user, stranger, product, order, item, SupportAgent(name="Agent One")])
             db.commit()
             self.user_id, self.item_id, self.order_id = user.id, item.id, order.id
 
@@ -163,9 +163,9 @@ class ActionConfirmationTests(unittest.TestCase):
         real_tools = ConfirmationExecutionService._tools
         calls = 0
 
-        def failing_tools(db):
+        def failing_tools(db, **kwargs):
             nonlocal calls
-            registry = real_tools(db)
+            registry = real_tools(db, **kwargs)
             tool = registry.get("create_self_service_case")
 
             def fail_once(context, arguments):
@@ -348,10 +348,10 @@ class ActionConfirmationTests(unittest.TestCase):
         request_id = proposed.json()["confirmation"]["id"]
         with self.factory() as db:
             handoffs = HandoffService(HandoffRepository(db), ConversationRepository(db))
-            handoffs.request_handoff(self.conversation_id, HandoffReason.USER_REQUEST, "Need help")
-            handoffs.accept_handoff(self.conversation_id)
+            ticket = handoffs.request_handoff(self.conversation_id, HandoffReason.USER_REQUEST, "Need help")
+            handoffs.accept_handoff(ticket.id, 1)
             if close:
-                handoffs.close_handoff(self.conversation_id)
+                handoffs.close_handoff(ticket.id, "人工处理完成")
         response = self.client.post(f"/confirmations/{request_id}/confirm",
                                     headers=self.headers, json={})
         self.assertEqual(response.status_code, 422)

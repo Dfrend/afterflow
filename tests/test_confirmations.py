@@ -12,7 +12,7 @@ from app.core.exceptions import BusinessRuleViolation, DuplicateRequest, Permiss
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
-from app.models import ConfirmationRequest, ConfirmationStatus, HandoffReason, User
+from app.models import ConfirmationRequest, ConfirmationStatus, HandoffReason, SupportAgent, User
 from app.repositories.confirmations import ConfirmationRepository
 from app.repositories.conversations import ConversationRepository, MessageRepository
 from app.repositories.handoffs import HandoffRepository
@@ -50,7 +50,7 @@ class ConfirmationCoreTests(unittest.TestCase):
         Base.metadata.create_all(self.engine)
         self.factory = sessionmaker(self.engine, expire_on_commit=False)
         with self.factory() as db:
-            db.add_all([User(name="owner"), User(name="stranger")])
+            db.add_all([User(name="owner"), User(name="stranger"), SupportAgent(name="Agent One")])
             db.commit()
         self.tools = ToolRegistry()
         self.tools.register(SyntheticWriteTool())
@@ -202,8 +202,8 @@ class ConfirmationCoreTests(unittest.TestCase):
             handoffs = HandoffService(HandoffRepository(db), conversations)
             confirmations = ConfirmationService(ConfirmationRepository(db), conversations, self.tools)
             ticket = handoffs.request_handoff(conversation.id, HandoffReason.USER_REQUEST, "Need a human")
-            for advance in (None, lambda: handoffs.accept_handoff(ticket.id),
-                            lambda: handoffs.close_handoff(ticket.id)):
+            for advance in (None, lambda: handoffs.accept_handoff(ticket.id, 1),
+                            lambda: handoffs.close_handoff(ticket.id, "人工处理完成")):
                 if advance:
                     advance()
                 with self.assertRaises(BusinessRuleViolation) as caught:

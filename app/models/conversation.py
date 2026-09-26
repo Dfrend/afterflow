@@ -36,6 +36,10 @@ class Conversation(TimestampMixin, Base):
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     user: Mapped[User] = relationship(back_populates="conversations")
-    messages: Mapped[list[Message]] = relationship(back_populates="conversation", passive_deletes=True)
+    messages: Mapped[list[Message]] = relationship(
+        back_populates="conversation",
+        order_by="Message.sequence_no",
+        passive_deletes=True,
+    )
     handoff_ticket: Mapped[HandoffTicket | None] = relationship(back_populates="conversation", uselist=False, passive_deletes=True)
     confirmation_requests: Mapped[list[ConfirmationRequest]] = relationship(back_populates="conversation", passive_deletes=True)

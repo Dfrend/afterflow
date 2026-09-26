@@ -16,6 +16,7 @@ from app.models import (
     OrderItem,
     OrderStatus,
     Product,
+    SupportAgent,
     User,
     WarrantyResolution,
 )
@@ -24,6 +25,11 @@ from app.models import (
 USER_NAMES = {
     "alice": "Seed User Alice",
     "bob": "Seed User Bob",
+}
+
+SUPPORT_AGENT_NAMES = {
+    "maya": "Seed Support Agent Maya",
+    "li": "Seed Support Agent Li",
 }
 
 PRODUCTS = {
@@ -172,6 +178,17 @@ def _get_or_create_user(session, name: str) -> User:
     return user
 
 
+def _get_or_create_support_agent(session, name: str) -> SupportAgent:
+    support_agent = session.scalar(
+        select(SupportAgent).where(SupportAgent.name == name)
+    )
+    if support_agent is None:
+        support_agent = SupportAgent(name=name)
+        session.add(support_agent)
+        session.flush()
+    return support_agent
+
+
 def _get_or_create_product(
     session,
     *,
@@ -291,6 +308,10 @@ def seed() -> None:
             key: _get_or_create_user(session, name)
             for key, name in USER_NAMES.items()
         }
+        support_agents = {
+            key: _get_or_create_support_agent(session, name)
+            for key, name in SUPPORT_AGENT_NAMES.items()
+        }
         products = {
             key: _get_or_create_product(session, **product_data)
             for key, product_data in PRODUCTS.items()
@@ -349,6 +370,7 @@ def seed() -> None:
 
         print("Seed completed.")
         print(f"users: {len(users)}")
+        print(f"support_agents: {len(support_agents)}")
         print(f"products: {len(products)}")
         print(f"orders: {len(seeded_orders)}")
         print(f"after_sales_cases: {len(cases)}")

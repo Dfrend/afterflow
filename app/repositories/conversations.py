@@ -46,6 +46,9 @@ class MessageRepository:
         return (self.db.scalar(select(func.max(Message.sequence_no)).where(
             Message.conversation_id == conversation_id)) or 0) + 1
 
+    def get_by_id(self, message_id: int) -> Message | None:
+        return self.db.get(Message, message_id)
+
     def list_for_conversation(self, conversation_id: int) -> list[Message]:
         return list(self.db.scalars(select(Message).where(Message.conversation_id == conversation_id)
                                     .order_by(Message.sequence_no)))

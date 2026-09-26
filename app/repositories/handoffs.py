@@ -1,7 +1,7 @@
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
-from app.models import AfterSalesCase, HandoffTicket, OrderItem
+from app.models import AfterSalesCase, Conversation, HandoffStatus, HandoffTicket, OrderItem
 
 
 class HandoffRepository:
@@ -10,6 +10,40 @@ class HandoffRepository:
 
     def get(self, ticket_id: int) -> HandoffTicket | None:
         return self.db.get(HandoffTicket, ticket_id)
+
+    def get_fresh(self, ticket_id: int) -> HandoffTicket | None:
+        return self.db.scalar(
+            select(HandoffTicket).where(HandoffTicket.id == ticket_id)
+            .execution_options(populate_existing=True)
+        )
+
+    def get_with_details(self, ticket_id: int) -> HandoffTicket | None:
+        return self.db.scalar(
+            select(HandoffTicket)
+            .where(HandoffTicket.id == ticket_id)
+            .options(*self._detail_options())
+        )
+
+    def list_pending_with_details(self) -> list[HandoffTicket]:
+        return list(
+            self.db.scalars(
+                select(HandoffTicket)
+                .where(HandoffTicket.status == HandoffStatus.PENDING)
+                .options(*self._detail_options())
+                .order_by(HandoffTicket.created_at, HandoffTicket.id)
+            )
+        )
+
+    @staticmethod
+    def _detail_options():
+        return (
+            selectinload(HandoffTicket.conversation).selectinload(Conversation.messages),
+            selectinload(HandoffTicket.related_order_item).selectinload(OrderItem.product),
+            selectinload(HandoffTicket.related_after_sales_case)
+            .selectinload(AfterSalesCase.order_item)
+            .selectinload(OrderItem.product),
+            selectinload(HandoffTicket.support_agent),
+        )
 
     def get_for_conversation(self, conversation_id: int) -> HandoffTicket | None:
         return self.db.scalar(select(HandoffTicket).where(HandoffTicket.conversation_id == conversation_id))

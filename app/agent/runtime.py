@@ -11,6 +11,7 @@ from app.agent.context import ContextBuilder
 from app.agent.exceptions import AgentRuntimeError, InvalidLLMResponse, LLMError
 from app.agent.llm.base import LLMClient
 from app.agent.tools import ToolContext, ToolRegistry, ToolResult, ToolSideEffect, UnknownToolError
+from app.agent.tools.builtin.handoff import RequestHandoffTool
 from app.agent.types import LLMMessage, LLMResponse, LLMRole, ToolCall, ToolDefinition
 from app.core.exceptions import BusinessException
 from app.models import ConfirmationRequest, Message
@@ -65,6 +66,7 @@ class AgentRuntime:
         context.tools = [
             definition for definition in context.tools
             if self.tools.get(definition.name).side_effect == ToolSideEffect.READ_ONLY
+            or self._is_supported_terminal_control(self.tools.get(definition.name))
             or (
                 self.confirmations is not None
                 and self.tools.get(definition.name).side_effect == ToolSideEffect.WRITE
@@ -85,17 +87,23 @@ class AgentRuntime:
             call = response.tool_call
             if call is None:
                 raise AgentRuntimeError("INVALID_LLM_RESPONSE", "LLM produced no supported result")
-            if step == self.max_steps - 1:
-                raise AgentRuntimeError("AGENT_MAX_STEPS", "Agent turn exceeded max_steps")
             try:
                 tool = self.tools.get(call.name)
             except UnknownToolError:
+                if step == self.max_steps - 1:
+                    raise AgentRuntimeError("AGENT_MAX_STEPS", "Agent turn exceeded max_steps")
                 result = ToolResult.failure("UNKNOWN_TOOL", "Requested tool is not available")
                 last_call, repeat_count = None, 0
             else:
-                if tool.side_effect == ToolSideEffect.CONTROL or (
-                    tool.side_effect == ToolSideEffect.WRITE
-                    and (not tool.requires_confirmation or self.confirmations is None)
+                if step == self.max_steps - 1 and not self._is_supported_terminal_control(tool):
+                    raise AgentRuntimeError("AGENT_MAX_STEPS", "Agent turn exceeded max_steps")
+                if tool.side_effect == ToolSideEffect.CONTROL and not self._is_supported_terminal_control(tool):
+                    raise AgentRuntimeError(
+                        "TOOL_NOT_READ_ONLY",
+                        "This Runtime cannot execute that control tool",
+                    )
+                if tool.side_effect == ToolSideEffect.WRITE and (
+                    not tool.requires_confirmation or self.confirmations is None
                 ):
                     raise AgentRuntimeError("TOOL_NOT_READ_ONLY", "This Runtime cannot execute that tool")
                 validated = self.tools.validate_arguments(call.name, call.arguments)
@@ -124,6 +132,12 @@ class AgentRuntime:
                                 self.confirmations.cancel(request.id, conversation.user_id)
                                 raise
                             return ConfirmationTurnResult(message, request)
+                    elif tool.side_effect == ToolSideEffect.CONTROL:
+                        result = self._execute_control(call, tool_context)
+                        if result.success:
+                            return self._terminal_control_message(
+                                result, conversation_id, conversation.user_id
+                            )
                     else:
                         result = self._execute_read_only(call, tool_context)
 
@@ -158,6 +172,57 @@ class AgentRuntime:
                 if attempt == 1:
                     raise AgentRuntimeError("LLM_FAILED", "LLM failed after one retry") from exc
         raise AssertionError("unreachable")
+
+    @staticmethod
+    def _is_supported_terminal_control(tool: object) -> bool:
+        return (
+            isinstance(tool, RequestHandoffTool)
+            and tool.name == "request_handoff"
+            and tool.side_effect == ToolSideEffect.CONTROL
+            and tool.terminal_on_success
+        )
+
+    def _execute_control(self, call: ToolCall, context: ToolContext) -> ToolResult:
+        try:
+            result = self.tools.execute(call.name, context, call.arguments)
+        except Exception as exc:
+            raise AgentRuntimeError(
+                "CONTROL_TOOL_FAILED", "Control Tool failed before success was confirmed"
+            ) from exc
+        if not isinstance(result, ToolResult):
+            raise AgentRuntimeError(
+                "CONTROL_TOOL_RESULT_INVALID", "Control Tool returned an invalid result"
+            )
+        return result
+
+    def _terminal_control_message(
+        self, result: ToolResult, conversation_id: int, user_id: int
+    ) -> Message:
+        data = result.data
+        message_id = data.get("system_message_id") if isinstance(data, dict) else None
+        ticket_id = data.get("handoff_ticket_id") if isinstance(data, dict) else None
+        if (
+            not isinstance(message_id, int)
+            or not isinstance(ticket_id, int)
+            or data.get("handoff_status") != "PENDING"
+            or data.get("conversation_status") != ConversationStatus.HANDOFF_PENDING.value
+        ):
+            raise AgentRuntimeError(
+                "CONTROL_TOOL_RESULT_INVALID", "Handoff did not return its persisted notice"
+            )
+        try:
+            message = self.conversations.get_message_for_conversation(
+                message_id, conversation_id, user_id
+            )
+        except Exception as exc:
+            raise AgentRuntimeError(
+                "CONTROL_TOOL_RESULT_INVALID", "Handoff notice could not be loaded"
+            ) from exc
+        if message.sender_type != MessageSenderType.SYSTEM:
+            raise AgentRuntimeError(
+                "CONTROL_TOOL_RESULT_INVALID", "Terminal Control Tool must persist a system notice"
+            )
+        return message
 
     def _execute_read_only(self, call: ToolCall, context: ToolContext) -> ToolResult:
         for attempt in range(2):

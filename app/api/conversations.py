@@ -7,7 +7,11 @@ from app.agent.context import ContextBuilder
 from app.agent.llm.deepseek import DeepSeekLLMClient
 from app.agent.runtime import AgentRuntime
 from app.agent.tools import ToolRegistry
-from app.agent.tools.builtin import register_action_tools, register_read_only_tools
+from app.agent.tools.builtin import (
+    register_action_tools,
+    register_control_tools,
+    register_read_only_tools,
+)
 from app.api.dependencies import get_current_user
 from app.db.session import get_db
 from app.models import User
@@ -29,6 +33,7 @@ from app.services.knowledge import KnowledgeService
 from app.services.handoffs import HandoffService
 from app.services.orders import OrderService
 from app.services.products import ProductService
+from app.services.handoff_workflows import HandoffWorkflowService
 from app.services.warranty_workflows import WarrantyWorkflowService
 
 
@@ -54,10 +59,19 @@ def get_interaction_service(db: Annotated[Session, Depends(get_db)]) -> Conversa
             after_sales_service=after_sales,
             knowledge_service=KnowledgeService(),
         )
-        handoffs = HandoffService(HandoffRepository(db), ConversationRepository(db))
-        warranty_workflow = WarrantyWorkflowService(after_sales, handoffs)
+        conversation_repository = ConversationRepository(db)
+        handoffs = HandoffService(HandoffRepository(db), conversation_repository)
+        handoff_workflow = HandoffWorkflowService(
+            handoffs,
+            conversations,
+            ConfirmationRepository(db),
+        )
+        warranty_workflow = WarrantyWorkflowService(
+            after_sales, handoffs, handoff_workflow
+        )
         register_action_tools(tools, order_service=orders, after_sales_service=after_sales,
                               warranty_workflow=warranty_workflow)
+        register_control_tools(tools, handoff_workflow=handoff_workflow)
         confirmations = ConfirmationService(ConfirmationRepository(db), ConversationRepository(db), tools)
         return AgentRuntime(conversations, ContextBuilder(conversations, tools), DeepSeekLLMClient(),
                             tools, confirmations)

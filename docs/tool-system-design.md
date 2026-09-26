@@ -4,7 +4,7 @@
 
 Tool 是 Agent Runtime 与现有业务 Service 之间的适配层。Tool 不直接访问 Repository、ORM 或数据库，也不复制确定性业务规则。
 
-当前实现注册第 8 节的七个 READ_ONLY Tool，以及需显式确认的 `create_self_service_case` 和 `submit_warranty_service` WRITE Tool。Runtime 提议阶段只保存 ConfirmationRequest；确认 API 用冻结参数执行普通售后或质保转人工工作流。其他 WRITE、CONTROL 与独立 Handoff Tool 仍为后续设计。
+当前实现注册七个 READ_ONLY Tool、需显式确认的 `create_self_service_case` 和 `submit_warranty_service` WRITE Tool，以及唯一 CONTROL Tool `request_handoff`。Runtime 提议阶段只保存 ConfirmationRequest；确认 API 用冻结参数执行普通售后或质保工作流。其他 WRITE/CONTROL Tool 尚未实现。
 
 ---
 
@@ -456,7 +456,7 @@ source_path
 
 ## 16. Action Tool
 
-当前已实现两个 Action Tool；独立的 `request_handoff` 仍为设计项：
+当前已实现两个需确认的 Action Tool 与一个 terminal CONTROL Tool `request_handoff`：
 
 ```text
 create_self_service_case
@@ -556,33 +556,19 @@ terminal_on_success = true
 ```text
 reason
 summary
-related_order_item_id 可空
-related_after_sales_case_id 可空
 ```
 
-LLM 可主动使用的 reason 第一阶段限制为：
+Tool Schema 允许模型提供的 reason 限制为：
 
 ```text
 USER_REQUEST
-MANUAL_REVIEW
 AGENT_CANNOT_RESOLVE
 KNOWLEDGE_INSUFFICIENT
 ```
 
-以下原因由 Runtime 自身使用：
+`MANUAL_REVIEW` 由已经确认的质保工作流产生，不是该 Tool 的合法输入；`TOOL_FAILURE` 与 `SYSTEM_ERROR` 当前不会由 Runtime 自动发起。Tool 只接收 `reason` 和非空 `summary`，用户和 Conversation ID 由 ToolContext 注入，不接受 LLM 提供资源 ID。
 
-```text
-TOOL_FAILURE
-SYSTEM_ERROR
-```
-
-内部调用：
-
-```text
-HandoffService.request_handoff(...)
-```
-
-成功后立即停止 Agent Loop。
+内部调用 `HandoffWorkflowService.request_handoff(...)`：同一事务清理旧 PENDING Confirmation、创建 Ticket、切换 Conversation 并写入 SYSTEM 通知。成功时 Runtime 返回已持久化通知并立即停止 Agent Loop。
 
 ---
 

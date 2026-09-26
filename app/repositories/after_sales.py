@@ -29,6 +29,18 @@ class AfterSalesRepository:
         )
         return list(self.db.scalars(statement).all())
 
+    def get_for_update(self, case_id: int) -> AfterSalesCase | None:
+        """Lock a case while a human review decision is being recorded."""
+        statement = (
+            select(AfterSalesCase)
+            .where(AfterSalesCase.id == case_id)
+            .with_for_update()
+            .options(
+                selectinload(AfterSalesCase.order_item).selectinload(OrderItem.product)
+            )
+        )
+        return self.db.scalar(statement)
+
     def list_effective_cases_for_order_item(
         self,
         order_item_id: int,

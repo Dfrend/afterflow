@@ -1,6 +1,8 @@
 # Service 契约
 
-本文记录其他模块可复用的当前 Service 能力。业务 Service 返回 ORM 实体或 Pydantic 结果；HTTP API 负责响应 Schema 序列化。业务 Service 不依赖 Agent 或 LLM；`ConversationInteractionService` 是单独的应用编排层。
+本文记录其他模块可复用的当前 Service 能力。
+
+Phase 3 HumanReviewService、HandoffWorkflowService 和 request_handoff Tool 契约现已实现并经 SQLite/PostgreSQL 验收；开发 Header 身份不构成生产认证。业务 Service 返回 ORM 实体或 Pydantic 结果；Phase 3 的 HandoffWorkflowService、HumanReviewService 和 SupportAgentService 已实现，并通过 PostgreSQL 16 专项验收。HTTP API 负责响应 Schema 序列化。业务 Service 不依赖 Agent 或 LLM；`ConversationInteractionService` 是单独的应用编排层。
 
 ## OrderService
 
@@ -25,7 +27,7 @@
 
 - `check_eligibility(user_id, order_item_id, after_sales_type=AfterSalesType.RETURN_REFUND, *, now=None) -> EligibilityResult`：读取订单项、订单、商品及历史售后，返回申请资格 `decision`（`ALLOW` / `DENY` / `MANUAL_REVIEW`）和 `reason`。质保类型另返回独立的 `warranty_period_status`（`ACTIVE` / `EXPIRED` / `UNKNOWN`）和可确定时的 `warranty_expires_at`；重复申请导致 `DENY` 不会抹去基础质保期状态。不接收故障描述，不判断故障责任，不创建或修改记录。`now` 是可选测试时钟入口。
 - `create_self_service_case(user_id, request: AfterSalesCaseCreate) -> AfterSalesCase`：仅支持 `REFUND`、`EXCHANGE`、`RETURN_REFUND`；`ALLOW` 和 `MANUAL_REVIEW` 创建 `PENDING`，`DENY` 拒绝。公开 `POST /after-sales` 使用此入口，Schema 也只允许这三类。
-- `create_warranty_case(user_id, order_item_id, reason) -> AfterSalesCase`：受控 Service 入口，仅支持创建 `WARRANTY_SERVICE`；只有基础资格 `ALLOW` 才创建 `PENDING` 且 `warranty_resolution=null`。`MANUAL_REVIEW`、`DENY` 不创建。当前无质保 HTTP 创建接口，也没有人工审核或处理方式修改 API。
+- `create_warranty_case(user_id, order_item_id, reason) -> AfterSalesCase`：自动资格 Service 入口，仅支持创建 `WARRANTY_SERVICE`；只有基础资格 `ALLOW` 才创建 `PENDING` 且 `warranty_resolution=null`。`MANUAL_REVIEW`、`DENY` 不创建。人工 `MANUAL_REVIEW` 核实通过由独立 `HumanReviewService` 事务处理，不放宽此契约。
 - `list_user_cases(user_id) -> list[AfterSalesCase]`：只读取该用户的记录，按创建时间倒序，预加载商品信息。
 - `get_user_case(case_id, user_id) -> AfterSalesCase`：读取单条并校验归属；不存在为 `ResourceNotFound(code="AFTER_SALES_CASE_NOT_FOUND")`，越权为 `PermissionDenied(code="AFTER_SALES_CASE_ACCESS_DENIED")`。
 - `list_open_cases_for_order_item(user_id, order_item_id) -> list[AfterSalesCase]`：校验订单商品存在及归属，只返回 `PENDING`、`PROCESSING`；不存在订单项为 `ResourceNotFound`，越权为 `PermissionDenied`。
@@ -53,25 +55,51 @@
 - `HANDOFF_PENDING`、`HUMAN_ACTIVE`：只返回已保存的 USER 消息、空输出列表和最新状态，不调用 LLM。`CLOSED` 由 ConversationService 拒绝写入。
 - Agent 或 Provider 失败时，USER 消息仍保留；抛出 `AgentInteractionFailed(code="AGENT_TURN_FAILED")`，详情包含 `user_message_id`，不暴露底层错误。该异常映射 HTTP 503。
 - `POST /conversations/{id}/messages` 使用此入口，响应 `user_message`、`output_messages`、`conversation_status` 和可空 `confirmation`。Agent 提议普通售后或质保 WRITE Tool 时仅创建 `PENDING` ConfirmationRequest 与 AGENT 确认提示，不执行 Tool。
-- 当前 Runtime 通过 `LLMClient` 抽象调用 Fake LLM（自动测试）或 DeepSeek Provider。ToolRegistry 向模型提供七个只读 Tool、普通售后与质保两个需确认的 WRITE Tool。独立 CONTROL/Handoff Tool 不属于现有契约。
+- 当前 Runtime 通过 `LLMClient` 抽象调用 Fake LLM（自动测试）或 DeepSeek Provider。ToolRegistry 向模型提供七个只读 Tool、普通售后与质保两个需确认的 WRITE Tool，以及唯一允许的 terminal CONTROL Tool `request_handoff`。
 
 ## WarrantyWorkflowService
 
 模块：`app.services.warranty_workflows.WarrantyWorkflowService`。
 
 - `check_eligibility(user_id, order_item_id) -> EligibilityResult`：复用 AfterSalesService 的质保资格结果，供提议时生成准确确认摘要。
-- `submit(user_id, conversation_id, order_item_id, reason, handoff_summary) -> WarrantyWorkflowResult`：仅在 `ConfirmationExecutionService` 提供的外层数据库事务内执行。再次调用 `AfterSalesService.check_eligibility(WARRANTY_SERVICE)`；`DENY` 抛 `AFTER_SALES_NOT_ELIGIBLE`，不写入；`MANUAL_REVIEW` 调用 HandoffService，只创建 `PENDING` Ticket 并转为 `HANDOFF_PENDING`；`ALLOW` 调用 `create_warranty_case()` 后调用 `request_handoff()`，返回质保单与 Ticket。提议阶段若已是 `MANUAL_REVIEW`，确认摘要明确说明只转人工、不建正式申请。
+- `submit(user_id, conversation_id, order_item_id, reason, handoff_summary) -> WarrantyWorkflowResult`：仅在 `ConfirmationExecutionService` 提供的外层数据库事务内执行。再次调用 `AfterSalesService.check_eligibility(WARRANTY_SERVICE)`；`DENY` 抛 `AFTER_SALES_NOT_ELIGIBLE`，不写入；`MANUAL_REVIEW` 通过共享 HandoffWorkflow 只创建 `PENDING` Ticket 并转为 `HANDOFF_PENDING`；`ALLOW` 调用 `create_warranty_case()` 后通过共享 HandoffWorkflow 转人工，返回质保单与 Ticket。当前正在执行的 Confirmation 不会被 Handoff 清理，而由外层流程标记 `EXECUTED`；提议阶段若已是 `MANUAL_REVIEW`，确认摘要明确说明只转人工、不建正式申请。
 - `ALLOW` 成功结果为 `WARRANTY_SERVICE / PENDING / warranty_resolution=null`、`HandoffTicket / PENDING` 和 `Conversation / HANDOFF_PENDING`。建单后 Handoff 失败时抛非业务工作流异常，强制确认执行的外层事务回滚；不能将其转换为可提交的 ToolResult。
 
 ## HandoffService
 
 模块：`app.services.handoffs.HandoffService`。
 
-- `request_handoff(conversation_id, reason, summary, related_order_item_id=None, related_after_sales_case_id=None) -> HandoffTicket`：仅 `AGENT_ACTIVE` 可调用，同一事务创建 `PENDING` Ticket 并转为 `HANDOFF_PENDING`；校验非空摘要和关联资源存在且属于会话用户。重复工单为 `HANDOFF_ALREADY_EXISTS`。
-- `accept_handoff(ticket_id) -> HandoffTicket`：`HANDOFF_PENDING/PENDING → HUMAN_ACTIVE/PROCESSING`，记录 `accepted_at`。
-- `close_handoff(ticket_id) -> HandoffTicket`：`HUMAN_ACTIVE/PROCESSING → CLOSED/CLOSED`，记录 Ticket 与 Conversation 关闭时间。
+- `request_handoff(conversation_id, reason, summary, related_order_item_id=None, related_after_sales_case_id=None, *, commit=True) -> HandoffTicket`：仅 `AGENT_ACTIVE` 可调用；校验非空摘要和关联资源存在且属于会话用户。`commit=False` 供统一 Handoff Workflow 参与外层事务；独立使用时同一事务创建 `PENDING` Ticket 并转为 `HANDOFF_PENDING`。重复工单为 `HANDOFF_ALREADY_EXISTS`。
+- `accept_handoff(ticket_id, support_agent_id) -> HandoffTicket`：要求客服 ID 已存在；`HANDOFF_PENDING/PENDING → HUMAN_ACTIVE/PROCESSING`，绑定 assignee 并记录 `accepted_at`。并发接单由锁定 Conversation 后重新检查状态保护。
+- `close_handoff(ticket_id, resolution_summary, *, commit=True) -> HandoffTicket`：要求非空处理摘要；`HUMAN_ACTIVE/PROCESSING → CLOSED/CLOSED`，记录 `resolution_summary` 及 Ticket 与 Conversation 关闭时间。HumanReviewService 可用 `commit=False` 将此变更纳入 MANUAL_REVIEW 终止拒绝或受控关闭的外层事务；普通调用默认提交。
 - 非法状态为 `HANDOFF_STATE_INVALID`；Ticket 缺失为 `HANDOFF_NOT_FOUND`。每次变更在同一数据库事务提交，失败回滚。
 
+
+## HandoffWorkflowService
+
+模块：`app.services.handoff_workflows.HandoffWorkflowService`。
+
+- `request_handoff(user_id, conversation_id, reason, summary, *, related_order_item_id=None, related_after_sales_case_id=None, initiating_confirmation_id=None, system_message=None) -> HandoffWorkflowResult`：锁定并验证 Conversation 用户；将旧 `PENDING` Confirmation 改为 `CANCELLED`；经 HandoffService 创建 Ticket；可在同一事务追加 SYSTEM 通知；共同提交或整体回滚。
+- `initiating_confirmation_id` 仅供已确认的质保工作流排除当前执行中的 Confirmation，该请求由 `ConfirmationExecutionService` 在同一外层事务标记为 `EXECUTED`。其他旧待确认请求随 Handoff 一起取消。
+- Agent 侧 `request_handoff` Tool 只传入有限业务原因和摘要；`user_id`、`conversation_id` 由 ToolContext 注入。当前仅此注册的 terminal CONTROL Tool 可由 AgentRuntime 执行；成功后 Runtime 返回已持久化的 SYSTEM 通知并终止当前 Agent Turn，失败则把失败 ToolResult 交回模型。
+
+## SupportAgentService
+
+模块：`app.services.support_agents.SupportAgentService`。
+
+- `get_support_agent(support_agent_id) -> SupportAgent`：按 ID 解析客服身份；不存在时 `ResourceNotFound(code="SUPPORT_AGENT_NOT_FOUND")`。开发 API 通过 `X-Support-Agent-Id` 解析身份；它与 `X-User-Id` 分离，不是生产认证方案。
+
+## HumanReviewService
+
+模块：`app.services.human_review.HumanReviewService`。
+
+- `list_handoffs(support_agent_id) -> list[HandoffTicket]`、`get_handoff(ticket_id, support_agent_id) -> HandoffTicket`、`accept_handoff(ticket_id, support_agent_id) -> HandoffTicket`：验证客服身份；查询 PENDING 队列/授权详情；接单委托 HandoffService 原子执行。
+- `list_conversation_messages(ticket_id, support_agent_id) -> list[Message]`、`add_human_message(ticket_id, support_agent_id, content) -> Message`：仅当前 assignee 且 Ticket 为 `PROCESSING`、Conversation 为 `HUMAN_ACTIVE` 时可用；写入委托 ConversationService。
+- `approve_warranty_case(ticket_id, support_agent_id, resolution, review_note)`、`reject_warranty_case(ticket_id, support_agent_id, review_note) -> (AfterSalesCase, Message)`：锁定 Conversation 与 Case；只处理该 Ticket 关联的 `WARRANTY_SERVICE / PENDING / null`。批准设置 `PROCESSING / REPAIR|REPLACEMENT`，拒绝设置 `REJECTED / null`；将 SYSTEM 审核记录、Case 变更放在同一事务。说明不能为空，不执行实际维修或换新，不设置 `COMPLETED`。
+- `approve_manual_warranty_eligibility(ticket_id, support_agent_id, reason) -> (AfterSalesCase, Message)`：只允许当前客服处理已接管的 `MANUAL_REVIEW` Ticket；校验其未关联 Case、订单商品存在且属于 Conversation 用户，并锁定订单商品检查有效售后重复。人工通过时在一个事务内创建 `WARRANTY_SERVICE / PENDING / null`、回填 Ticket 关联并追加 SYSTEM 消息；不调用或放宽 `AfterSalesService.create_warranty_case()`。
+- `reject_manual_warranty_eligibility(ticket_id, support_agent_id, review_note) -> HandoffTicket`：只允许已接管的 `MANUAL_REVIEW` Ticket；不创建 Case，记录 SYSTEM 消息与 `resolution_summary`，并在同一事务关闭 Ticket 和 Conversation。该终止操作后不能再批准。
+- `close_handoff(ticket_id, support_agent_id, resolution_summary) -> HandoffTicket`：仅当前 assignee 可关闭活动 Ticket；拒绝关闭关联 `WARRANTY_SERVICE / PENDING / null` 的 Ticket。允许无 Case 的普通 Ticket，以及已审核为 `PROCESSING / REPAIR`、`PROCESSING / REPLACEMENT` 或 `REJECTED / null` 的质保 Ticket；不修改 AfterSalesCase 状态。
+- 开发期人工 API 使用 `X-Support-Agent-Id`：包括查询/接单/消息接口、`POST /support/handoffs/{ticket_id}/warranty/approve`、`POST /support/handoffs/{ticket_id}/warranty/reject`、`POST /support/handoffs/{ticket_id}/manual-warranty/approve`、`POST /support/handoffs/{ticket_id}/manual-warranty/reject` 和 `POST /support/handoffs/{ticket_id}/close`。客服身份不接受 Body 注入。
 ## ConfirmationService
 
 模块：`app.services.confirmations.ConfirmationService`。

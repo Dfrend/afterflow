@@ -12,7 +12,7 @@ Afterflow 是一个面向电商售后场景的轻量智能客服系统。
 * Agent 辅助的复杂售后处理；
 * 必要时转人工客服。
 
-当前仓库已完成最小确定性售后业务系统、Conversation Core、Agent Runtime、需确认的普通售后与质保转人工工作流。人工最终审核、客服账号和工作台仍未实现。
+当前仓库已完成最小确定性售后业务系统、Conversation/Agent 工作流、需确认的普通售后与质保转人工，以及最小 HumanReviewService 和人工 REST API。客服身份仅为开发 Header，人工功能不等于完整客服平台。
 
 ---
 
@@ -88,7 +88,7 @@ warranty_resolution = REPAIR
 warranty_resolution = REPLACEMENT
 ```
 
-当前尚未实现人工审核流程。
+人工审核最小流程已实现：关联质保申请可批准为 `PROCESSING / REPAIR|REPLACEMENT` 或拒绝为 `REJECTED`；`MANUAL_REVIEW` 可先核实并创建 `PENDING` 质保申请，再进入相同审核流程。它们只记录资格和审核决定，不执行售后履约。
 
 ---
 
@@ -105,7 +105,11 @@ warranty_resolution = REPLACEMENT
 
 转人工时应保留当前 Conversation、相关订单/商品/售后信息、已完成的故障排查和必要摘要，避免人工重新从头询问。
 
+当前实现限制：Agent Handoff Tool 只接受 `USER_REQUEST`、`KNOWLEDGE_INSUFFICIENT`、`AGENT_CANNOT_RESOLVE`；`MANUAL_REVIEW` 由确认后的质保工作流产生。工具持续失败或系统异常目前不会自动转人工。客服身份仍是开发 Header。
+
 ---
+
+当前人工闭环支持用户/Agent 创建 Handoff、客服接单、同一会话 USER/HUMAN 消息、资格核实、质保审核和明确关闭。客服身份使用 `X-Support-Agent-Id` 开发 Header；生产认证、队列分配和完整客服工作台不在当前实现中。
 
 ## 6. 核心对象边界
 

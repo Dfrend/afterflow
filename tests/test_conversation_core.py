@@ -17,7 +17,7 @@ from app.core.exceptions import BusinessRuleViolation, DuplicateRequest, Permiss
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
-from app.models import Conversation, ConversationStatus, HandoffStatus, HandoffReason, HandoffTicket, Message, User
+from app.models import Conversation, ConversationStatus, HandoffStatus, HandoffReason, HandoffTicket, Message, SupportAgent, User
 from app.repositories.conversations import ConversationRepository, MessageRepository
 from app.repositories.handoffs import HandoffRepository
 from app.services.conversations import ConversationService
@@ -30,7 +30,7 @@ class ConversationCoreTests(unittest.TestCase):
         Base.metadata.create_all(self.engine)
         self.factory = sessionmaker(self.engine, expire_on_commit=False)
         with self.factory() as db:
-            db.add_all([User(name="one"), User(name="two")])
+            db.add_all([User(name="one"), User(name="two"), SupportAgent(name="Agent One")])
             db.commit()
 
         def override():
@@ -82,9 +82,9 @@ class ConversationCoreTests(unittest.TestCase):
             with self.assertRaises(BusinessRuleViolation):
                 service.add_agent_message(conversation.id, "late")
             self.assertEqual(service.add_user_message(conversation.id, 1, "waiting").sequence_no, 3)
-            handoff.accept_handoff(ticket.id)
+            handoff.accept_handoff(ticket.id, 1)
             self.assertEqual(service.add_human_message(conversation.id, "human").sequence_no, 4)
-            handoff.close_handoff(ticket.id)
+            handoff.close_handoff(ticket.id, "人工处理完成")
             with self.assertRaises(BusinessRuleViolation):
                 service.add_system_message(conversation.id, "closed")
             self.assertEqual([m.sequence_no for m in service.list_messages(conversation.id, 1)], [1, 2, 3, 4])
@@ -100,13 +100,15 @@ class ConversationCoreTests(unittest.TestCase):
             with self.assertRaises(DuplicateRequest):
                 handoff.request_handoff(conversation.id, HandoffReason.USER_REQUEST, "again")
             with self.assertRaises(BusinessRuleViolation):
-                handoff.close_handoff(ticket.id)
-            handoff.accept_handoff(ticket.id)
+                handoff.close_handoff(ticket.id, "人工处理完成")
+            handoff.accept_handoff(ticket.id, 1)
             self.assertEqual((conversation.status, ticket.status), (ConversationStatus.HUMAN_ACTIVE, HandoffStatus.PROCESSING))
             self.assertIsNotNone(ticket.accepted_at)
             with self.assertRaises(BusinessRuleViolation):
-                handoff.accept_handoff(ticket.id)
-            handoff.close_handoff(ticket.id)
+                handoff.close_handoff(ticket.id, "  ")
+            with self.assertRaises(BusinessRuleViolation):
+                handoff.accept_handoff(ticket.id, 1)
+            handoff.close_handoff(ticket.id, "人工处理完成")
             self.assertEqual((conversation.status, ticket.status), (ConversationStatus.CLOSED, HandoffStatus.CLOSED))
             self.assertIsNotNone(ticket.closed_at)
             self.assertIsNotNone(conversation.closed_at)

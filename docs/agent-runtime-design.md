@@ -4,7 +4,7 @@
 
 Conversation Core 已实现。Agent Runtime 位于 Conversation 与业务 Tool 之间，负责驱动 LLM、执行 Agent Loop、处理确认、调用 Tool，并将最终用户可见结果写回 Conversation。
 
-本文定义 Runtime 总体行为，也保留后续阶段的独立 Handoff Tool 等设计。当前已实现 Conversation API → ContextBuilder → LLMClient（Fake/DeepSeek）→ 单 Tool Call 顺序循环；七个 READ_ONLY Tool 可直接执行，`create_self_service_case` 和 `submit_warranty_service` WRITE Tool 则创建 ConfirmationRequest 后等待独立 API 确认。确认后仅以冻结参数执行普通售后或质保转人工工作流，保存确定性结果消息。其他 WRITE/CONTROL Tool 和独立 Handoff Tool 尚未实现。Context 构建、Tool 系统和具体 Tool Schema 由单独设计文档定义。
+本文记录当前 Runtime 行为。Conversation API → ContextBuilder → LLMClient（Fake/DeepSeek）→ 单 Tool Call 顺序循环已实现；七个 READ_ONLY Tool 可直接执行，普通售后和质保 WRITE Tool 创建 ConfirmationRequest 并等待独立确认 API。唯一 CONTROL Tool `request_handoff` 经 HandoffWorkflowService 创建转人工和 SYSTEM 通知，成功后终止 Agent Turn。其他 WRITE/CONTROL Tool 尚未实现。Context 构建和具体 Tool Schema 见对应设计文档。
 
 ---
 
@@ -504,9 +504,7 @@ DuplicateRequest
 
 ### Runtime 无法继续
 
-优先请求 Handoff。
-
-只有 Handoff 真正持久化成功后才能告知用户已转人工。
+Runtime 不会根据错误自行推断业务原因或自动转人工。当前仅在模型给出合法 `request_handoff` 且工作流成功持久化 Ticket 与 SYSTEM 通知时才结束于 Handoff；否则安全失败并由 API 返回错误。
 
 ---
 
@@ -540,7 +538,7 @@ Runtime 可以给模型一次调整策略机会；仍无法处理则进入 Hando
 
 ## 17. Handoff
 
-Agent 可以通过受控 Tool 请求 Handoff。
+Agent 可以通过已注册的 `request_handoff` CONTROL Tool 请求 Handoff；参数只有受限原因与摘要，`user_id` 和 `conversation_id` 来自可信 ToolContext。允许的模型原因是 `USER_REQUEST`、`KNOWLEDGE_INSUFFICIENT`、`AGENT_CANNOT_RESOLVE`。`MANUAL_REVIEW` 由已确认的质保工作流产生，不能由该 Tool 冒充。HandoffWorkflowService 会取消旧的 PENDING Confirmation、创建 Ticket、写 SYSTEM 通知并一起提交。
 
 Handoff 成功后：
 
@@ -553,14 +551,7 @@ Runtime 立即停止 Agent Loop。
 
 用户可见提示使用 SYSTEM Message，不再调用 LLM生成后续业务回复。
 
-由 Runtime 自身触发的技术故障 Handoff，可以使用：
-
-```text
-TOOL_FAILURE
-SYSTEM_ERROR
-```
-
-LLM 不需要主动选择这些内部故障原因。
+当前 Runtime 不会自动将技术故障转为 Handoff；`TOOL_FAILURE` 和 `SYSTEM_ERROR` 虽保留在 HandoffReason 枚举中，但不属于 `request_handoff` Tool 的模型可选原因，也不会自动触发转人工。
 
 ---
 

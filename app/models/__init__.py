@@ -11,6 +11,7 @@ from app.models.enums import (AfterSalesStatus, AfterSalesType, OrderStatus, War
 from app.models.order import Order
 from app.models.order_item import OrderItem
 from app.models.product import Product
+from app.models.support_agent import SupportAgent
 from app.models.user import User
 
 __all__ = [
@@ -25,5 +26,6 @@ __all__ = [
     "OrderStatus",
     "OrderItem",
     "Product",
+    "SupportAgent",
     "User",
 ]

@@ -6,17 +6,27 @@ from app.core.exceptions import BusinessRuleViolation, DuplicateRequest, Resourc
 from app.models import ConversationStatus, HandoffReason, HandoffStatus, HandoffTicket
 from app.repositories.conversations import ConversationRepository
 from app.repositories.handoffs import HandoffRepository
+from app.repositories.support_agents import SupportAgentRepository
 
 
 class HandoffService:
-    def __init__(self, repository: HandoffRepository, conversations: ConversationRepository) -> None:
+    def __init__(self, repository: HandoffRepository, conversations: ConversationRepository,
+                 support_agents: SupportAgentRepository | None = None) -> None:
         self.repository = repository
         self.conversations = conversations
+        self.support_agents = support_agents or SupportAgentRepository(repository.db)
         self.db = repository.db
 
-    def request_handoff(self, conversation_id: int, reason: HandoffReason, summary: str,
-                        related_order_item_id: int | None = None,
-                        related_after_sales_case_id: int | None = None) -> HandoffTicket:
+    def request_handoff(
+        self,
+        conversation_id: int,
+        reason: HandoffReason,
+        summary: str,
+        related_order_item_id: int | None = None,
+        related_after_sales_case_id: int | None = None,
+        *,
+        commit: bool = True,
+    ) -> HandoffTicket:
         summary = summary.strip()
         if not summary:
             raise BusinessRuleViolation("转人工摘要不能为空", code="HANDOFF_SUMMARY_EMPTY")
@@ -46,8 +56,11 @@ class HandoffService:
             self.repository.add(ticket)
             conversation.status = ConversationStatus.HANDOFF_PENDING
             conversation.updated_at = datetime.now(timezone.utc)
-            self.db.commit()
-            self.db.refresh(ticket)
+            if commit:
+                self.db.commit()
+                self.db.refresh(ticket)
+            else:
+                self.db.flush()
             return ticket
         except IntegrityError as exc:
             self.db.rollback()
@@ -58,17 +71,27 @@ class HandoffService:
             self.db.rollback()
             raise
 
-    def accept_handoff(self, ticket_id: int) -> HandoffTicket:
+    def accept_handoff(self, ticket_id: int, support_agent_id: int) -> HandoffTicket:
+        if self.support_agents.get(support_agent_id) is None:
+            raise ResourceNotFound("客服身份不存在", code="SUPPORT_AGENT_NOT_FOUND")
         return self._transition(ticket_id, ConversationStatus.HANDOFF_PENDING, HandoffStatus.PENDING,
-                                ConversationStatus.HUMAN_ACTIVE, HandoffStatus.PROCESSING)
+                                ConversationStatus.HUMAN_ACTIVE, HandoffStatus.PROCESSING,
+                                support_agent_id=support_agent_id)
 
-    def close_handoff(self, ticket_id: int) -> HandoffTicket:
+    def close_handoff(
+        self, ticket_id: int, resolution_summary: str, *, commit: bool = True
+    ) -> HandoffTicket:
+        resolution_summary = resolution_summary.strip()
+        if not resolution_summary:
+            raise BusinessRuleViolation("处理结果摘要不能为空", code="HANDOFF_RESOLUTION_SUMMARY_EMPTY")
         return self._transition(ticket_id, ConversationStatus.HUMAN_ACTIVE, HandoffStatus.PROCESSING,
-                                ConversationStatus.CLOSED, HandoffStatus.CLOSED)
+                                ConversationStatus.CLOSED, HandoffStatus.CLOSED,
+                                resolution_summary=resolution_summary, commit=commit)
 
     def _transition(self, ticket_id: int, expected_conversation: ConversationStatus,
                     expected_ticket: HandoffStatus, next_conversation: ConversationStatus,
-                    next_ticket: HandoffStatus) -> HandoffTicket:
+                    next_ticket: HandoffStatus, *, support_agent_id: int | None = None,
+                    resolution_summary: str | None = None, commit: bool = True) -> HandoffTicket:
         try:
             ticket = self.repository.get(ticket_id)
             if ticket is None:
@@ -83,10 +106,15 @@ class HandoffService:
             conversation.updated_at = now
             if next_ticket == HandoffStatus.PROCESSING:
                 ticket.accepted_at = now
+                ticket.support_agent_id = support_agent_id
             else:
+                ticket.resolution_summary = resolution_summary
                 ticket.closed_at = now
                 conversation.closed_at = now
-            self.db.commit()
+            if commit:
+                self.db.commit()
+            else:
+                self.db.flush()
             return ticket
         except Exception:
             self.db.rollback()

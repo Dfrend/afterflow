@@ -62,6 +62,34 @@ def _drop_check_constraint(
 
 def upgrade_legacy_schema(connection: Connection) -> None:
     """Bring the T2 schema forward without requiring Alembic."""
+    # These nullable additions are compatible with existing development
+    # databases on both supported local SQLite and PostgreSQL setups.
+    inspector = inspect(connection)
+    if inspector.has_table("handoff_tickets") and inspector.has_table("support_agents"):
+        handoff_columns = _column_names(connection, "handoff_tickets")
+        if "support_agent_id" not in handoff_columns:
+            connection.execute(
+                text(
+                    'ALTER TABLE "handoff_tickets" '
+                    'ADD COLUMN "support_agent_id" INTEGER '
+                    'REFERENCES "support_agents" (id) ON DELETE RESTRICT'
+                )
+            )
+        if "resolution_summary" not in handoff_columns:
+            connection.execute(
+                text('ALTER TABLE "handoff_tickets" ADD COLUMN "resolution_summary" TEXT')
+            )
+        indexes = {
+            index["name"] for index in inspect(connection).get_indexes("handoff_tickets")
+        }
+        if "ix_handoff_tickets_support_agent_id" not in indexes:
+            connection.execute(
+                text(
+                    'CREATE INDEX "ix_handoff_tickets_support_agent_id" '
+                    'ON "handoff_tickets" ("support_agent_id")'
+                )
+            )
+
     if connection.dialect.name != "postgresql":
         return
 
