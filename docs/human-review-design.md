@@ -490,14 +490,19 @@ check_eligibility(WARRANTY_SERVICE)
 - 订单事实无法支持该商品进入质保流程；
 - 人工核实发现当前请求不具备基础申请资格。
 
+该操作定义为终止性人工裁决。客服如需进一步解释，应先通过 HUMAN Message 与用户沟通，再提交核实不通过操作。
+
 结果：
 
 ```text
 不创建 AfterSalesCase
-记录处理结果
-告知用户
-关闭 Handoff
+→ 记录人工核实理由
+→ resolution_summary = 人工核实结果
+→ HandoffTicket = CLOSED
+→ Conversation = CLOSED
 ```
+
+关闭操作与人工核实不通过应作为一个受控事务完成，避免出现“已经人工拒绝，但 Ticket 仍处于 PROCESSING，之后又可以被 approve”的无状态歧义。
 
 这里不创建：
 
