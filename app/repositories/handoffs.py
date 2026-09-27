@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models import AfterSalesCase, Conversation, HandoffStatus, HandoffTicket, OrderItem
@@ -24,11 +24,18 @@ class HandoffRepository:
             .options(*self._detail_options())
         )
 
-    def list_pending_with_details(self) -> list[HandoffTicket]:
+    def list_for_support_agent_with_details(self, support_agent_id: int) -> list[HandoffTicket]:
+        visible_to_agent = or_(
+            HandoffTicket.status == HandoffStatus.PENDING,
+            and_(
+                HandoffTicket.status == HandoffStatus.PROCESSING,
+                HandoffTicket.support_agent_id == support_agent_id,
+            ),
+        )
         return list(
             self.db.scalars(
                 select(HandoffTicket)
-                .where(HandoffTicket.status == HandoffStatus.PENDING)
+                .where(visible_to_agent)
                 .options(*self._detail_options())
                 .order_by(HandoffTicket.created_at, HandoffTicket.id)
             )
@@ -39,6 +46,7 @@ class HandoffRepository:
         return (
             selectinload(HandoffTicket.conversation).selectinload(Conversation.messages),
             selectinload(HandoffTicket.related_order_item).selectinload(OrderItem.product),
+            selectinload(HandoffTicket.related_order_item).selectinload(OrderItem.order),
             selectinload(HandoffTicket.related_after_sales_case)
             .selectinload(AfterSalesCase.order_item)
             .selectinload(OrderItem.product),

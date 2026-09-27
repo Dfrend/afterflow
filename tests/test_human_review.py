@@ -186,6 +186,23 @@ class HumanReviewTests(unittest.TestCase):
 
     def test_list_and_detail_show_only_ticket_related_context(self):
         ticket_id, conversation_id = self.create_handoff(with_order=True)
+        expected = {
+            "created_at": datetime(2025, 1, 2, 3, 4, 5, tzinfo=timezone.utc),
+            "paid_at": datetime(2025, 1, 2, 4, 4, 5, tzinfo=timezone.utc),
+            "shipped_at": datetime(2025, 1, 3, 5, 4, 5, tzinfo=timezone.utc),
+            "delivered_at": datetime(2025, 1, 4, 6, 4, 5, tzinfo=timezone.utc),
+        }
+        with self.factory() as db:
+            ticket = HandoffRepository(db).get(ticket_id)
+            order = ticket.related_order_item.order
+            order.status = OrderStatus.SHIPPED
+            order.total_amount = Decimal("49.00")
+            order.created_at = expected["created_at"]
+            order.paid_at = expected["paid_at"]
+            order.shipped_at = expected["shipped_at"]
+            order.delivered_at = expected["delivered_at"]
+            expected["id"] = order.id
+            db.commit()
         headers = {"X-Support-Agent-Id": "1"}
         queue = self.client.get("/support/handoffs", headers=headers)
         self.assertEqual(queue.status_code, 200, queue.text)
@@ -201,8 +218,77 @@ class HumanReviewTests(unittest.TestCase):
         self.assertEqual(body["conversation_status"], "HANDOFF_PENDING")
         self.assertEqual(body["messages"][0]["sender_type"], "USER")
         self.assertEqual(body["related_order_item"]["product"]["name"], "Review Product")
+        self.assertEqual(body["related_order"]["id"], expected["id"])
+        self.assertEqual(body["related_order"]["status"], "SHIPPED")
+        for field in ("created_at", "paid_at", "shipped_at", "delivered_at"):
+            actual = datetime.fromisoformat(body["related_order"][field])
+            self.assertEqual(actual.replace(tzinfo=timezone.utc), expected[field])
         self.assertEqual(body["related_after_sales_case"]["type"], "WARRANTY_SERVICE")
         self.assertNotIn("other_user", str(body).lower())
+
+
+
+    def test_handoff_detail_without_order_item_returns_null_order_context(self):
+        ticket_id, _ = self.create_handoff(with_order=False)
+        response = self.client.get(
+            f"/support/handoffs/{ticket_id}",
+            headers={"X-Support-Agent-Id": "1"},
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertIsNone(response.json()["related_order_item"])
+        self.assertIsNone(response.json()["related_order"])
+
+    def test_queue_lists_pending_and_only_the_current_agents_processing_handoffs(self):
+        with self.factory() as db:
+            db.add_all([User(name="Human Review Third User"), User(name="Human Review Fourth User")])
+            db.commit()
+
+        own_processing, _ = self.create_handoff(owner_id=1, with_order=True)
+        other_processing, _ = self.create_handoff(owner_id=2, with_order=True)
+        pending, _ = self.create_handoff(owner_id=3)
+        closed, _ = self.create_handoff(owner_id=4)
+
+        self.assertEqual(self.accept_handoff(own_processing, support_agent_id=1).status_code, 200)
+        self.assertEqual(self.accept_handoff(other_processing, support_agent_id=2).status_code, 200)
+        forbidden_detail = self.client.get(
+            f"/support/handoffs/{other_processing}",
+            headers={"X-Support-Agent-Id": "1"},
+        )
+        self.assertEqual(forbidden_detail.status_code, 403, forbidden_detail.text)
+        self.assertEqual(forbidden_detail.json()["error"]["code"], "HANDOFF_ACCESS_DENIED")
+        self.assertNotIn("related_order", forbidden_detail.json())
+        self.assertEqual(self.accept_handoff(closed, support_agent_id=1).status_code, 200)
+        closed_response = self.client.post(
+            f"/support/handoffs/{closed}/close",
+            headers={"X-Support-Agent-Id": "1"},
+            json={"resolution_summary": "Closed test ticket"},
+        )
+        self.assertEqual(closed_response.status_code, 200, closed_response.text)
+
+        agent_one = self.client.get(
+            "/support/handoffs", headers={"X-Support-Agent-Id": "1"}
+        )
+        self.assertEqual(agent_one.status_code, 200, agent_one.text)
+        visible_one = {ticket["ticket_id"]: ticket["status"] for ticket in agent_one.json()}
+        self.assertEqual(
+            visible_one,
+            {pending: "PENDING", own_processing: "PROCESSING"},
+        )
+        self.assertNotIn(other_processing, visible_one)
+        self.assertNotIn(closed, visible_one)
+
+        agent_two = self.client.get(
+            "/support/handoffs", headers={"X-Support-Agent-Id": "2"}
+        )
+        self.assertEqual(agent_two.status_code, 200, agent_two.text)
+        visible_two = {ticket["ticket_id"]: ticket["status"] for ticket in agent_two.json()}
+        self.assertEqual(
+            visible_two,
+            {pending: "PENDING", other_processing: "PROCESSING"},
+        )
+        self.assertNotIn(own_processing, visible_two)
+        self.assertNotIn(closed, visible_two)
+
 
     def test_accept_binds_header_identity_atomically_and_only_once(self):
         ticket_id, conversation_id = self.create_handoff()

@@ -53,7 +53,7 @@ class HumanReviewService:
 
     def list_handoffs(self, support_agent_id: int) -> list[HandoffTicket]:
         self.support_agents.get_support_agent(support_agent_id)
-        return self.handoffs.list_pending_with_details()
+        return self.handoffs.list_for_support_agent_with_details(support_agent_id)
 
     def get_handoff(self, ticket_id: int, support_agent_id: int) -> HandoffTicket:
         self.support_agents.get_support_agent(support_agent_id)

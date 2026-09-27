@@ -8,6 +8,9 @@ class SupportAgentRepository:
     def __init__(self, db: Session) -> None:
         self.db = db
 
+    def list_all_for_dev(self) -> list[SupportAgent]:
+        return list(self.db.scalars(select(SupportAgent).order_by(SupportAgent.id)).all())
+
     def get(self, support_agent_id: int) -> SupportAgent | None:
         return self.db.get(SupportAgent, support_agent_id)
 

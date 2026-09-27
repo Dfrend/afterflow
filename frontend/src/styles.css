@@ -1,0 +1,247 @@
+:root {
+  font-family: Inter, "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: #182230;
+  background: #f5f7fa;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+}
+
+.app-shell,
+.identity-shell {
+  min-height: 100vh;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: auto;
+  min-height: 64px;
+  padding: 0 32px;
+  background: #fff;
+  border-bottom: 1px solid #e8edf3;
+}
+
+.app-brand {
+  flex: 0 0 auto;
+  margin: 0 !important;
+  white-space: nowrap;
+}
+
+.app-menu {
+  flex: 1 1 auto;
+  min-width: 220px;
+  border-bottom: 0;
+}
+
+.identity-switcher {
+  flex: 0 0 auto;
+}
+
+.identity-switcher .ant-select {
+  min-width: 170px;
+}
+
+.app-content {
+  padding: 28px 32px 48px;
+}
+
+.content-column {
+  display: grid;
+  width: min(100%, 1120px);
+  gap: 20px;
+  margin: 0 auto;
+}
+
+.page-card {
+  min-height: 180px;
+}
+
+.conversation-page {
+  width: 100%;
+}
+
+.conversation-history-card {
+  min-height: 360px;
+}
+
+.conversation-message-list {
+  display: flex;
+  min-height: 260px;
+  max-height: 58vh;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  padding: 4px;
+}
+
+.conversation-message {
+  width: fit-content;
+  max-width: min(86%, 760px);
+  padding: 10px 14px 2px;
+  border: 1px solid #e8edf3;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.conversation-message-user {
+  align-self: flex-end;
+  border-color: #c9dcff;
+  background: #f0f5ff;
+}
+
+.conversation-message-support-user {
+  align-self: flex-start;
+  border-color: #d9d9d9;
+  background: #fafafa;
+}
+
+.handoff-summary {
+  max-width: 300px;
+  margin-bottom: 0 !important;
+}
+
+.handoff-message-history {
+  display: flex;
+  max-height: 65vh;
+  min-height: 280px;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  padding: 4px;
+}
+
+.support-message-composer {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.support-message-actions {
+  justify-content: flex-end;
+}
+
+.section-alert {
+  margin-top: 12px;
+}
+
+.handoff-action-form {
+  margin-top: 18px;
+}
+
+.conversation-message-agent {
+  align-self: flex-start;
+}
+
+.conversation-message-human {
+  align-self: flex-start;
+  border-color: #b7eb8f;
+  background: #f6ffed;
+}
+
+.conversation-message-system {
+  align-self: center;
+  border-color: #ffe7ba;
+  background: #fffbe6;
+}
+
+.conversation-message-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.conversation-message-content {
+  margin-bottom: 8px !important;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.conversation-composer {
+  display: grid;
+  gap: 12px;
+  justify-items: end;
+}
+
+.conversation-detail-error {
+  margin-top: 16px;
+}
+
+.confirmation-card {
+  border-color: #ffd591;
+  background: #fffdf7;
+}
+
+.confirmation-summary {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.confirmation-result-alert {
+  margin-top: 16px;
+}
+
+.confirmation-explicit-note {
+  display: block;
+  margin-top: 16px;
+}
+
+.confirmation-actions {
+  display: flex;
+  margin-top: 16px;
+}
+
+.identity-selection {
+  width: min(100% - 32px, 460px);
+  margin: 12vh auto 0;
+}
+
+.identity-select,
+.identity-submit {
+  width: 100%;
+}
+
+.identity-submit {
+  margin-top: 16px;
+}
+
+.identity-loading {
+  display: grid;
+  min-height: 55vh;
+  align-content: center;
+  justify-items: center;
+  gap: 16px;
+}
+
+@media (max-width: 920px) {
+  .app-header {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    padding: 12px 16px;
+  }
+
+  .app-menu {
+    order: 3;
+    width: 100%;
+  }
+
+  .identity-switcher {
+    margin-left: auto;
+  }
+
+  .app-content {
+    padding: 20px 16px 36px;
+  }
+}

@@ -24,7 +24,7 @@ from app.repositories.products import ProductRepository
 from app.schemas.conversations import (
     ConversationCreate, ConversationInteractionRead, ConversationRead, MessageCreate, MessageRead,
 )
-from app.schemas.confirmations import ConfirmationRead
+from app.schemas.confirmations import ConfirmationRead, PendingConfirmationRead
 from app.services.after_sales import AfterSalesService
 from app.services.conversation_interactions import ConversationInteractionService
 from app.services.confirmations import ConfirmationService
@@ -96,6 +96,21 @@ def list_conversations(db: Annotated[Session, Depends(get_db)],
 def get_conversation(conversation_id: int, db: Annotated[Session, Depends(get_db)],
                      user: Annotated[User, Depends(get_current_user)]) -> ConversationRead:
     return ConversationRead.model_validate(_service(db).get_conversation(conversation_id, user.id))
+
+
+@router.get("/{conversation_id}/pending-confirmation", response_model=PendingConfirmationRead)
+def get_pending_confirmation(
+    conversation_id: int,
+    db: Annotated[Session, Depends(get_db)],
+    user: Annotated[User, Depends(get_current_user)],
+) -> PendingConfirmationRead:
+    confirmations = ConfirmationService(
+        ConfirmationRepository(db), ConversationRepository(db)
+    )
+    pending = confirmations.get_pending(conversation_id, user.id)
+    return PendingConfirmationRead(
+        confirmation=ConfirmationRead.model_validate(pending) if pending is not None else None
+    )
 
 
 @router.get("/{conversation_id}/messages", response_model=list[MessageRead])

@@ -3,10 +3,21 @@ from typing import Annotated
 
 from pydantic import AliasPath, BaseModel, ConfigDict, Field, field_validator
 
-from app.models import ConversationStatus, HandoffReason, HandoffStatus, WarrantyResolution
+from app.models import ConversationStatus, HandoffReason, HandoffStatus, OrderStatus, WarrantyResolution
 from app.schemas.after_sales import AfterSalesCaseDetail, AfterSalesCaseRead
 from app.schemas.conversations import MessageRead
 from app.schemas.orders import OrderItemRead
+
+
+class HandoffOrderContextRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    status: OrderStatus
+    created_at: datetime
+    paid_at: datetime | None
+    shipped_at: datetime | None
+    delivered_at: datetime | None
 
 
 class SupportAgentRead(BaseModel):
@@ -44,6 +55,10 @@ class HandoffDetailRead(HandoffQueueRead):
         Field(validation_alias=AliasPath("conversation", "messages")),
     ]
     related_order_item: OrderItemRead | None
+    related_order: Annotated[
+        HandoffOrderContextRead | None,
+        Field(validation_alias=AliasPath("related_order_item", "order")),
+    ] = None
     related_after_sales_case: AfterSalesCaseDetail | None
 
 

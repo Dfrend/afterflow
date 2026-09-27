@@ -1,6 +1,6 @@
 # 智能电商售后系统
 
-Python 3.12 后端，提供订单/商品和售后服务、Conversation Core、Agent Runtime、Markdown 知识检索，以及最小人工接管与质保审核闭环。
+Afterflow 是一套 Python 3.12 + React/TypeScript 的轻量售后系统，包含确定性售后业务、智能客服和最小人工客服 Web 工作台。
 
 ## 已实现能力
 
@@ -11,11 +11,27 @@ Python 3.12 后端，提供订单/商品和售后服务、Conversation Core、Ag
 - Conversation、Message、HandoffTicket、ConfirmationRequest 和 SupportAgent 开发身份持久化；`/support/handoffs` 提供待处理队列、工单详情、接单、HUMAN 消息、质保批准/拒绝、MANUAL_REVIEW 资格批准/终止拒绝及关闭。`HANDOFF_PENDING`、`HUMAN_ACTIVE` 时用户消息只入同一 Conversation，不触发 Agent。客服通过 `X-Support-Agent-Id` 与 `X-User-Id` 分离；两者都只是开发/测试身份，不是生产认证。
 - `LLMClient` 抽象、ContextBuilder、单 Tool Call Agent Loop、ToolRegistry、七个只读业务 Tool、`create_self_service_case` 与 `submit_warranty_service` 两个需确认的 WRITE Tool、DeepSeek Chat Completions Provider。默认测试使用 Fake LLM，不消耗外部 API。
 - `/health` 执行数据库 `SELECT 1` 检查连接。
+- React + TypeScript + Vite 前端已实现用户端订单与售后页面、智能客服、Confirmation、Agent → Human Handoff，以及客服工作台、HUMAN 对话、MANUAL_REVIEW 和 Warranty Review。
 
 当前身份仅使用开发/测试用 `X-User-Id` 与 `X-Support-Agent-Id`，不是生产身份认证。售后资格判断目前由 Service 提供，不单独暴露 HTTP 检查接口。
 用户不能通过普通售后 API 提交质保请求。Agent 经独立 Confirmation API 调用 `submit_warranty_service`：`ALLOW` 创建 `WARRANTY_SERVICE / PENDING / warranty_resolution=null` 并转人工，`MANUAL_REVIEW` 只转人工，`DENY` 不写入。接单客服可将待审质保单批准为 `PROCESSING / REPAIR` 或 `PROCESSING / REPLACEMENT`，也可拒绝为 `REJECTED / null`。
 
 Agent 可通过 `request_handoff` CONTROL Tool 将明确要求人工、知识不足或无法可靠处理的请求转交人工；Handoff 后 Agent 停止回复。MANUAL_REVIEW 人工通过会创建待审质保申请；不通过会留存说明并关闭 Handoff/Conversation。关闭只结束人工会话，不表示退款、维修或换新已经履约。未实现能力包括真实售后履约、生产认证、完整客服平台、其他 WRITE/CONTROL Tool、RAG/向量数据库、SSE/WebSocket。
+
+Phase 4 Web 前端已完成并冻结。开发身份发现仅在 `APP_ENV=development` 时启用；`X-User-Id` 与 `X-Support-Agent-Id` 仍是开发/测试身份，不是生产认证。
+
+## 当前项目阶段
+
+| 阶段 | 范围 | 状态 |
+| --- | --- | --- |
+| Phase 1 | 基础确定性售后业务 | 完成 |
+| Phase 2 | Conversation + Agent Runtime | 完成 |
+| Phase 3 | Handoff + Human Review | 完成 |
+| Phase 4 | Web Interaction | 完成并冻结 |
+
+当前能力组成确定性售后业务、Agent、Confirmation、Human Handoff、人工审核和 Web User / Support UI 的最小闭环。PROCESSING 表示已进入处理流程或已决定维修/换新方案，不代表履约完成。
+
+未实现范围包括生产认证、SSE/WebSocket/Token Streaming、真实退款/维修/换新履约、Agent ToolCall/LLM Trace 与完整可观测性、RAG/Vector DB、Multi-Agent，以及客服团队、自动派单和 SLA。这些是当前边界说明，不构成下一阶段的实施顺序。
 
 ## 本地启动（PowerShell）
 
@@ -60,6 +76,18 @@ Invoke-RestMethod http://127.0.0.1:8000/health
 数据库正常时响应 `{"status":"ok","database":"ok"}`；数据库不可用时返回 503。应用和 Compose 使用 `.env` 中同一组 `POSTGRES_*` 配置；也可用 `DATABASE_URL` 覆盖应用连接地址。Compose 将 PostgreSQL 数据保存于 `afterflow_postgres_data` Volume。
 
 若 `afterflow` 环境已存在，后续只需 `conda activate afterflow`。本项目尚未使用 Alembic，数据库初始化入口为 `python -m app.db.init_db`。
+
+## 启动 Web 前端
+
+在另一个终端执行：
+
+```powershell
+Set-Location frontend
+npm install
+npm run dev
+```
+
+Vite 默认将 `/api` 请求代理到 `http://127.0.0.1:8000`；可通过 frontend/.env.example 中的 `VITE_API_BASE_URL` 配置后端地址。
 
 ## 测试
 
@@ -108,6 +136,7 @@ Phase 3 端到端、PostgreSQL 16 与真实模型 Smoke 验收见 [T21 Phase 3 �
 
 ```text
 app/                 FastAPI、模型、Repository、Schema、Service 和脚本
+frontend/            React、TypeScript、Vite 用户端与客服端 Web UI
 knowledge/           YAML Front Matter + Markdown 知识文档
 tests/               单元、API、集成及验收测试
 docs/                架构、数据模型、业务规则、Service 契约、知识体系
@@ -118,6 +147,10 @@ docker-compose.yml   PostgreSQL 16 服务
 ## 文档入口
 
 - [系统架构](docs/architecture.md)
+- [前端架构](docs/frontend-architecture.md)
+- [交互设计](docs/interaction-design.md)
+- [Phase 4 总结](docs/reports/phase4-summary-2026-09-27.md)
+- [T32 Phase 4 验收](docs/reports/t32-phase4-acceptance-2026-09-27.md)
 - [核心数据模型](docs/data-model.md)
 - [确定性业务规则](docs/BUSINESS_RULES.md)
 - [Service 契约](docs/SERVICE_CONTRACTS.md)

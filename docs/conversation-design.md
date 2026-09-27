@@ -1,12 +1,14 @@
 # Conversation Core 设计
 
-本文定义 Afterflow 下一阶段 Conversation Core 的实现规格。
+本文记录 Afterflow Conversation Core 的原始设计与实现规格。
 
-Conversation Core 已按本文实现；本文保留为 Core 设计依据。后续已实现 Agent Runtime、只读 Tool、需确认的普通售后与质保转人工 Action Tool、DeepSeek Provider 与 Conversation API 接入，完整人工客服系统仍未实现。
+Conversation Core 已按本文实现；本文保留为 Core 设计依据。后续已实现 Agent Runtime、只读 Tool、需确认的普通售后与质保转人工 Action Tool、DeepSeek Provider、Conversation API，以及 Phase 3 最小人工接管与审核 Service/API。当前客服身份仍是开发身份入口；生产认证、完整客服工作台和复杂客服运营能力尚未实现。
 
 ---
 
-## 1. 实现范围
+## 1. Conversation Core 原始实现范围
+
+本节描述 Conversation Core 首次交付范围，不代表当前仓库的全部能力。Phase 3 新增的人工接管与审核能力见下文及 [Human Review 设计](human-review-design.md)。
 
 Conversation Core 只实现：
 
@@ -167,13 +169,19 @@ HandoffTicket 表示当前 Conversation 需要人工继续处理。
 | `summary`                     | Text，非空           |
 | `related_order_item_id`       | nullable FK       |
 | `related_after_sales_case_id` | nullable FK       |
+| `support_agent_id`            | nullable FK `support_agents.id`；接单后记录当前 assignee |
+| `resolution_summary`          | nullable Text；关闭时写入非空处理结果摘要 |
 | `created_at`                  | DateTime          |
 | `accepted_at`                 | nullable DateTime |
 | `closed_at`                   | nullable DateTime |
 
 一个 Conversation 第一阶段最多一个 HandoffTicket。
 
-当前不记录具体 `assignee`。
+待接单 Ticket 没有 assignee。Phase 3 中，`support_agent_id` 关联 `SupportAgent`；成功接单时绑定客服并记录 `accepted_at`，后续人工消息、审核和关闭操作都校验当前 assignee。
+
+### SupportAgent
+
+`SupportAgent`（`support_agents`）当前包含 `id` 和非空 `name`，用于客服开发身份解析及 Handoff assignee 关联。人工 API 通过 `X-Support-Agent-Id` 解析身份；这不是生产认证，也不包含客服团队、角色或排班体系。
 
 HandoffReason：
 
@@ -338,21 +346,17 @@ Agent、API 或其他调用方不得直接修改 Conversation ORM 状态。
 
 ## 9. HandoffService
 
-建议提供：
+当前 HandoffService 接口：
 
 ```text
-request_handoff(
-    conversation_id,
-    reason,
-    summary,
-    related_order_item_id=None,
-    related_after_sales_case_id=None,
-)
-
-accept_handoff(ticket_id)
-
-close_handoff(ticket_id)
+request_handoff(conversation_id, reason, summary,
+                related_order_item_id=None,
+                related_after_sales_case_id=None, *, commit=True)
+accept_handoff(ticket_id, support_agent_id)
+close_handoff(ticket_id, resolution_summary, *, commit=True)
 ```
+
+上述签名反映当前 HandoffService 契约；`commit=False` 用于加入调用方的外层事务。
 
 职责：
 
@@ -398,7 +402,7 @@ POST /conversations/{conversation_id}/messages
 
 HANDOFF_PENDING、HUMAN_ACTIVE 仅保存 USER 消息；CLOSED 拒绝写入。Agent 失败不回滚已提交的 USER 消息。Conversation Core 初期的单 Message 响应已由交互结果响应取代。
 
-Handoff 第一阶段以 Service 为主完成测试；如无当前实际前端需要，不必提前建设完整人工客服 HTTP API。
+Phase 3 已提供最小人工 REST API，支持队列/详情查询、接单、会话消息、质保审核、`MANUAL_REVIEW` 资格核实及关闭；具体契约见 [Service 契约](SERVICE_CONTRACTS.md)。这不包含生产认证或完整客服工作台。
 
 ---
 
@@ -419,12 +423,20 @@ Handoff 第一阶段以 Service 为主完成测试；如无当前实际前端需
 
 Conversation Core 不复制现有业务规则。
 
-未来：
+当前实现链路：
 
 ```text
-Conversation / Agent Runtime
-→ Tool
+Conversation API
+→ AgentRuntime / Tool
 → OrderService / ProductService / AfterSalesService / KnowledgeService
+
+Agent Handoff Tool / 已确认的质保工作流
+→ HandoffWorkflowService
+→ HandoffService
+
+人工 REST API
+→ HumanReviewService
+→ HandoffService / ConversationService / 业务 Service
 ```
 
 权限、售后资格、质保期限、重复申请等仍由现有 Service 判断。
@@ -434,6 +446,8 @@ Conversation、AfterSalesCase、HandoffTicket 保持独立。
 ---
 
 ## 13. 验收条件
+
+以下为 Conversation Core 首次交付的验收条件，保留作历史范围记录；后续 Agent 与 Phase 3 能力的当前验收结果见 [T21 Phase 3 验收报告](reports/t21-phase3-acceptance-2026-09-26.md)。
 
 至少验证：
 

@@ -242,5 +242,78 @@ class ConfirmationCoreTests(unittest.TestCase):
                          "CONFIRMATION_STATE_INVALID")
 
 
+    def test_api_pending_confirmation_query_returns_wrapped_request_and_is_read_only(self):
+        with self.factory() as db:
+            conversation, request = self.create_pending(db)
+            conversation_id = conversation.id
+            request_id = request.id
+
+        response = self.client.get(
+            f"/conversations/{conversation_id}/pending-confirmation",
+            headers={"X-User-Id": "1"},
+        )
+
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["confirmation"]["id"], request_id)
+        self.assertEqual(response.json()["confirmation"]["status"], "PENDING")
+        with self.factory() as db:
+            self.assertEqual(db.get(ConfirmationRequest, request_id).status, ConfirmationStatus.PENDING)
+
+    def test_api_pending_confirmation_query_returns_null_for_absent_or_resolved_requests(self):
+        with self.factory() as db:
+            conversations, confirmations = self.services(db)
+            conversation = conversations.create_conversation(1)
+            conversation_id = conversation.id
+            self.assertIsNone(confirmations.get_pending(conversation_id, 1))
+
+            resolved = {}
+            for status in (ConfirmationStatus.CANCELLED, ConfirmationStatus.EXECUTED,
+                           ConfirmationStatus.FAILED):
+                request = confirmations.create_request(
+                    conversation_id, 1, "synthetic_write", {"reference": status.value}, "Summary",
+                )
+                if status == ConfirmationStatus.CANCELLED:
+                    confirmations.cancel(request.id, 1)
+                elif status == ConfirmationStatus.EXECUTED:
+                    confirmations.mark_executed(request.id)
+                else:
+                    confirmations.mark_failed(request.id)
+                resolved[request.id] = status
+                response = self.client.get(
+                    f"/conversations/{conversation_id}/pending-confirmation",
+                    headers={"X-User-Id": "1"},
+                )
+                self.assertEqual(response.status_code, 200, response.text)
+                self.assertEqual(response.json(), {"confirmation": None})
+                self.assertEqual(db.get(ConfirmationRequest, request.id).status, status)
+
+        empty = self.client.get(
+            f"/conversations/{conversation_id}/pending-confirmation",
+            headers={"X-User-Id": "1"},
+        )
+        self.assertEqual(empty.status_code, 200, empty.text)
+        self.assertEqual(empty.json(), {"confirmation": None})
+        self.assertEqual(len(resolved), 3)
+
+    def test_api_pending_confirmation_query_enforces_conversation_owner_and_existence(self):
+        with self.factory() as db:
+            conversation, _ = self.create_pending(db)
+            conversation_id = conversation.id
+
+        stranger = self.client.get(
+            f"/conversations/{conversation_id}/pending-confirmation",
+            headers={"X-User-Id": "2"},
+        )
+        self.assertEqual(stranger.status_code, 403, stranger.text)
+        self.assertEqual(stranger.json()["error"]["code"], "CONFIRMATION_ACCESS_DENIED")
+
+        missing = self.client.get(
+            "/conversations/999999/pending-confirmation",
+            headers={"X-User-Id": "1"},
+        )
+        self.assertEqual(missing.status_code, 404, missing.text)
+        self.assertEqual(missing.json()["error"]["code"], "CONVERSATION_NOT_FOUND")
+
+
 if __name__ == "__main__":
     unittest.main()

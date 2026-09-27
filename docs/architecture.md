@@ -1,18 +1,25 @@
 # 当前系统架构
 
-本文记录仓库当前已实现的系统边界。Phase 3 已实现 Agent Handoff、客服接单和同一会话 HUMAN 对话、人工资格核实及质保审核/关闭；开发 Header 不构成生产认证，系统也不执行真实售后履约。RAG 和完整人工客服系统尚未实现。
+本文记录仓库当前已实现的系统边界。Phase 1-3 的确定性售后、Conversation/Agent、Handoff/Human Review 均已完成；Phase 4 Web User / Support UI 已实现并冻结。开发 Header 不构成生产认证，系统不执行真实售后履约；RAG 和完整人工客服平台尚未实现。
 
 ## 总体结构
 
 ```text
-HTTP Client
-    ↓
+Browser
+├─ User App
+└─ Support App
+       ↓
+React + TypeScript + Vite
+React Router + TanStack Query + Ant Design
+       ↓
 FastAPI API
-    ↓
-Service
-    ↓
+       ↓
+Service Layer
+       ↓
+Agent Runtime / Business Services
+       ↓
 Repository
-    ↓
+       ↓
 PostgreSQL
 ```
 
@@ -30,17 +37,29 @@ KnowledgeService
 
 ## 当前模块
 
+- **Frontend**：`frontend/` 是单一 React + TypeScript + Vite 工程，包含 React Router 的 User/Support 路由、Ant Design 页面、统一 API Client 与 ApiError、基于 sessionStorage 的开发身份、TanStack Query 查询/Mutation。用户端在 HANDOFF_PENDING/HUMAN_ACTIVE 时轮询 Conversation 与 Messages；客服端只在当前 PROCESSING/HUMAN_ACTIVE Ticket 详情和消息上轮询。副作用 Mutation 不自动重试。
 - **Order**：`/orders`、`OrderService` 和 `OrderRepository` 提供用户订单列表、订单详情及所有权校验。订单查询会预加载订单项和商品。
 - **Product**：`/products/{product_id}`、`ProductService` 和 `ProductRepository` 提供商品基础信息，包括品牌、型号、类别和质保月数。
 - **AfterSales**：`AfterSalesService` 负责确定性基础资格、普通售后自助创建、受控的 `WARRANTY_SERVICE` 创建、用户售后列表/详情及订单项进行中售后查询。`POST /after-sales` 仅接受 `REFUND`、`EXCHANGE`、`RETURN_REFUND`。质保创建时 `warranty_resolution=null`；HumanReviewService 可将待审质保记录批准为 `PROCESSING / REPAIR|REPLACEMENT` 或拒绝为 `REJECTED / null`，不执行实际履约。
 - **Knowledge / Policy**：当前真实名称是 `KnowledgeService`，不是独立的 `PolicyService`。它读取根目录 `knowledge/` 中带 YAML Front Matter 的 Markdown，支持 metadata 过滤和商品相关知识查询，不判断政策适用结果。
-- **Conversation Core**：`ConversationService` 经 Repository 管理用户会话、USER/AGENT/SYSTEM/HUMAN 消息、所有权与状态校验。`HandoffService` 原子地推进 Conversation 与 HandoffTicket 状态。`ConversationInteractionService` 先提交 USER 消息，再按会话状态决定是否启动 Agent；`request_handoff` 经 HandoffWorkflowService 原子清理旧待确认项、创建 Ticket、写 SYSTEM 通知并终止 Agent。`/support/handoffs` 提供最小队列、详情、接单、HUMAN 消息、人工审核与关闭 API。
-- **Confirmation**：`ConfirmationService` 经 Repository 持久化经 Tool Schema 校验的固定参数，管理每个会话最多一个 `PENDING` 请求及取消/终态转换。`ConfirmationExecutionService` 在独立外层事务中执行冻结的普通售后或质保 Tool；质保成功时原子提交售后记录、HandoffTicket、会话状态、`EXECUTED` 和 SYSTEM 消息。读取、确认和取消 API 均校验所有权。
+- **Conversation Core**：`ConversationService` 经 Repository 管理用户会话、USER/AGENT/SYSTEM/HUMAN 消息、所有权与状态校验。`HandoffService` 原子地推进 Conversation 与 HandoffTicket 状态。`ConversationInteractionService` 先提交 USER 消息，再按会话状态决定是否启动 Agent；`request_handoff` 经 HandoffWorkflowService 原子清理旧待确认项、创建 Ticket、写 SYSTEM 通知并终止 Agent。`/support/handoffs` 提供所有待接单 Ticket 和当前客服自己的处理中 Ticket；详情、消息、审核及关闭继续检查 assignee 权限。Handoff 详情只向获授权客服返回关联父订单的状态和时间上下文。
+- **Confirmation**：`ConfirmationService` 经 Repository 持久化经 Tool Schema 校验的固定参数，管理每个会话最多一个 `PENDING` 请求及取消/终态转换。`GET /conversations/{id}/pending-confirmation` 按 Conversation 所有权返回该请求或 `confirmation=null`，只读且不改变状态。`ConfirmationExecutionService` 在独立外层事务中执行冻结的普通售后或质保 Tool；质保成功时原子提交售后记录、HandoffTicket、会话状态、`EXECUTED` 和 SYSTEM 消息。读取、确认和取消 API 均校验所有权。
 - **Warranty Workflow**：`WarrantyWorkflowService` 组合现有 AfterSalesService 与 HandoffService。`ALLOW` 创建正式质保单并转人工；`MANUAL_REVIEW` 只创建 HandoffTicket；`DENY` 不写入。建单后转人工失败强制回滚确认执行的整个外层事务。
 - **Agent**：`LLMClient` 抽象、`ContextBuilder`、`AgentRuntime`、`ToolRegistry`、七个只读 Tool、两个需确认 WRITE Tool 和唯一 CONTROL Tool `request_handoff` 组成单 Tool Call 循环。Runtime 在 WRITE 提议时只创建 ConfirmationRequest；成功的 terminal Handoff Tool 返回已持久化 SYSTEM 通知并停止 LLM。DeepSeek Provider 实现真实 LLM 适配，默认测试使用 Fake LLM。
 - **Exception**：`app/core/exceptions.py` 定义业务异常；`app/core/exception_handlers.py` 集中处理业务、HTTP、知识加载和未知异常。
 - **Database**：SQLAlchemy 2.x ORM、统一 Settings/环境变量、请求级 Session 和 PostgreSQL。`app/db/init_db.py` 使用 `Base.metadata.create_all()` 创建包含 Conversation 与 Confirmation Core 的表，并执行已有结构的兼容升级；项目当前没有 Alembic。
 - **Tests**：pytest 覆盖模型、API、Service、异常、知识解析和端到端售后链路；真实 PostgreSQL Seed 验收由环境变量显式启用。
+
+- **DevIdentity**：开发期 `GET /dev/identities` 经 DevIdentityService 和 Repository 返回 User/SupportAgent 的 `id`、`name`；只在 `APP_ENV=development` 提供，不是认证 API。
+
+## Phase 状态
+
+| 阶段 | 能力 | 状态 |
+| --- | --- | --- |
+| Phase 1 | 基础确定性售后业务 | 完成 |
+| Phase 2 | Conversation + Agent Runtime | 完成 |
+| Phase 3 | Handoff + Human Review | 完成 |
+| Phase 4 | Web Interaction | 完成并冻结 |
 
 ## 分层职责
 
@@ -51,7 +70,7 @@ KnowledgeService
 - **Knowledge Markdown**：政策、说明书和排障知识的文件来源；正文不硬编码在 Python 服务中。
 - **Exception Handler**：将业务异常统一映射到 HTTP 状态及 `{error: {code, message, details}}`。请求参数校验仍由框架处理。
 
-当前身份机制仅用于开发和测试：受保护 API 从 `X-User-Id` 读取数据库用户。它不是正式认证，不能用于生产环境。
+当前身份机制仅用于开发和测试：受保护 API 从 `X-User-Id` 读取数据库用户，人工 API 使用独立的 `X-Support-Agent-Id`。`GET /dev/identities` 只提供开发身份选择数据，不会改变 Header 身份校验，也不能用于生产认证。
 
 ## Agent / Tool 边界
 

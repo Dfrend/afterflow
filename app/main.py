@@ -2,6 +2,7 @@ from fastapi import FastAPI
 
 from app.api.after_sales import router as after_sales_router
 from app.api.conversations import router as conversations_router
+from app.api.dev import router as dev_router
 from app.api.confirmations import router as confirmations_router
 from app.api.health import router as health_router
 from app.api.knowledge import router as knowledge_router
@@ -28,3 +29,4 @@ app.include_router(knowledge_router)
 app.include_router(orders_router)
 app.include_router(products_router)
 app.include_router(support_router)
+app.include_router(dev_router)

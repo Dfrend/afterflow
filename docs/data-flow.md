@@ -22,6 +22,25 @@ Conversation 消息 POST 流程为 `X-User-Id → Conversation API → Conversat
 
 质保链路为 `LLM 只读查询订单/资格/排障知识 → submit_warranty_service 提议 → PENDING ConfirmationRequest`。确认后，`ConfirmationExecutionService` 在同一外层事务内调用 `WarrantyWorkflowService → AfterSalesService + HandoffService`。`ALLOW` 创建 `WARRANTY_SERVICE / PENDING`、`HandoffTicket / PENDING` 并切换会话为 `HANDOFF_PENDING`；`MANUAL_REVIEW` 只转人工，不创建正式质保单；`DENY` 不写业务记录。成功时确认状态为 `EXECUTED`，结果由 SYSTEM Message 确定性告知，不再调用 LLM；任一步失败时外层事务回滚，避免售后单与转人工状态不一致。
 
-## 后续能力（尚未实现）
+## Phase 4 Web 交互数据流（已实现并冻结）
 
-当前 Agent 注册七个只读 Tool、两个需确认的 WRITE Tool 和唯一的 `request_handoff` CONTROL Tool；人工 REST API 提供最小接管与审核闭环。Tool 不复制权限、质保期或重复申请规则。`LLMClient` 抽象提供 Fake LLM 和 DeepSeek Provider，ToolResult 不持久化。尚未实现生产认证、其他 WRITE/CONTROL Tool、完整客服平台、真实退款/维修/换新履约、RAG/向量数据库、SSE 和 WebSocket。
+浏览器中 User App 与 Support App 位于同一个 React/Vite 前端；两者通过统一 API Client 调用 FastAPI，再由 Service、Repository 访问 PostgreSQL。KnowledgeService 仍直接读取 Knowledge Markdown；AgentRuntime 使用 DeepSeek Provider（测试可替换 Fake LLM）。
+
+```text
+User → /user/* → X-User-Id → FastAPI → User Services
+SupportAgent → /support/* → X-Support-Agent-Id → FastAPI → HumanReviewService
+```
+
+当前主流程：
+
+- **User → Agent**：Conversation 处于 AGENT_ACTIVE 时，USER Message 持久化后触发 AgentRuntime；读取 Tool 可访问订单、售后及 Knowledge Service。HANDOFF_PENDING/HUMAN_ACTIVE 仅保存 USER Message，不再启动 Agent。
+- **Agent → Confirmation**：普通售后或正式质保 WRITE Tool 先生成 PENDING Confirmation 与 frozen arguments；用户只能经 Confirmation Card 显式 confirm/cancel。Confirm 由 ConfirmationExecutionService 执行冻结参数并刷新服务端状态。
+- **Agent → Handoff**：Agent 的 request_handoff 或已确认的质保工作流通过 HandoffWorkflow 创建 Ticket、写 SYSTEM Message 并将 Conversation 置为 HANDOFF_PENDING。
+- **SupportAgent → Human Review**：客服读取 Handoff Queue、接单、在同一 Conversation 发送 HUMAN Message；MANUAL_REVIEW 可创建待审质保 Case 或终止拒绝，Warranty Review 决定 REPAIR/REPLACEMENT 或拒绝，之后单独关闭会话。
+- **USER ↔ HUMAN**：Conversation 为 HUMAN_ACTIVE 时两端通过 HUMAN/USER Message API 通信。用户端在 HANDOFF_PENDING 与 HUMAN_ACTIVE 轮询 Conversation 和 Messages；客服端仅在当前 Ticket 为 PROCESSING 且 Conversation 为 HUMAN_ACTIVE 时轮询详情和 Messages，离开详情、失去访问权限或会话关闭后停止。
+
+确认、接单、人工消息、审核和关闭的业务事实都由服务端状态决定；消息和副作用写入不由 Agent 以外的客户端绕过相应 API。
+
+## Phase 4 冻结时的剩余限制
+
+未实现生产认证、SSE/WebSocket/Token Streaming、真实退款/维修/换新履约、Agent ToolCall/LLM Trace 与完整可观测性、RAG/Vector DB、Multi-Agent，以及客服团队/自动派单/SLA。PROCESSING 表示售后正在处理或已决定维修/换新方式，不表示真实履约完成。

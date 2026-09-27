@@ -21,3 +21,7 @@ class ConfirmationRead(BaseModel):
     status: ConfirmationStatus
     created_at: datetime
     resolved_at: datetime | None
+
+
+class PendingConfirmationRead(BaseModel):
+    confirmation: ConfirmationRead | None

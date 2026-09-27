@@ -1,8 +1,27 @@
 # Service 契约
 
-本文记录其他模块可复用的当前 Service 能力。
+本文记录当前可复用的 Service 能力及 Phase 4 Web 前端实际调用的 HTTP 契约。Phase 1-4 核心能力均已实现；业务 Service 返回实体或应用结果，由 HTTP API 序列化响应。业务 Service 不依赖 Agent 或 LLM；`ConversationInteractionService` 是单独的应用编排层。身份 Header 仍仅用于开发和测试，不是生产认证。
 
-Phase 3 HumanReviewService、HandoffWorkflowService 和 request_handoff Tool 契约现已实现并经 SQLite/PostgreSQL 验收；开发 Header 身份不构成生产认证。业务 Service 返回 ORM 实体或 Pydantic 结果；Phase 3 的 HandoffWorkflowService、HumanReviewService 和 SupportAgentService 已实现，并通过 PostgreSQL 16 专项验收。HTTP API 负责响应 Schema 序列化。业务 Service 不依赖 Agent 或 LLM；`ConversationInteractionService` 是单独的应用编排层。
+## Web 前端使用的 HTTP API
+
+以下是当前用户端和客服端实际调用的接口索引，不扩展服务端能力。用户业务接口使用 `X-User-Id`；客服接口使用 `X-Support-Agent-Id`；`GET /dev/identities` 不要求身份 Header。
+
+| 操作 | 身份 | 响应 / 语义 |
+| --- | --- | --- |
+| `GET /dev/identities` | 无 | `DevIdentitiesRead`，包含 `users` 和 `support_agents`，每项只有 `id`、`name`；仅开发环境可用 |
+| `GET /orders`、`GET /orders/{order_id}` | User | `OrderRead[]` / `OrderRead`，仅当前用户的订单、订单项和商品 |
+| `GET /after-sales`、`GET /after-sales/{case_id}` | User | 售后列表与详情，仅当前用户可见 |
+| `POST /after-sales` | User | `AfterSalesCaseCreated`（201）；仅允许 `REFUND`、`EXCHANGE`、`RETURN_REFUND`，不提供普通 HTTP 质保创建 |
+| `GET /conversations`、`POST /conversations`、`GET /conversations/{id}` | User | 会话列表、创建结果及有权读取的会话状态 |
+| `GET /conversations/{id}/messages`、`POST /conversations/{id}/messages` | User | 持久化 Message 列表；POST 返回 USER 消息、输出消息、会话状态及可空 Confirmation |
+| `GET /conversations/{id}/pending-confirmation` | User | `PendingConfirmationRead`；无待确认项时 `confirmation=null` |
+| `GET /confirmations/{id}`、`POST /confirmations/{id}/confirm`、`POST /confirmations/{id}/cancel` | User | Confirmation 读取、执行或取消；写请求不能提交新的业务参数，执行结果不带最新 Conversation 状态 |
+| `GET /support/handoffs`、`GET /support/handoffs/{ticket_id}` | SupportAgent | 队列返回全部 PENDING 与当前客服自己的 PROCESSING；详情遵守 Ticket assignee 权限 |
+| `POST /support/handoffs/{ticket_id}/accept` | SupportAgent | `HandoffDetailRead`；接单由服务端并发控制 |
+| `GET /support/handoffs/{ticket_id}/messages`、`POST /support/handoffs/{ticket_id}/messages` | SupportAgent | 当前 assignee 可读消息或发送 HUMAN Message |
+| `POST /support/handoffs/{ticket_id}/manual-warranty/approve`、`POST /support/handoffs/{ticket_id}/manual-warranty/reject` | SupportAgent | 人工资格核实通过创建待审质保 Case；拒绝不创建 Case 并终止会话 |
+| `POST /support/handoffs/{ticket_id}/warranty/approve`、`POST /support/handoffs/{ticket_id}/warranty/reject` | SupportAgent | 质保批准写入 REPAIR/REPLACEMENT 决定，或拒绝；不执行真实履约 |
+| `POST /support/handoffs/{ticket_id}/close` | SupportAgent | `HandoffDetailRead`；结束人工会话，不改变 AfterSalesCase 履约状态 |
 
 ## OrderService
 
@@ -89,11 +108,20 @@ Phase 3 HumanReviewService、HandoffWorkflowService 和 request_handoff Tool 契
 
 - `get_support_agent(support_agent_id) -> SupportAgent`：按 ID 解析客服身份；不存在时 `ResourceNotFound(code="SUPPORT_AGENT_NOT_FOUND")`。开发 API 通过 `X-Support-Agent-Id` 解析身份；它与 `X-User-Id` 分离，不是生产认证方案。
 
+## DevIdentityService
+
+模块：`app.services.dev_identities.DevIdentityService`。
+
+- `list_identities() -> (list[User], list[SupportAgent])`：经两个 Repository 按 ID 顺序读取开发身份。HTTP `GET /dev/identities` 只序列化各项 `id`、`name`，响应包含 `users` 和 `support_agents`。
+- 路由只在 `APP_ENV=development` 时可用；其他环境返回 `DEV_IDENTITIES_UNAVAILABLE`。该接口无认证功能，不更改 `X-User-Id`、`X-Support-Agent-Id` 解析机制。
+
 ## HumanReviewService
 
 模块：`app.services.human_review.HumanReviewService`。
 
-- `list_handoffs(support_agent_id) -> list[HandoffTicket]`、`get_handoff(ticket_id, support_agent_id) -> HandoffTicket`、`accept_handoff(ticket_id, support_agent_id) -> HandoffTicket`：验证客服身份；查询 PENDING 队列/授权详情；接单委托 HandoffService 原子执行。
+- `list_handoffs(support_agent_id) -> list[HandoffTicket]`：验证客服身份，返回所有 `PENDING` 与该客服自己的 `PROCESSING` Ticket；不返回其他客服的 `PROCESSING` 或 `CLOSED` Ticket。
+- `get_handoff(ticket_id, support_agent_id) -> HandoffTicket`、`accept_handoff(ticket_id, support_agent_id) -> HandoffTicket`：详情只允许所有已验证客服读取 PENDING Ticket，PROCESSING/CLOSED 仅当前 assignee 可读取；接单委托 HandoffService 原子执行。
+- HTTP `GET /support/handoffs/{ticket_id}` 在权限校验后返回 `HandoffDetailRead`，包括 Conversation 可见消息、`related_order_item`、`related_order` 与售后上下文。`related_order` 只含父 Order 的 `id`、`status`、`created_at`、`paid_at`、`shipped_at`、`delivered_at`；不开放客服通用订单查询。
 - `list_conversation_messages(ticket_id, support_agent_id) -> list[Message]`、`add_human_message(ticket_id, support_agent_id, content) -> Message`：仅当前 assignee 且 Ticket 为 `PROCESSING`、Conversation 为 `HUMAN_ACTIVE` 时可用；写入委托 ConversationService。
 - `approve_warranty_case(ticket_id, support_agent_id, resolution, review_note)`、`reject_warranty_case(ticket_id, support_agent_id, review_note) -> (AfterSalesCase, Message)`：锁定 Conversation 与 Case；只处理该 Ticket 关联的 `WARRANTY_SERVICE / PENDING / null`。批准设置 `PROCESSING / REPAIR|REPLACEMENT`，拒绝设置 `REJECTED / null`；将 SYSTEM 审核记录、Case 变更放在同一事务。说明不能为空，不执行实际维修或换新，不设置 `COMPLETED`。
 - `approve_manual_warranty_eligibility(ticket_id, support_agent_id, reason) -> (AfterSalesCase, Message)`：只允许当前客服处理已接管的 `MANUAL_REVIEW` Ticket；校验其未关联 Case、订单商品存在且属于 Conversation 用户，并锁定订单商品检查有效售后重复。人工通过时在一个事务内创建 `WARRANTY_SERVICE / PENDING / null`、回填 Ticket 关联并追加 SYSTEM 消息；不调用或放宽 `AfterSalesService.create_warranty_case()`。
@@ -105,10 +133,11 @@ Phase 3 HumanReviewService、HandoffWorkflowService 和 request_handoff Tool 契
 模块：`app.services.confirmations.ConfirmationService`。
 
 - `create_request(conversation_id, user_id, tool_name, arguments, summary) -> ConfirmationRequest`：校验会话归属与 `AGENT_ACTIVE` 状态，只接受已注册且需要确认的非 READ_ONLY Tool；经 Tool Schema 严格校验并规范化参数后持久化为 `PENDING`。同时最多一个待确认请求，由 Service 和部分唯一索引双重约束。
-- `get_request(request_id, user_id)`、`get_pending(conversation_id, user_id)`：按会话所有权读取；不存在为 `CONFIRMATION_NOT_FOUND`，越权为 `CONFIRMATION_ACCESS_DENIED`。
+- `get_request(request_id, user_id)`、`get_pending(conversation_id, user_id)`：按会话所有权读取；请求 ID 不存在为 `CONFIRMATION_NOT_FOUND`，越权为 `CONFIRMATION_ACCESS_DENIED`。Conversation 不存在为 `CONVERSATION_NOT_FOUND`。
 - `cancel(request_id, user_id)`：`PENDING → CANCELLED`，写入 `resolved_at`，不调用 Tool；已解决请求为 `CONFIRMATION_STATE_INVALID`。即使会话已切换状态，用户仍可取消遗留请求。
 - `get_for_execution(request_id, user_id)`：锁定会话并重新加载请求，校验归属、`PENDING` 与 `AGENT_ACTIVE`；受控执行流程使用此入口。独立的 `confirm()` 旧守卫不执行 Tool。
-- `POST /confirmations/{id}/confirm` 由 `ConfirmationExecutionService` 处理，只执行已注册的普通售后或质保 Tool，读取冻结参数，返回确认状态、ToolResult 和确定性最终消息；不接收新的业务参数。未注册 Tool 返回 `CONFIRMATION_EXECUTION_UNAVAILABLE`。`POST /confirmations/{id}/cancel` 同样拒绝业务参数；`GET /confirmations/{id}` 提供读取。
+- `GET /conversations/{conversation_id}/pending-confirmation` 复用 `get_pending(conversation_id, user_id)`，先校验 Conversation 所有权，返回 `PendingConfirmationRead{confirmation: ConfirmationRead | null}`；没有 PENDING 项为 200 + `confirmation=null`，不写状态。EXECUTED/CANCELLED/FAILED 均不返回。
+- `POST /confirmations/{id}/confirm` 由 `ConfirmationExecutionService` 处理，只执行已注册的普通售后或质保 Tool，读取冻结参数，返回确认状态、ToolResult 和确定性最终消息；不接收新的业务参数。未注册 Tool 返回 `CONFIRMATION_EXECUTION_UNAVAILABLE`。`POST /confirmations/{id}/cancel` 同样拒绝业务参数；`GET /confirmations/{id}` 提供按 ID 读取。
 - `mark_executed(request_id, after_terminal_handoff=False)`、`mark_failed(request_id)` 仅供受控执行流程调用；前者通常要求会话仍为 `AGENT_ACTIVE`，质保 terminal Tool 成功时要求已转为 `HANDOFF_PENDING`。两者都要求请求为 `PENDING`，并记录 `resolved_at`。HTTP Controller 不直接调用这些状态方法。
 
 ## ConfirmationExecutionService
