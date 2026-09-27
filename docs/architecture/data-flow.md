@@ -14,7 +14,7 @@ HTTP Request → API → Service → Repository → PostgreSQL
 HTTP Request → Knowledge API → KnowledgeService → knowledge/**/*.md
 ```
 
-售后 Service 使用确定性代码读取订单、商品和售后记录；不调用 Agent/LLM。`check_eligibility()` 只判断基础资格，不接收故障描述。公开 `POST /after-sales` 经 `create_self_service_case()` 仅创建 `REFUND`、`EXCHANGE`、`RETURN_REFUND`；受控的 `create_warranty_case()` 由已确认的 Agent 质保工作流调用，仅在基础资格 `ALLOW` 时创建 `WARRANTY_SERVICE / PENDING / warranty_resolution=null`。HumanReviewService 可审核为 `PROCESSING / REPAIR|REPLACEMENT` 或 `REJECTED / null`，不会执行真实履约。详见 [architecture.md](architecture.md) 与 [SERVICE_CONTRACTS.md](SERVICE_CONTRACTS.md)。
+售后 Service 使用确定性代码读取订单、商品和售后记录；不调用 Agent/LLM。`check_eligibility()` 只判断基础资格，不接收故障描述。公开 `POST /after-sales` 经 `create_self_service_case()` 仅创建 `REFUND`、`EXCHANGE`、`RETURN_REFUND`；受控的 `create_warranty_case()` 由已确认的 Agent 质保工作流调用，仅在基础资格 `ALLOW` 时创建 `WARRANTY_SERVICE / PENDING / warranty_resolution=null`。HumanReviewService 可审核为 `PROCESSING / REPAIR|REPLACEMENT` 或 `REJECTED / null`，不会执行真实履约。详见 [architecture.md](architecture.md) 与 [SERVICE_CONTRACTS.md](../product/SERVICE_CONTRACTS.md)。
 
 Conversation 消息 POST 流程为 `X-User-Id → Conversation API → ConversationInteractionService → ConversationService → Repository → PostgreSQL`。USER 消息先独立提交；若状态为 `AGENT_ACTIVE`，再通过 `AgentRuntime → ContextBuilder / DeepSeek LLM / ToolRegistry → 只读 Tool → 业务 Service` 生成回复，最终经 ConversationService 独立提交 AGENT 消息。`HANDOFF_PENDING` 和 `HUMAN_ACTIVE` 只保存 USER 消息，不运行 Agent；`CLOSED` 拒绝写入。Agent 失败不回滚 USER 消息。Agent 的 `request_handoff` 经 HandoffWorkflowService 在一个事务内取消旧待确认项、创建 Ticket、切换 Conversation 并写 SYSTEM 通知；客服通过 `/support/handoffs` 接单，在相同 Conversation 写 HUMAN 消息并执行人工审核/关闭。
 

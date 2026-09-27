@@ -449,7 +449,7 @@ AgentRun / ToolCall 可视化
 见：
 
 ```text
-docs/user-interaction-design.md
+docs/interaction/user-interaction-design.md
 ```
 
 负责：
@@ -467,7 +467,7 @@ docs/user-interaction-design.md
 见：
 
 ```text
-docs/support-interaction-design.md
+docs/interaction/support-interaction-design.md
 ```
 
 负责：
@@ -485,7 +485,7 @@ docs/support-interaction-design.md
 见：
 
 ```text
-docs/frontend-state-design.md
+docs/interaction/frontend-state-design.md
 ```
 
 负责：
@@ -507,4 +507,4 @@ docs/frontend-state-design.md
 2. 客服 Handoff 队列返回全部 `PENDING` 和当前客服自己的 `PROCESSING`；
 3. Handoff Detail 向有权客服提供人工处理所需的最小订单上下文。
 
-这些接口只用于恢复和展示现有业务状态，不新增业务流程；完整 Service 与 HTTP 契约见 `SERVICE_CONTRACTS.md`。
+这些接口只用于恢复和展示现有业务状态，不新增业务流程；完整 Service 与 HTTP 契约见 `../product/SERVICE_CONTRACTS.md`。

@@ -1,6 +1,6 @@
 # Human Review 设计
 
-本文记录 Afterflow Phase 3 的人工接管与人工审核设计，并同步当前实现状态。T13–T19 能力已经实现；T20 默认测试、PostgreSQL 16 专项和真实模型 Handoff Smoke 均通过。具体验收结果见 [T21 Phase 3 验收报告](reports/t21-phase3-acceptance-2026-09-26.md)。
+本文记录 Afterflow Phase 3 的人工接管与人工审核设计，并同步当前实现状态。T13–T19 能力已经实现；T20 默认测试、PostgreSQL 16 专项和真实模型 Handoff Smoke 均通过。具体验收结果见 [T21 Phase 3 验收报告](../reports/t21-phase3-acceptance-2026-09-26.md)。
 
 ---
 

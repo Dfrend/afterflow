@@ -1,6 +1,6 @@
 # Phase 3 实现任务书：Human Handoff & Review
 
-本文将 `docs/human-review-design.md` 拆分为第三阶段可逐项实现、逐项验收的任务。
+本文将 `docs/architecture/human-review-design.md` 拆分为第三阶段可逐项实现、逐项验收的任务。
 
 第二阶段已经冻结。Phase 3 只围绕“人工真正接住 Handoff 并完成最小人工质保审核闭环”展开，不借机重构 Agent Runtime、Confirmation、现有自动售后规则或 Knowledge 系统。
 
@@ -104,8 +104,8 @@ resolution_summary
 
 同步更新：
 
-- `docs/data-model.md`
-- `docs/SERVICE_CONTRACTS.md`
+- `docs/architecture/data-model.md`
+- `docs/product/SERVICE_CONTRACTS.md`
 - 必要时 README 当前数据模型说明。
 
 ## 本任务不做
@@ -877,16 +877,16 @@ MANUAL_REVIEW
 
 - `README.md`
 - `AGENTS.md`
-- `docs/requirements.md`
-- `docs/SCENARIOS.md`
-- `docs/architecture.md`
-- `docs/data-model.md`
-- `docs/data-flow.md`
-- `docs/SERVICE_CONTRACTS.md`
-- `docs/BUSINESS_RULES.md`
-- `docs/agent-runtime-design.md`
-- `docs/tool-system-design.md`
-- `docs/human-review-design.md`
+- `docs/product/requirements.md`
+- `docs/product/SCENARIOS.md`
+- `docs/architecture/architecture.md`
+- `docs/architecture/data-model.md`
+- `docs/architecture/data-flow.md`
+- `docs/product/SERVICE_CONTRACTS.md`
+- `docs/product/BUSINESS_RULES.md`
+- `docs/architecture/agent-runtime-design.md`
+- `docs/architecture/tool-system-design.md`
+- `docs/architecture/human-review-design.md`
 
 要求：
 

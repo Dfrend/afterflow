@@ -7,10 +7,10 @@
 产品功能、用户交互、客服交互和状态语义已经由以下文档确定：
 
 ```text
-interaction-design.md
-user-interaction-design.md
-support-interaction-design.md
-frontend-state-design.md
+docs/interaction/interaction-design.md
+docs/interaction/user-interaction-design.md
+docs/interaction/support-interaction-design.md
+docs/interaction/frontend-state-design.md
 ```
 
 本文不重新定义业务规则，只说明这些交互在前端工程中如何组织和实现。

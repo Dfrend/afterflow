@@ -40,7 +40,7 @@
 | 页面刷新恢复 | 用户会话：Conversation、Messages、pending-confirmation；客服：Handoff 队列和选中 Ticket 详情 | 服务端持久化业务实体 | 按各自读取 API 重建状态，不依赖组件内存 |
 | 开发身份选择 | `GET /dev/identities` → `users`、`support_agents`，每项仅 ID 和 name | 当前开发数据库用户和客服记录 | 页面重载后重新请求；只在 development 环境提供，非认证 API |
 
-复核覆盖 `docs/interaction-design.md`、`docs/user-interaction-design.md`、`docs/support-interaction-design.md` 和 `docs/frontend-state-design.md`。用户与客服 API 均沿用现有 Service 权限边界；客服订单上下文只随已授权 Handoff 详情返回。
+复核覆盖 `docs/interaction/interaction-design.md`、`docs/interaction/user-interaction-design.md`、`docs/interaction/support-interaction-design.md` 和 `docs/interaction/frontend-state-design.md`。用户与客服 API 均沿用现有 Service 权限边界；客服订单上下文只随已授权 Handoff 详情返回。
 
 ## 剩余限制
 

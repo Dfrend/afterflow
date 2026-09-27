@@ -52,7 +52,7 @@ Ant Design
 具体架构见：
 
 ```text
-docs/frontend-architecture.md
+docs/architecture/frontend-architecture.md
 ```
 
 ---
@@ -562,11 +562,11 @@ Confirmation Card
 
 ```text
 README.md
-docs/frontend-architecture.md
-docs/interaction-design.md
-docs/user-interaction-design.md
-docs/support-interaction-design.md
-docs/frontend-state-design.md
+docs/architecture/frontend-architecture.md
+docs/interaction/interaction-design.md
+docs/interaction/user-interaction-design.md
+docs/interaction/support-interaction-design.md
+docs/interaction/frontend-state-design.md
 ```
 
 如实现过程中没有改变设计，则只更新实际完成状态。

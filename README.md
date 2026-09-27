@@ -139,23 +139,24 @@ app/                 FastAPI、模型、Repository、Schema、Service 和脚本
 frontend/            React、TypeScript、Vite 用户端与客服端 Web UI
 knowledge/           YAML Front Matter + Markdown 知识文档
 tests/               单元、API、集成及验收测试
-docs/                架构、数据模型、业务规则、Service 契约、知识体系
+docs/                按架构、产品、交互、Phase 和报告分类的项目文档
 docker-compose.yml   PostgreSQL 16 服务
 .env.example         本地环境变量模板
 ```
 
 ## 文档入口
 
-- [系统架构](docs/architecture.md)
-- [前端架构](docs/frontend-architecture.md)
-- [交互设计](docs/interaction-design.md)
+- [文档导航](docs/README.md)
+- [系统架构](docs/architecture/architecture.md)
+- [前端架构](docs/architecture/frontend-architecture.md)
+- [交互设计](docs/interaction/interaction-design.md)
 - [Phase 4 总结](docs/reports/phase4-summary-2026-09-27.md)
 - [T32 Phase 4 验收](docs/reports/t32-phase4-acceptance-2026-09-27.md)
-- [核心数据模型](docs/data-model.md)
-- [确定性业务规则](docs/BUSINESS_RULES.md)
-- [Service 契约](docs/SERVICE_CONTRACTS.md)
-- [知识文档体系](docs/KNOWLEDGE.md)
+- [核心数据模型](docs/architecture/data-model.md)
+- [确定性业务规则](docs/product/BUSINESS_RULES.md)
+- [Service 契约](docs/product/SERVICE_CONTRACTS.md)
+- [知识文档体系](docs/product/KNOWLEDGE.md)
 - [Codex 项目约定](AGENTS.md)
-- [早期需求规划（非实现清单）](docs/requirements.md)
+- [早期需求规划（非实现清单）](docs/product/requirements.md)
 
 订单和售后 API 使用开发身份请求头，例如 `-Headers @{"X-User-Id"="1"}`。开发文档不应被视作生产环境的安全配置说明。

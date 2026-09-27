@@ -21,10 +21,10 @@ Phase 4 将开始建设用户端和客服端 Web 交互层。
 在正式开始前端实现前，对以下交互设计文档进行了后端契约审核：
 
 ```text
-docs/interaction-design.md
-docs/user-interaction-design.md
-docs/support-interaction-design.md
-docs/frontend-state-design.md
+docs/interaction/interaction-design.md
+docs/interaction/user-interaction-design.md
+docs/interaction/support-interaction-design.md
+docs/interaction/frontend-state-design.md
 ```
 
 审核发现当前主要业务写入流程已经具备对应 API，但存在少量会阻塞前端刷新恢复和客服工作台恢复的读取契约缺口。
@@ -319,7 +319,7 @@ ToolResult
 修改：
 
 ```text
-docs/support-interaction-design.md
+docs/interaction/support-interaction-design.md
 ```
 
 将类似：
@@ -502,7 +502,7 @@ GET /conversations/{conversation_id}/pending-confirmation
 
 ---
 
-## 6.1 `docs/interaction-design.md`
+## 6.1 `docs/interaction/interaction-design.md`
 
 修改开发身份部分：
 
@@ -529,7 +529,7 @@ X-Support-Agent-Id
 
 ---
 
-## 6.2 `docs/user-interaction-design.md`
+## 6.2 `docs/interaction/user-interaction-design.md`
 
 修改 Confirmation 恢复部分。
 
@@ -568,7 +568,7 @@ Confirmation confirm 响应直接返回 conversation_status
 
 ---
 
-## 6.3 `docs/support-interaction-design.md`
+## 6.3 `docs/interaction/support-interaction-design.md`
 
 修改 Handoff 队列语义。
 
@@ -630,7 +630,7 @@ Handoff 详情直接提供 related_order
 
 ---
 
-## 6.4 `docs/frontend-state-design.md`
+## 6.4 `docs/interaction/frontend-state-design.md`
 
 将之前的“如果后端查询能力不足，需要增加接口”修改为确定契约。
 
@@ -807,9 +807,9 @@ SupportAgent 可以列出
 
 ```text
 README.md
-docs/architecture.md
-docs/SERVICE_CONTRACTS.md
-docs/data-flow.md
+docs/architecture/architecture.md
+docs/product/SERVICE_CONTRACTS.md
+docs/architecture/data-flow.md
 ```
 
 如果新增接口或响应字段影响这些文档，则同步更新。

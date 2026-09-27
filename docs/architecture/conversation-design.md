@@ -402,7 +402,7 @@ POST /conversations/{conversation_id}/messages
 
 HANDOFF_PENDING、HUMAN_ACTIVE 仅保存 USER 消息；CLOSED 拒绝写入。Agent 失败不回滚已提交的 USER 消息。Conversation Core 初期的单 Message 响应已由交互结果响应取代。
 
-Phase 3 已提供最小人工 REST API，支持队列/详情查询、接单、会话消息、质保审核、`MANUAL_REVIEW` 资格核实及关闭；具体契约见 [Service 契约](SERVICE_CONTRACTS.md)。这不包含生产认证或完整客服工作台。
+Phase 3 已提供最小人工 REST API，支持队列/详情查询、接单、会话消息、质保审核、`MANUAL_REVIEW` 资格核实及关闭；具体契约见 [Service 契约](../product/SERVICE_CONTRACTS.md)。这不包含生产认证或完整客服工作台。
 
 ---
 
@@ -447,7 +447,7 @@ Conversation、AfterSalesCase、HandoffTicket 保持独立。
 
 ## 13. 验收条件
 
-以下为 Conversation Core 首次交付的验收条件，保留作历史范围记录；后续 Agent 与 Phase 3 能力的当前验收结果见 [T21 Phase 3 验收报告](reports/t21-phase3-acceptance-2026-09-26.md)。
+以下为 Conversation Core 首次交付的验收条件，保留作历史范围记录；后续 Agent 与 Phase 3 能力的当前验收结果见 [T21 Phase 3 验收报告](../reports/t21-phase3-acceptance-2026-09-26.md)。
 
 至少验证：
 

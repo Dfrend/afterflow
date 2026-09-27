@@ -645,7 +645,7 @@ RAG 后续通过 Knowledge Retrieval Tool 接入，不改变 Agent Runtime 主�
 Runtime 具体依赖另行定义：
 
 ```text
-docs/context-design.md
+docs/architecture/context-design.md
 ```
 
 负责：
@@ -660,7 +660,7 @@ docs/context-design.md
 以及：
 
 ```text
-docs/tool-system-design.md
+docs/architecture/tool-system-design.md
 ```
 
 负责：
