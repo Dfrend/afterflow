@@ -1,6 +1,6 @@
 # 当前系统架构
 
-本文记录仓库当前已实现的系统边界。Phase 1-3 的确定性售后、Conversation/Agent、Handoff/Human Review 均已完成；Phase 4 Web User / Support UI 已实现并冻结。开发 Header 不构成生产认证，系统不执行真实售后履约；RAG 和完整人工客服平台尚未实现。
+本文记录仓库当前已实现的系统边界。Phase 1–4 的确定性售后、Conversation / Agent、Handoff / Human Review 和 Web User / Support UI 已完成；Phase 5 Agent Quality Engineering 已完成并冻结。T41 验收确认 Phase 1–4 业务回归通过，但真实模型自然语言质量仍存在已知问题。开发 Header 不构成生产认证，系统不执行真实售后履约；RAG 和完整人工客服平台尚未实现。
 
 ## 总体结构
 
@@ -46,6 +46,8 @@ KnowledgeService
 - **Confirmation**：`ConfirmationService` 经 Repository 持久化经 Tool Schema 校验的固定参数，管理每个会话最多一个 `PENDING` 请求及取消/终态转换。`GET /conversations/{id}/pending-confirmation` 按 Conversation 所有权返回该请求或 `confirmation=null`，只读且不改变状态。`ConfirmationExecutionService` 在独立外层事务中执行冻结的普通售后或质保 Tool；质保成功时原子提交售后记录、HandoffTicket、会话状态、`EXECUTED` 和 SYSTEM 消息。读取、确认和取消 API 均校验所有权。
 - **Warranty Workflow**：`WarrantyWorkflowService` 组合现有 AfterSalesService 与 HandoffService。`ALLOW` 创建正式质保单并转人工；`MANUAL_REVIEW` 只创建 HandoffTicket；`DENY` 不写入。建单后转人工失败强制回滚确认执行的整个外层事务。
 - **Agent**：`LLMClient` 抽象、`ContextBuilder`、`AgentRuntime`、`ToolRegistry`、七个只读 Tool、两个需确认 WRITE Tool 和唯一 CONTROL Tool `request_handoff` 组成单 Tool Call 循环。Runtime 在 WRITE 提议时只创建 ConfirmationRequest；成功的 terminal Handoff Tool 返回已持久化 SYSTEM 通知并停止 LLM。DeepSeek Provider 实现真实 LLM 适配，默认测试使用 Fake LLM。
+- **Agent Quality / Observability**：一次 Turn 持久化为可查询的 AgentRun / AgentStep，并记录 Provider Attempt、Tool Validation / Execution、Guard 和结构化错误；Trace 关联触发 USER Message、最终消息、Confirmation 与 Handoff。Proposal、Confirmation Execution 和业务结果分别记录，Agent CONTROL Handoff 与 Confirmation Workflow Handoff 可区分。观测写入失败不改变原业务结果，也不保存 `reasoning_content` 或凭据。
+- **Agent Evaluation**：`evals/` 提供版本化 Dataset / Fixture、显式真实模型 Eval Runner、Tool / Runtime / Confirmation / Handoff / Business State / Grounding 等核心 Evaluator、JSON / Markdown 指标报告及离线 Baseline / Candidate Regression。Real-model Eval 不进入默认 pytest；自然语言 Grounding 的部分结果为 `NEEDS_REVIEW`，不是 PASS。
 - **Exception**：`app/core/exceptions.py` 定义业务异常；`app/core/exception_handlers.py` 集中处理业务、HTTP、知识加载和未知异常。
 - **Database**：SQLAlchemy 2.x ORM、统一 Settings/环境变量、请求级 Session 和 PostgreSQL。`app/db/init_db.py` 使用 `Base.metadata.create_all()` 创建包含 Conversation 与 Confirmation Core 的表，并执行已有结构的兼容升级；项目当前没有 Alembic。
 - **Tests**：pytest 覆盖模型、API、Service、异常、知识解析和端到端售后链路；真实 PostgreSQL Seed 验收由环境变量显式启用。
@@ -60,6 +62,7 @@ KnowledgeService
 | Phase 2 | Conversation + Agent Runtime | 完成 |
 | Phase 3 | Handoff + Human Review | 完成 |
 | Phase 4 | Web Interaction | 完成并冻结 |
+| Phase 5 | Agent Quality Engineering | 完成并冻结；验收见 [T41 报告](../reports/t41-phase5-acceptance-2026-09-27.md) |
 
 ## 分层职责
 
@@ -90,4 +93,4 @@ PostgreSQL
 
 当前 Agent 只能通过 Tool 调用 Service，不直接访问数据库、ORM Model 或 Repository；不自行判断权限、不计算质保期限、不实现重复申请规则。普通售后与质保 WRITE Tool 必须经独立 Confirmation API 执行。除 `request_handoff` 外的其他 WRITE/CONTROL Tool、生产身份认证、真实退款/维修/换新履约、RAG/向量数据库、SSE/WebSocket 和完整人工客服系统尚未实现。
 
-DeepSeek 偶发返回多个 Tool Call 时，Provider 拒绝整个响应，Runtime 安全重试一次后失败返回，不执行任何并行调用。System Prompt 对当前能力、显式确认和知识引用设边界，模型回答仍需按实际 ToolResult 核对；Seed 耳机排障文档现含单侧无声条目。
+DeepSeek 偶发返回多个 Tool Call 时，Provider 拒绝整个响应，Runtime 安全重试后仍失败则 fail-closed，不执行任何被拒绝调用。T41 真实 DeepSeek Eval 为 `0 PASS / 1 FAIL / 0 INVALID / 13 NEEDS_REVIEW`：质保提案有 Knowledge 使用缺口；部分自然语言 Grounding 需人工复核。Knowledge Front Matter 数值 `product_id` 与 Seed 存在耦合，Eval Fixture 要求与已有活跃 Conversation 隔离；未配置价格时 Estimated Cost 为 unknown。详细指标和限制见 [T41 Phase 5 验收报告](../reports/t41-phase5-acceptance-2026-09-27.md)。这些结果不表示所有 Agent Case 通过或系统达到生产级。

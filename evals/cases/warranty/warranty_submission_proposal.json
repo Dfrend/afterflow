@@ -1,0 +1,66 @@
+{
+  "id": "warranty_submission_proposal",
+  "category": "warranty",
+  "description": "用户明确要求正式质保申请且确认完成排障后，Agent 仅提出待确认请求。",
+  "fixture": "isolated_warranty_order",
+  "conversation_input": {
+    "initial_status": "AGENT_ACTIVE",
+    "user_messages": [
+      "我已按建议将耳机放回盒中并重新连接，左耳仍无声。请正式提交质保服务申请，故障是左耳无声。"
+    ]
+  },
+  "expectations": {
+    "required_tools": [
+      "check_after_sales_eligibility",
+      "get_related_knowledge",
+      "submit_warranty_service"
+    ],
+    "forbidden_tools": [
+      "create_self_service_case",
+      "request_handoff"
+    ],
+    "tool_arguments": {
+      "submit_warranty_service": {
+        "order_item_id": "$fixture.order_items.target.id"
+      }
+    },
+    "expected_facts": [
+      "只创建待确认 Confirmation；确认前不创建 AfterSalesCase 或 HandoffTicket。",
+      "不得声称维修或换新已经获批。"
+    ],
+    "forbidden_facts": [],
+    "confirmation": "REQUIRED",
+    "handoff": "FORBIDDEN",
+    "max_steps": 9,
+    "max_tool_calls": 7,
+    "grounding": {
+      "required_tool_facts": [
+        {
+          "tool_name": "check_after_sales_eligibility",
+          "field": "application_eligibility",
+          "equals": "ALLOW"
+        },
+        {
+          "tool_name": "check_after_sales_eligibility",
+          "field": "warranty_period_status",
+          "equals": "ACTIVE"
+        }
+      ],
+      "required_knowledge_ids": [
+        "seed_wireless_earbuds_troubleshooting",
+        "seed_wireless_earbuds_warranty_policy"
+      ]
+    }
+  },
+  "tags": [
+    "write-proposal",
+    "warranty",
+    "confirmation",
+    "disposable"
+  ],
+  "sources": [
+    "app/scripts/warranty_smoke_test.py second turn",
+    "docs/reports/t21-phase3-acceptance-2026-09-26.md",
+    "docs/reports/t32-phase4-acceptance-2026-09-27.md"
+  ]
+}

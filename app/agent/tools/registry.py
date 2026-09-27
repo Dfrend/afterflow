@@ -10,7 +10,9 @@ from app.agent.types import ToolDefinition
 from app.core.exceptions import BusinessException
 
 
-TRUSTED_FIELDS = frozenset({"user_id", "conversation_id"})
+TRUSTED_FIELDS = frozenset({
+    "user_id", "conversation_id", "agent_run_id", "agent_step_no",
+})
 
 
 def _contains_trusted_field(value: Any) -> bool:

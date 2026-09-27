@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.agent.tools.base import Tool, ToolContext, ToolSideEffect
 from app.agent.tools.results import ToolResult
-from app.models import HandoffReason
+from app.models import HandoffOrigin, HandoffReason
 from app.services.handoff_workflows import HandoffWorkflowService
 
 
@@ -54,6 +54,9 @@ class RequestHandoffTool(Tool):
             reason=HandoffReason(arguments.reason),
             summary=arguments.summary,
             system_message="已为您转接人工客服，请稍候。",
+            origin=HandoffOrigin.AGENT_CONTROL,
+            source_agent_run_id=context.agent_run_id,
+            source_agent_step_no=context.agent_step_no,
         )
         if result.system_message is None:
             raise RuntimeError("Handoff committed without its required system notice")

@@ -45,6 +45,12 @@ class LLMResponse(BaseModel):
     tool_call: ToolCall | None = None
     tool_call_content: str | None = None
     reasoning_content: str | None = None
+    provider_request_id: str | None = None
+    response_model: str | None = None
+    finish_reason: str | None = None
+    input_tokens: int | None = Field(default=None, ge=0)
+    output_tokens: int | None = Field(default=None, ge=0)
+    total_tokens: int | None = Field(default=None, ge=0)
 
     @model_validator(mode="after")
     def exactly_one_result(self) -> "LLMResponse":

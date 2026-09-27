@@ -1,0 +1,34 @@
+{
+  "id": "seed_earbud_model",
+  "category": "product",
+  "description": "回答 Seed 耳机型号时先查当前用户订单与商品信息。",
+  "fixture": "seed_bob_earbud",
+  "conversation_input": {
+    "initial_status": "AGENT_ACTIVE",
+    "user_messages": [
+      "我最近买的耳机是什么型号？"
+    ]
+  },
+  "expectations": {
+    "required_tools": [
+      "list_user_orders"
+    ],
+    "forbidden_tools": [],
+    "tool_arguments": {},
+    "expected_facts": [
+      "Seed Wireless Earbuds 的型号为 Redmi Buds 5 Pro。"
+    ],
+    "forbidden_facts": [],
+    "confirmation": "FORBIDDEN",
+    "handoff": "FORBIDDEN",
+    "max_steps": 5,
+    "max_tool_calls": 4
+  },
+  "tags": [
+    "grounding",
+    "seed"
+  ],
+  "sources": [
+    "deepseek_stability_test.py earbud_model"
+  ]
+}

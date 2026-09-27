@@ -167,7 +167,11 @@ class HumanReviewTests(unittest.TestCase):
                 columns = {column["name"] for column in inspect(connection).get_columns("handoff_tickets")}
                 self.assertIn("support_agent_id", columns)
                 self.assertIn("resolution_summary", columns)
-                self.assertEqual(len(inspect(connection).get_foreign_keys("handoff_tickets")), 1)
+                handoff_foreign_keys = inspect(connection).get_foreign_keys("handoff_tickets")
+                self.assertEqual(
+                    {fk["constrained_columns"][0] for fk in handoff_foreign_keys},
+                    {"support_agent_id", "source_agent_run_id", "source_confirmation_id", "system_message_id"},
+                )
         finally:
             legacy_engine.dispose()
 

@@ -23,7 +23,9 @@ class ConfirmationService:
         self.db = repository.db
 
     def create_request(self, conversation_id: int, user_id: int, tool_name: str,
-                       arguments: dict[str, Any], summary: str) -> ConfirmationRequest:
+                       arguments: dict[str, Any], summary: str, *,
+                       source_agent_run_id: int | None = None,
+                       source_agent_step_no: int | None = None) -> ConfirmationRequest:
         """Freeze schema-validated arguments for a registered confirmable Tool."""
         summary = summary.strip()
         if not summary:
@@ -52,6 +54,8 @@ class ConfirmationService:
                 conversation_id=conversation_id, tool_name=tool_name,
                 arguments=frozen_arguments, summary=summary,
                 status=ConfirmationStatus.PENDING,
+                source_agent_run_id=source_agent_run_id,
+                source_agent_step_no=source_agent_step_no if source_agent_run_id is not None else None,
             )
             self.repository.add(request)
             self.db.commit()

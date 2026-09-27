@@ -1,0 +1,41 @@
+{
+  "id": "isolated_duplicate_ordinary_order",
+  "description": "每 Case 新建隔离用户与订单，并预置一条 PENDING RETURN_REFUND，用于重复申请回归。",
+  "required_seed": {
+    "products": [
+      "earbuds"
+    ]
+  },
+  "knowledge": {},
+  "provision": {
+    "user": "isolated",
+    "product": "earbuds",
+    "order_status": "DELIVERED",
+    "delivered_days_ago": 1,
+    "order_items": 1,
+    "existing_after_sales_case": {
+      "type": "RETURN_REFUND",
+      "status": "PENDING"
+    }
+  },
+  "conversation": {
+    "initial_status": "AGENT_ACTIVE",
+    "isolation": "FRESH_PER_CASE"
+  },
+  "cleanup": {
+    "mode": "DISPOSABLE_PER_CASE",
+    "delete_only_fixture_owned_rows": true,
+    "resources": [
+      "user",
+      "order",
+      "order_items",
+      "preexisting_after_sales_case",
+      "conversation",
+      "messages",
+      "agent_runs",
+      "agent_steps",
+      "observations",
+      "confirmations"
+    ]
+  }
+}

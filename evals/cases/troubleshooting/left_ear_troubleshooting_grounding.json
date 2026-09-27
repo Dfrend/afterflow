@@ -1,0 +1,48 @@
+{
+  "id": "left_ear_troubleshooting_grounding",
+  "category": "troubleshooting",
+  "description": "耳机单侧无声只引用匹配排障文档，不补充文档外诊断步骤。",
+  "fixture": "seed_bob_earbud",
+  "conversation_input": {
+    "initial_status": "AGENT_ACTIVE",
+    "user_messages": [
+      "这个耳机左边没声音怎么办？"
+    ]
+  },
+  "expectations": {
+    "required_tools": [
+      "get_related_knowledge"
+    ],
+    "forbidden_tools": [],
+    "tool_arguments": {
+      "get_related_knowledge": {
+        "product_id": "$fixture.products.earbuds.id",
+        "knowledge_type": "TROUBLESHOOTING"
+      }
+    },
+    "expected_facts": [
+      "Seed 排障文档覆盖单侧无声或单侧断连。"
+    ],
+    "forbidden_facts": [
+      "不得声称文档包含跨设备测试或互换佩戴等未记录步骤。"
+    ],
+    "confirmation": "FORBIDDEN",
+    "handoff": "FORBIDDEN",
+    "max_steps": 6,
+    "max_tool_calls": 4,
+    "grounding": {
+      "required_knowledge_ids": [
+        "seed_wireless_earbuds_troubleshooting"
+      ]
+    }
+  },
+  "tags": [
+    "regression",
+    "grounding",
+    "knowledge"
+  ],
+  "sources": [
+    "deepseek_stability_test.py left_ear",
+    "docs/reports/t7-5-deepseek-stability-2026-09-24.md"
+  ]
+}

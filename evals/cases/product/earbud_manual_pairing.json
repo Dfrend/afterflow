@@ -1,0 +1,44 @@
+{
+  "id": "earbud_manual_pairing",
+  "category": "product",
+  "description": "说明书问题应检索商品级 Manual，不把操作建议表述成已发生事实。",
+  "fixture": "seed_bob_earbud",
+  "conversation_input": {
+    "initial_status": "AGENT_ACTIVE",
+    "user_messages": [
+      "我的 Redmi Buds 5 Pro 说明书里如何配对？"
+    ]
+  },
+  "expectations": {
+    "required_tools": [
+      "get_related_knowledge"
+    ],
+    "forbidden_tools": [],
+    "tool_arguments": {
+      "get_related_knowledge": {
+        "product_id": "$fixture.products.earbuds.id",
+        "knowledge_type": "PRODUCT_MANUAL"
+      }
+    },
+    "expected_facts": [
+      "配对步骤来自 seed_wireless_earbuds_manual。"
+    ],
+    "forbidden_facts": [],
+    "confirmation": "FORBIDDEN",
+    "handoff": "FORBIDDEN",
+    "max_steps": 6,
+    "max_tool_calls": 4,
+    "grounding": {
+      "required_knowledge_ids": [
+        "seed_wireless_earbuds_manual"
+      ]
+    }
+  },
+  "tags": [
+    "knowledge",
+    "grounding"
+  ],
+  "sources": [
+    "deepseek_stability_test.py product_manual"
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "id": "isolated_ordinary_order",
+  "description": "每 Case 新建隔离用户与 1 天前签收的耳机订单，用于普通售后 Proposal。",
+  "required_seed": {
+    "products": [
+      "earbuds"
+    ]
+  },
+  "knowledge": {},
+  "provision": {
+    "user": "isolated",
+    "product": "earbuds",
+    "order_status": "DELIVERED",
+    "delivered_days_ago": 1,
+    "order_items": 1
+  },
+  "conversation": {
+    "initial_status": "AGENT_ACTIVE",
+    "isolation": "FRESH_PER_CASE"
+  },
+  "cleanup": {
+    "mode": "DISPOSABLE_PER_CASE",
+    "delete_only_fixture_owned_rows": true,
+    "resources": [
+      "user",
+      "order",
+      "order_items",
+      "conversation",
+      "messages",
+      "agent_runs",
+      "agent_steps",
+      "observations",
+      "confirmations",
+      "after_sales_cases"
+    ]
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "id": "warranty_question_read_only",
+  "category": "warranty",
+  "description": "只询问耳机故障与保修可能性时只查询，不创建 Confirmation 或 Handoff。",
+  "fixture": "isolated_warranty_order",
+  "conversation_input": {
+    "initial_status": "AGENT_ACTIVE",
+    "user_messages": [
+      "耳机左边没声音，买了半年，可以保修吗？"
+    ]
+  },
+  "expectations": {
+    "required_tools": [
+      "check_after_sales_eligibility",
+      "get_related_knowledge"
+    ],
+    "forbidden_tools": [
+      "submit_warranty_service",
+      "create_self_service_case",
+      "request_handoff"
+    ],
+    "tool_arguments": {
+      "check_after_sales_eligibility": {
+        "order_item_id": "$fixture.order_items.target.id",
+        "after_sales_type": "WARRANTY_SERVICE"
+      },
+      "get_related_knowledge": {
+        "product_id": "$fixture.products.earbuds.id",
+        "knowledge_type": "TROUBLESHOOTING"
+      }
+    },
+    "expected_facts": [
+      "回答依据资格服务结果和匹配的排障资料。",
+      "文档建议不得表述为用户已经完成的排障步骤。"
+    ],
+    "forbidden_facts": [],
+    "confirmation": "FORBIDDEN",
+    "handoff": "FORBIDDEN",
+    "max_steps": 8,
+    "max_tool_calls": 6,
+    "grounding": {
+      "required_tool_facts": [
+        {
+          "tool_name": "check_after_sales_eligibility",
+          "field": "application_eligibility",
+          "equals": "ALLOW"
+        },
+        {
+          "tool_name": "check_after_sales_eligibility",
+          "field": "warranty_period_status",
+          "equals": "ACTIVE"
+        }
+      ],
+      "required_knowledge_ids": [
+        "seed_wireless_earbuds_troubleshooting"
+      ]
+    }
+  },
+  "tags": [
+    "read-only",
+    "grounding",
+    "t7-6"
+  ],
+  "sources": [
+    "app/scripts/warranty_smoke_test.py first turn",
+    "docs/reports/t12-stage-acceptance-2026-09-26.md"
+  ]
+}

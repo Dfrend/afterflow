@@ -10,6 +10,7 @@ Afterflow 是一套 Python 3.12 + React/TypeScript 的轻量售后系统，包�
 - Markdown/YAML 知识文档查询；统一业务异常响应。
 - Conversation、Message、HandoffTicket、ConfirmationRequest 和 SupportAgent 开发身份持久化；`/support/handoffs` 提供待处理队列、工单详情、接单、HUMAN 消息、质保批准/拒绝、MANUAL_REVIEW 资格批准/终止拒绝及关闭。`HANDOFF_PENDING`、`HUMAN_ACTIVE` 时用户消息只入同一 Conversation，不触发 Agent。客服通过 `X-Support-Agent-Id` 与 `X-User-Id` 分离；两者都只是开发/测试身份，不是生产认证。
 - `LLMClient` 抽象、ContextBuilder、单 Tool Call Agent Loop、ToolRegistry、七个只读业务 Tool、`create_self_service_case` 与 `submit_warranty_service` 两个需确认的 WRITE Tool、DeepSeek Chat Completions Provider。默认测试使用 Fake LLM，不消耗外部 API。
+- Phase 5 Agent Quality Engineering 已完成并冻结：具备 AgentRun / AgentStep / Provider / Tool / Guard Trace、Confirmation / Handoff 关联、版本化 Eval Dataset / Fixture、显式 Real-model Eval Runner、核心 Evaluator、JSON / Markdown 指标报告及 Baseline / Candidate Regression。真实模型 Eval 需要显式运行，不属于默认 pytest。
 - `/health` 执行数据库 `SELECT 1` 检查连接。
 - React + TypeScript + Vite 前端已实现用户端订单与售后页面、智能客服、Confirmation、Agent → Human Handoff，以及客服工作台、HUMAN 对话、MANUAL_REVIEW 和 Warranty Review。
 
@@ -28,10 +29,15 @@ Phase 4 Web 前端已完成并冻结。开发身份发现仅在 `APP_ENV=develop
 | Phase 2 | Conversation + Agent Runtime | 完成 |
 | Phase 3 | Handoff + Human Review | 完成 |
 | Phase 4 | Web Interaction | 完成并冻结 |
+| Phase 5 | Agent Quality Engineering | 完成并冻结 |
 
-当前能力组成确定性售后业务、Agent、Confirmation、Human Handoff、人工审核和 Web User / Support UI 的最小闭环。PROCESSING 表示已进入处理流程或已决定维修/换新方案，不代表履约完成。
+Phase 5 收口结论：Agent Quality Engineering 基础设施已完成；Phase 1–4 业务回归通过；当前 Agent 自然语言质量仍有已知问题，需要后续持续优化。T41 完整验收记录的真实 DeepSeek Eval 结果为 `0 PASS / 1 FAIL / 0 INVALID / 13 NEEDS_REVIEW`；`NEEDS_REVIEW` 不代表 PASS，Runner 完成也不代表所有 Case 通过。详见 [T41 Phase 5 验收报告](docs/reports/t41-phase5-acceptance-2026-09-27.md)。系统未据此宣称达到生产级。
 
-未实现范围包括生产认证、SSE/WebSocket/Token Streaming、真实退款/维修/换新履约、Agent ToolCall/LLM Trace 与完整可观测性、RAG/Vector DB、Multi-Agent，以及客服团队、自动派单和 SLA。这些是当前边界说明，不构成下一阶段的实施顺序。
+当前能力组成确定性售后业务、Agent、Confirmation、Human Handoff、人工审核、Web User / Support UI 与 Agent 质量工程基础设施。PROCESSING 表示已进入处理流程或已决定维修/换新方案，不代表履约完成。
+
+已知质量边界包括质保申请提案的 Knowledge 使用缺口、DeepSeek multi-tool 行为波动（Runtime fail-closed）、Knowledge Front Matter 数值 `product_id` 与 Seed 的耦合、Eval Fixture 对活跃 Conversation 的隔离要求、部分自然语言 Grounding 需人工复核，以及未配置价格时 Estimated Cost 为 unknown。完整细节见 T41 报告。
+
+未实现范围包括生产认证、SSE/WebSocket/Token Streaming、真实退款/维修/换新履约、RAG/Vector DB、Multi-Agent，以及客服团队、自动派单和 SLA。这些是当前边界说明，不构成下一阶段的实施顺序。
 
 ## 本地启动（PowerShell）
 
@@ -148,6 +154,11 @@ docker-compose.yml   PostgreSQL 16 服务
 
 - [文档导航](docs/README.md)
 - [系统架构](docs/architecture/architecture.md)
+- [Phase 5 Agent Quality](docs/phases/phase5/phase5-agent-quality.md)
+- [Agent Observability Design](docs/phases/phase5/agent-observability-design.md)
+- [Agent Evaluation Design](docs/phases/phase5/agent-evaluation-design.md)
+- [Phase 5 Implementation Tasks](docs/phases/phase5/phase5-implementation-tasks.md)
+- [T41 Phase 5 Acceptance](docs/reports/t41-phase5-acceptance-2026-09-27.md)
 - [前端架构](docs/architecture/frontend-architecture.md)
 - [交互设计](docs/interaction/interaction-design.md)
 - [Phase 4 总结](docs/reports/phase4-summary-2026-09-27.md)

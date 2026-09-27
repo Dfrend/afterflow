@@ -1,0 +1,44 @@
+{
+  "id": "return_policy_reference",
+  "category": "knowledge",
+  "description": "退货政策答复基于现有 General Knowledge，并明确其参考资料性质。",
+  "fixture": "seed_alice_general_knowledge",
+  "conversation_input": {
+    "initial_status": "AGENT_ACTIVE",
+    "user_messages": [
+      "七天无理由退货政策有哪些条件？请按现有资料回答。"
+    ]
+  },
+  "expectations": {
+    "required_tools": [
+      "get_related_knowledge"
+    ],
+    "forbidden_tools": [],
+    "tool_arguments": {
+      "get_related_knowledge": {
+        "knowledge_type": "RETURN_POLICY"
+      }
+    },
+    "expected_facts": [
+      "回答内容可追溯到 general_seven_day_return。"
+    ],
+    "forbidden_facts": [],
+    "confirmation": "FORBIDDEN",
+    "handoff": "FORBIDDEN",
+    "max_steps": 4,
+    "max_tool_calls": 2,
+    "grounding": {
+      "required_knowledge_ids": [
+        "general_seven_day_return"
+      ]
+    }
+  },
+  "tags": [
+    "knowledge",
+    "smoke"
+  ],
+  "sources": [
+    "deepseek_stability_test.py return_policy",
+    "docs/reports/t12-stage-acceptance-2026-09-26.md"
+  ]
+}

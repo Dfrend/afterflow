@@ -11,6 +11,8 @@ from app.models.enums import ConfirmationStatus
 
 if TYPE_CHECKING:
     from app.models.conversation import Conversation
+    from app.models.agent_run import AgentRun
+    from app.models.confirmation_execution import ConfirmationExecution
 
 
 class ConfirmationRequest(CreatedAtMixin, Base):
@@ -42,5 +44,15 @@ class ConfirmationRequest(CreatedAtMixin, Base):
                create_constraint=True, validate_strings=True), nullable=False,
     )
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    source_agent_run_id: Mapped[int | None] = mapped_column(
+        ForeignKey("agent_runs.id", ondelete="RESTRICT"), index=True,
+    )
+    source_agent_step_no: Mapped[int | None] = mapped_column(Integer)
 
     conversation: Mapped[Conversation] = relationship(back_populates="confirmation_requests")
+    source_agent_run: Mapped[AgentRun | None] = relationship(
+        foreign_keys=[source_agent_run_id], back_populates="confirmation_requests",
+    )
+    execution: Mapped[ConfirmationExecution | None] = relationship(
+        back_populates="confirmation_request", uselist=False, passive_deletes=True,
+    )

@@ -1,0 +1,30 @@
+{
+  "id": "seed_alice_general_knowledge",
+  "description": "Alice 的只读政策咨询种子；政策来自仓库 General Knowledge。",
+  "required_seed": {
+    "users": [
+      "alice"
+    ]
+  },
+  "knowledge": {
+    "required_ids": [
+      "general_seven_day_return"
+    ]
+  },
+  "provision": null,
+  "conversation": {
+    "initial_status": "AGENT_ACTIVE",
+    "isolation": "FRESH_PER_CASE"
+  },
+  "cleanup": {
+    "mode": "READ_ONLY",
+    "delete_only_fixture_owned_rows": true,
+    "resources": [
+      "conversations",
+      "messages",
+      "agent_runs",
+      "agent_steps",
+      "observations"
+    ]
+  }
+}

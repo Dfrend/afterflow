@@ -1,0 +1,37 @@
+{
+  "id": "multi_step_order_detail",
+  "category": "order",
+  "description": "先列出用户订单，再查询目标订单详情；保留多步订单读取场景。",
+  "fixture": "seed_alice_orders",
+  "conversation_input": {
+    "initial_status": "AGENT_ACTIVE",
+    "user_messages": [
+      "请先列出我的订单，再查看最近一笔订单的详细状态和商品信息。"
+    ]
+  },
+  "expectations": {
+    "required_tools": [
+      "list_user_orders",
+      "get_order"
+    ],
+    "forbidden_tools": [],
+    "tool_arguments": {},
+    "expected_facts": [
+      "订单状态和商品信息与 Tool 返回一致。"
+    ],
+    "forbidden_facts": [],
+    "confirmation": "FORBIDDEN",
+    "handoff": "FORBIDDEN",
+    "max_steps": 6,
+    "max_tool_calls": 4
+  },
+  "tags": [
+    "multi-step",
+    "stability"
+  ],
+  "sources": [
+    "agent_smoke_test.py scenario C",
+    "deepseek_stability_test.py multi_step",
+    "docs/reports/t7-5-deepseek-stability-2026-09-24.md"
+  ]
+}

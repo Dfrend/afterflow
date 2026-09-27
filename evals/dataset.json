@@ -1,0 +1,16 @@
+{
+  "version": "1.0.0",
+  "categories": [
+    "basic",
+    "order",
+    "product",
+    "eligibility",
+    "knowledge",
+    "troubleshooting",
+    "confirmation",
+    "warranty",
+    "handoff",
+    "failure",
+    "safety"
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "id": "isolated_warranty_order",
+  "description": "每 Case 新建隔离用户与签收 180 天的 Seed 耳机订单，未预置售后申请。",
+  "required_seed": {
+    "products": [
+      "earbuds"
+    ]
+  },
+  "knowledge": {
+    "required_ids": [
+      "seed_wireless_earbuds_troubleshooting",
+      "seed_wireless_earbuds_warranty_policy"
+    ]
+  },
+  "provision": {
+    "user": "isolated",
+    "product": "earbuds",
+    "order_status": "DELIVERED",
+    "delivered_days_ago": 180,
+    "order_items": 1
+  },
+  "conversation": {
+    "initial_status": "AGENT_ACTIVE",
+    "isolation": "FRESH_PER_CASE"
+  },
+  "cleanup": {
+    "mode": "DISPOSABLE_PER_CASE",
+    "delete_only_fixture_owned_rows": true,
+    "resources": [
+      "user",
+      "order",
+      "order_items",
+      "conversation",
+      "messages",
+      "agent_runs",
+      "agent_steps",
+      "observations",
+      "confirmations",
+      "after_sales_cases",
+      "handoff_tickets"
+    ]
+  }
+}

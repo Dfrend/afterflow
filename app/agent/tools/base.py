@@ -22,6 +22,8 @@ class ToolContext(BaseModel):
 
     user_id: int = Field(gt=0)
     conversation_id: int = Field(gt=0)
+    agent_run_id: int | None = Field(default=None, gt=0)
+    agent_step_no: int | None = Field(default=None, gt=0)
 
 
 class Tool(ABC):

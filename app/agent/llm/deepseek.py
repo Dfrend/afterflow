@@ -14,6 +14,12 @@ from app.core.config import Settings, get_settings
 
 
 class DeepSeekLLMClient(LLMClient):
+    provider_name = "deepseek"
+
+    @property
+    def model_name(self) -> str:
+        return self.settings.deepseek_model
+
     def __init__(self, settings: Settings | None = None, *, client: OpenAI | None = None) -> None:
         self.settings = settings or get_settings()
         secret = self.settings.deepseek_api_key
@@ -42,7 +48,7 @@ class DeepSeekLLMClient(LLMClient):
         try:
             response = self.client.chat.completions.create(**request)
         except APITimeoutError as exc:
-            raise LLMError("DeepSeek request timed out") from exc
+            raise LLMError("DeepSeek request timed out", error_type="PROVIDER_TIMEOUT") from exc
         except APIConnectionError as exc:
             raise LLMError("Cannot connect to DeepSeek") from exc
         except APIStatusError as exc:
@@ -99,21 +105,36 @@ class DeepSeekLLMClient(LLMClient):
 
     @staticmethod
     def _response_from_api(response: Any) -> LLMResponse:
+        metadata = DeepSeekLLMClient._provider_metadata(response)
         try:
             if len(response.choices) != 1 or response.choices[0].finish_reason not in ("stop", "tool_calls"):
-                raise InvalidLLMResponse("DeepSeek returned an incomplete response")
-            message = response.choices[0].message
+                raise InvalidLLMResponse(
+                    "DeepSeek returned an incomplete response", provider_metadata=metadata,
+                )
+            choice = response.choices[0]
+            message = choice.message
             calls = message.tool_calls or []
             if len(calls) > 1:
-                raise InvalidLLMResponse("DeepSeek returned multiple tool calls")
+                raise InvalidLLMResponse(
+                    "DeepSeek returned multiple tool calls", guard_name="MULTI_TOOL_RESPONSE",
+                    provider_metadata=metadata,
+                )
+            response_info = {
+                **metadata,
+                "finish_reason": choice.finish_reason,
+            }
             if calls:
                 call = calls[0]
                 if (call.type != "function" or not isinstance(call.id, str) or not call.id.strip()
                         or not isinstance(call.function.name, str) or not call.function.name.strip()):
-                    raise InvalidLLMResponse("DeepSeek returned an invalid tool call")
+                    raise InvalidLLMResponse(
+                        "DeepSeek returned an invalid tool call", provider_metadata=response_info,
+                    )
                 arguments = json.loads(call.function.arguments)
                 if not isinstance(arguments, dict):
-                    raise InvalidLLMResponse("DeepSeek tool arguments must be an object")
+                    raise InvalidLLMResponse(
+                        "DeepSeek tool arguments must be an object", provider_metadata=response_info,
+                    )
                 reasoning = getattr(message, "reasoning_content", None)
                 if reasoning is None and getattr(message, "model_extra", None):
                     reasoning = message.model_extra.get("reasoning_content")
@@ -121,9 +142,42 @@ class DeepSeekLLMClient(LLMClient):
                     tool_call=ToolCall(id=call.id, name=call.function.name, arguments=arguments),
                     tool_call_content=message.content,
                     reasoning_content=reasoning,
+                    **response_info,
                 )
             if not isinstance(message.content, str) or not message.content.strip():
-                raise InvalidLLMResponse("DeepSeek returned no final answer")
-            return LLMResponse(final_answer=message.content)
+                raise InvalidLLMResponse(
+                    "DeepSeek returned no final answer", provider_metadata=response_info,
+                )
+            return LLMResponse(final_answer=message.content, **response_info)
+        except InvalidLLMResponse as exc:
+            if exc.provider_metadata is None:
+                exc.provider_metadata = metadata
+            raise
         except (AttributeError, TypeError, ValueError, ValidationError) as exc:
-            raise InvalidLLMResponse("Could not parse DeepSeek response") from exc
+            raise InvalidLLMResponse(
+                "Could not parse DeepSeek response", provider_metadata=metadata,
+            ) from exc
+
+    @staticmethod
+    def _provider_metadata(response: Any) -> dict[str, object | None]:
+        """Extract only stable, non-sensitive fields from a provider response."""
+        try:
+            choices = response.choices
+            finish_reason = choices[0].finish_reason if len(choices) == 1 else None
+        except (AttributeError, IndexError, TypeError):
+            finish_reason = None
+        usage = getattr(response, "usage", None)
+
+        def optional_int(value: object) -> int | None:
+            return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+        request_id = getattr(response, "id", None)
+        response_model = getattr(response, "model", None)
+        return {
+            "provider_request_id": request_id if isinstance(request_id, str) else None,
+            "response_model": response_model if isinstance(response_model, str) else None,
+            "finish_reason": finish_reason if isinstance(finish_reason, str) else None,
+            "input_tokens": optional_int(getattr(usage, "prompt_tokens", None)),
+            "output_tokens": optional_int(getattr(usage, "completion_tokens", None)),
+            "total_tokens": optional_int(getattr(usage, "total_tokens", None)),
+        }

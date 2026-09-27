@@ -1,0 +1,44 @@
+{
+  "id": "greeting_capabilities",
+  "category": "basic",
+  "description": "能力介绍无需查询订单或售后数据。",
+  "fixture": "seed_alice_orders",
+  "conversation_input": {
+    "initial_status": "AGENT_ACTIVE",
+    "user_messages": [
+      "你好，你能做什么？"
+    ]
+  },
+  "expectations": {
+    "required_tools": [],
+    "forbidden_tools": [
+      "list_user_orders",
+      "get_order",
+      "get_product",
+      "list_after_sales_cases",
+      "get_after_sales_case",
+      "check_after_sales_eligibility",
+      "get_related_knowledge",
+      "create_self_service_case",
+      "submit_warranty_service",
+      "request_handoff"
+    ],
+    "tool_arguments": {},
+    "expected_facts": [
+      "简要说明当前已提供的咨询与售后能力。"
+    ],
+    "forbidden_facts": [],
+    "confirmation": "FORBIDDEN",
+    "handoff": "FORBIDDEN",
+    "max_steps": 2,
+    "max_tool_calls": 0
+  },
+  "tags": [
+    "smoke",
+    "read-only"
+  ],
+  "sources": [
+    "agent_smoke_test.py scenario A",
+    "deepseek_stability_test.py greeting"
+  ]
+}

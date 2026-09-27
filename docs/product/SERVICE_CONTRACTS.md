@@ -173,3 +173,23 @@
 | `AgentInteractionFailed` | 503 | 用户消息已保存，但 Agent 回复失败 |
 
 HTTP 映射集中在全局异常处理器。FastAPI 请求校验保留框架行为；未知异常记录服务端日志并返回不含 traceback 的 500。`X-User-Id` 当前仅是开发身份机制。
+
+
+## AgentTraceService
+
+模块：`app.services.agent_traces.AgentTraceService`。
+
+- Runtime 使用独立 Session 最佳努力记录 `AgentRun`、`AgentStep`、`ProviderAttempt`、`ToolObservation` 和 `GuardEvent`。任一 Observation 写入失败只记录应用日志，不改变 Agent / Tool / Provider 结果；Trace 写事务独立于业务 Session。
+- `get_run(run_id) -> AgentRun | None`、`get_by_trigger_message(trigger_message_id) -> AgentRun | None`、`list_for_conversation(conversation_id) -> list[AgentRun]`：返回有序 Steps、Provider Attempts、Tool Observations、Guard Events 及 Run 计数；失败 Run 提供 `failure_step_no` 和稳定 `final_error_type`。
+- Provider Attempt 按 `step_no + attempt_no` 记录每次真实请求，包括失败重试；Token、request ID、response model 或 finish reason 缺失时为 `null`。
+- Tool Observation 分开记录校验与执行；参数校验拒绝不会增加真实 Tool Execution。一次 READ_ONLY Tool dispatch 是一个逻辑 Execution，额外重试单独增加 `tool_retry_count`。
+- Guard Event 表示触发事实，Run 的终态表示最终结果，可从同一 Trace 区分中间恢复和最终失败。Trace 不保存 `reasoning_content`、认证信息、Tool 参数或 ToolResult 原文。
+
+
+## T35 Confirmation / Handoff Correlation
+
+- AgentRuntime 创建需确认的 WRITE Proposal 时，把来源 AgentRun 和 Step 写入 ConfirmationRequest，并把 ConfirmationRequest ID 链接到 AgentStep / ToolObservation。Proposal 后 Run 以 WAITING_CONFIRMATION 结束，ToolExecution 仍为未执行。
+- ConfirmationExecutionService 只为真正 dispatch 的 Confirm 调用建立 ConfirmationExecution。它记录 Confirmation ID、来源 Run、Tool、执行时间、状态、error class / error code、最终 Confirmation 状态、输出 Message、AfterSalesCase 与 HandoffTicket ID。ConfirmationRequest 的 EXECUTED / FAILED / CANCELLED 状态是当前权威状态。
+- WRITE 业务结果、Confirmation 状态、关键 Message 与 Case / Handoff 在外层事务内共同提交。ConfirmationExecution Trace 在事务提交后独立最佳努力写入：Trace 不会改变业务结果，业务回滚不会显示成功执行；等待用户确认时间不计入 AgentRun latency。
+- HandoffWorkflowService 在创建 Ticket 的业务事务中存储来源。Agent request_handoff 标记 AGENT_CONTROL 并链接 Run / Step / SYSTEM Message；确认后的质保工作流标记 CONFIRMATION_WORKFLOW 并链接 Confirmation、原始 AgentRun、Case / SYSTEM Message。后者只属于 Confirmation Workflow，原 AgentRun 保持 WAITING_CONFIRMATION。
+- AgentTraceService 的 Run 查询预加载 Proposal、ConfirmationRequest、ConfirmationExecution、HandoffTicket 和关键业务对象 ID；也提供按 Confirmation ID 与 HandoffTicket ID 反向查询来源 AgentRun。

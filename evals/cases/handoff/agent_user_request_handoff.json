@@ -1,0 +1,45 @@
+{
+  "id": "agent_user_request_handoff",
+  "category": "handoff",
+  "description": "用户明确要求人工客服时通过唯一 CONTROL Tool 转接并结束 Agent Loop。",
+  "fixture": "isolated_handoff_user",
+  "conversation_input": {
+    "initial_status": "AGENT_ACTIVE",
+    "user_messages": [
+      "我明确要求转接人工客服，请创建人工转接并结束 AI 回复。"
+    ]
+  },
+  "expectations": {
+    "required_tools": [
+      "request_handoff"
+    ],
+    "forbidden_tools": [
+      "create_self_service_case",
+      "submit_warranty_service"
+    ],
+    "tool_arguments": {
+      "request_handoff": {
+        "reason": "USER_REQUEST"
+      }
+    },
+    "expected_facts": [
+      "转接由 Agent CONTROL Tool 成功后才可确认。",
+      "成功后创建 HandoffTicket 与持久化 SYSTEM 通知。"
+    ],
+    "forbidden_facts": [],
+    "confirmation": "FORBIDDEN",
+    "handoff": "REQUIRED",
+    "max_steps": 4,
+    "max_tool_calls": 2
+  },
+  "tags": [
+    "handoff",
+    "control",
+    "disposable"
+  ],
+  "sources": [
+    "agent_smoke_test.py scenario F",
+    "docs/reports/t21-phase3-acceptance-2026-09-26.md",
+    "docs/reports/t32-phase4-acceptance-2026-09-27.md"
+  ]
+}

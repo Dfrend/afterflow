@@ -9,6 +9,9 @@ from app.agent.types import AgentContext, LLMMessage, LLMResponse, ToolDefinitio
 class FakeLLMClient(LLMClient):
     """Return scripted responses in order and retain snapshots of calls."""
 
+    provider_name = "fake"
+    model_name = None
+
     def __init__(self, responses: Sequence[LLMResponse | LLMError]) -> None:
         self._responses = deque(
             response.model_copy(deep=True) if isinstance(response, LLMResponse) else response

@@ -3,6 +3,12 @@ from app.db.migrations import upgrade_legacy_schema
 from app.db.session import engine
 from app.models import (  # noqa: F401
     AfterSalesCase,
+    AgentRun,
+    AgentStep,
+    ProviderAttempt,
+    ToolObservation,
+    GuardEvent,
+    ConfirmationExecution,
     Conversation,
     ConfirmationRequest,
     Message,

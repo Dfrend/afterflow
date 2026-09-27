@@ -20,13 +20,18 @@ from app.db.base import Base
 from app.core.config import Settings
 from app.db.session import get_db
 from app.main import app
-from app.models import (AfterSalesCase, AfterSalesStatus, AfterSalesType,
-                        ConfirmationRequest, Conversation,
-                        ConversationStatus, HandoffReason, HandoffStatus, HandoffTicket, Order,
-                        OrderItem, OrderStatus, Product, SupportAgent, User)
+from app.models import (
+    AfterSalesCase, AfterSalesStatus, AfterSalesType, AgentRun, AgentRunStatus,
+    ConfirmationExecution, ConfirmationExecutionStatus, ConfirmationRequest,
+    ConfirmationStatus, Conversation, ConversationStatus, HandoffOrigin,
+    HandoffReason, HandoffStatus, HandoffTicket, Order, OrderItem, OrderStatus,
+    ToolErrorClass,
+    Product, SupportAgent, User,
+)
 from app.services.handoffs import HandoffService
 from app.repositories.handoffs import HandoffRepository
 from app.repositories.conversations import ConversationRepository
+from app.services.agent_traces import AgentTraceService
 
 
 class WarrantyWorkflowTests(unittest.TestCase):
@@ -118,6 +123,13 @@ class WarrantyWorkflowTests(unittest.TestCase):
         self.assertIn("get_related_knowledge", tool_names)
 
         request_id = confirmation["id"]
+        with self.factory() as db:
+            request = db.get(ConfirmationRequest, request_id)
+            run = db.get(AgentRun, request.source_agent_run_id)
+            self.assertEqual(request.status, ConfirmationStatus.PENDING)
+            self.assertEqual(run.status, AgentRunStatus.WAITING_CONFIRMATION)
+            run_id = run.id
+            run_duration_before_confirm = run.duration_ms
         self.assertEqual(self.client.post(f"/confirmations/{request_id}/confirm",
                                           headers=self.headers,
                                           json={"reason": "改写"}).status_code, 422)
@@ -134,12 +146,32 @@ class WarrantyWorkflowTests(unittest.TestCase):
         with self.factory() as db:
             case = db.scalar(select(AfterSalesCase))
             ticket = db.scalar(select(HandoffTicket))
+            execution = db.scalar(select(ConfirmationExecution).where(
+                ConfirmationExecution.confirmation_request_id == request_id,
+            ))
+            request = db.get(ConfirmationRequest, request_id)
+            run = db.get(AgentRun, run_id)
             conversation = db.get(Conversation, self.conversation_id)
             self.assertEqual((case.type, case.status, case.warranty_resolution),
                              (AfterSalesType.WARRANTY_SERVICE, AfterSalesStatus.PENDING, None))
             self.assertEqual((ticket.status, ticket.related_after_sales_case_id),
                              (HandoffStatus.PENDING, case.id))
+            self.assertEqual((ticket.origin, ticket.source_confirmation_id,
+                              ticket.source_agent_run_id, ticket.source_agent_step_no,
+                              ticket.system_message_id),
+                             (HandoffOrigin.CONFIRMATION_WORKFLOW, request_id, run_id, 4,
+                              body["output_messages"][0]["id"]))
+            self.assertEqual((execution.status, execution.confirmation_status,
+                              execution.source_agent_run_id, execution.after_sales_case_id,
+                              execution.handoff_ticket_id, execution.output_message_id),
+                             (ConfirmationExecutionStatus.SUCCEEDED, ConfirmationStatus.EXECUTED,
+                              run_id, case.id, ticket.id, body["output_messages"][0]["id"]))
+            self.assertEqual((run.status, run.duration_ms),
+                             (AgentRunStatus.WAITING_CONFIRMATION, run_duration_before_confirm))
             self.assertEqual(conversation.status, ConversationStatus.HANDOFF_PENDING)
+        trace = AgentTraceService(self.factory).get_by_handoff(ticket.id)
+        self.assertEqual(trace.id, run_id)
+        self.assertEqual(trace.confirmation_executions[0].handoff_ticket_id, ticket.id)
         self.assertEqual(self.confirm(request_id).status_code, 422)
         self.assertEqual(self.counts(), (1, 1))
         with patch("app.api.conversations.DeepSeekLLMClient",
@@ -237,6 +269,16 @@ class WarrantyWorkflowTests(unittest.TestCase):
         self.assertNotIn("private failure", failed.text)
         self.assertEqual(self.counts(), (0, 0))
         with self.factory() as db:
+            request = db.get(ConfirmationRequest, request_id)
+            execution = db.scalar(select(ConfirmationExecution).where(
+                ConfirmationExecution.confirmation_request_id == request_id,
+            ))
+            self.assertEqual(execution.status, ConfirmationExecutionStatus.FAILED)
+            self.assertEqual((execution.error_code, execution.error_class,
+                              execution.confirmation_status, execution.after_sales_case_id,
+                              execution.handoff_ticket_id),
+                             ("ACTION_TOOL_FAILED", ToolErrorClass.TOOL_TECHNICAL_ERROR,
+                              ConfirmationStatus.FAILED, None, None))
             self.assertEqual(db.get(Conversation, self.conversation_id).status,
                              ConversationStatus.AGENT_ACTIVE)
 

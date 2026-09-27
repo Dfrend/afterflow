@@ -212,27 +212,29 @@ class PostgreSQLSeedAcceptanceTests(unittest.TestCase):
             self.assertIsNone(check.scalar(select(User.id).where(User.name == "Confirmation acceptance")))
 
     def test_agent_api_reads_seed_orders_without_leaving_records(self) -> None:
-        marker = "T7 PostgreSQL Agent acceptance"
-        connection = engine.connect()
-        outer = connection.begin()
-        factory = sessionmaker(bind=connection, expire_on_commit=False,
-                               join_transaction_mode="create_savepoint")
-        original_overrides = app.dependency_overrides.copy()
+        """Exercise the normal independent SessionLocal Trace path on PostgreSQL."""
+        import uuid
+
+        from app.models import AgentRun, AgentStep, ProviderAttempt, ToolObservation
+
+        marker = f"T7 PostgreSQL Agent acceptance {uuid.uuid4().hex}"
         try:
-            with factory() as setup:
-                user = setup.scalar(select(User).where(User.name == USER_NAMES["alice"]))
-                self.assertIsNotNone(user, "run `python -m app.scripts.seed` first")
+            with Session(engine, expire_on_commit=False) as setup:
+                user = User(name=marker)
+                product = Product(name=f"{marker} Product", category="Electronics",
+                                  price=Decimal("99.00"), warranty_months=12)
+                order = Order(user=user, status=OrderStatus.DELIVERED,
+                              total_amount=Decimal("99.00"))
+                item = OrderItem(order=order, product=product, quantity=1,
+                                 unit_price=Decimal("99.00"))
+                setup.add_all((user, product, order, item))
+                setup.commit()
                 user_id = user.id
-                service = ConversationService(ConversationRepository(setup), MessageRepository(setup))
-                active = service.get_active_conversation(user_id)
-                conversation_id = active.id if active else service.create_conversation(user_id).id
-                setup.rollback()
+                conversation = ConversationService(
+                    ConversationRepository(setup), MessageRepository(setup)
+                ).create_conversation(user_id)
+                conversation_id = conversation.id
 
-            def override_db():
-                with factory() as db:
-                    yield db
-
-            app.dependency_overrides[get_db] = override_db
             llm = FakeLLMClient([
                 LLMResponse(tool_call=ToolCall(id="seed-orders", name="list_user_orders", arguments={})),
                 LLMResponse(final_answer="已查询您的订单。"),
@@ -250,16 +252,58 @@ class PostgreSQLSeedAcceptanceTests(unittest.TestCase):
             self.assertEqual(body["conversation_status"], "AGENT_ACTIVE")
             tool_result = json.loads(llm.calls[1].messages[-1].content)
             self.assertTrue(tool_result["success"])
-            self.assertGreater(len(tool_result["data"]), 0)
+            self.assertEqual(len(tool_result["data"]), 1)
             self.assertTrue(all(order["items"] for order in tool_result["data"]))
+
+            with Session(engine) as traced:
+                trigger_message_id = body["user_message"]["id"]
+                run = traced.scalar(select(AgentRun).where(
+                    AgentRun.trigger_message_id == trigger_message_id
+                ))
+                self.assertIsNotNone(run, "the completed Agent turn must have a PostgreSQL Trace")
+                self.assertEqual(run.status.value, "COMPLETED")
+                self.assertEqual(run.step_count, 2)
+                self.assertEqual(run.provider_attempt_count, 2)
+                self.assertEqual(traced.scalar(select(func.count()).select_from(AgentStep).where(
+                    AgentStep.run_id == run.id
+                )), 2)
+                self.assertEqual(traced.scalar(select(func.count()).select_from(ProviderAttempt).where(
+                    ProviderAttempt.run_id == run.id
+                )), 2)
+                observations = list(traced.scalars(select(ToolObservation).where(
+                    ToolObservation.run_id == run.id
+                )))
+                self.assertEqual(len(observations), 1)
+                self.assertTrue(observations[0].was_executed)
         finally:
-            app.dependency_overrides.clear()
-            app.dependency_overrides.update(original_overrides)
-            if outer.is_active:
-                outer.rollback()
-            connection.close()
-        with engine.connect() as check:
-            self.assertEqual(check.scalar(select(Message.id).where(Message.content == marker)), None)
+            # Trace persistence intentionally uses independent transactions, so
+            # clean this disposable integration fixture explicitly instead of
+            # wrapping the request in a test transaction that production never uses.
+            with Session(engine) as cleanup:
+                user = cleanup.scalar(select(User).where(User.name == marker))
+                if user is not None:
+                    conversation_ids = select(Conversation.id).where(
+                        Conversation.user_id == user.id
+                    )
+                    run_ids = select(AgentRun.id).where(
+                        AgentRun.conversation_id.in_(conversation_ids)
+                    )
+                    cleanup.execute(delete(AgentStep).where(AgentStep.run_id.in_(run_ids)))
+                    cleanup.execute(delete(ProviderAttempt).where(ProviderAttempt.run_id.in_(run_ids)))
+                    cleanup.execute(delete(ToolObservation).where(ToolObservation.run_id.in_(run_ids)))
+                    cleanup.execute(delete(AgentRun).where(AgentRun.id.in_(run_ids)))
+                    cleanup.execute(delete(Message).where(
+                        Message.conversation_id.in_(conversation_ids)
+                    ))
+                    cleanup.execute(delete(Conversation).where(
+                        Conversation.id.in_(conversation_ids)
+                    ))
+                    order_ids = select(Order.id).where(Order.user_id == user.id)
+                    cleanup.execute(delete(OrderItem).where(OrderItem.order_id.in_(order_ids)))
+                    cleanup.execute(delete(Order).where(Order.id.in_(order_ids)))
+                    cleanup.execute(delete(Product).where(Product.name == f"{marker} Product"))
+                    cleanup.delete(user)
+                    cleanup.commit()
 
     def test_conversation_core_transaction_in_postgres(self) -> None:
         connection = engine.connect()

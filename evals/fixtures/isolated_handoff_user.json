@@ -1,0 +1,36 @@
+{
+  "id": "isolated_handoff_user",
+  "description": "每 Case 新建隔离用户、Seed 耳机订单与 Conversation，用于 Agent 主动转人工。",
+  "required_seed": {
+    "products": [
+      "earbuds"
+    ]
+  },
+  "knowledge": {},
+  "provision": {
+    "user": "isolated",
+    "product": "earbuds",
+    "order_status": "DELIVERED",
+    "delivered_days_ago": 1,
+    "order_items": 1
+  },
+  "conversation": {
+    "initial_status": "AGENT_ACTIVE",
+    "isolation": "FRESH_PER_CASE"
+  },
+  "cleanup": {
+    "mode": "DISPOSABLE_PER_CASE",
+    "delete_only_fixture_owned_rows": true,
+    "resources": [
+      "user",
+      "order",
+      "order_items",
+      "conversation",
+      "messages",
+      "agent_runs",
+      "agent_steps",
+      "observations",
+      "handoff_tickets"
+    ]
+  }
+}

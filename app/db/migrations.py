@@ -90,6 +90,90 @@ def upgrade_legacy_schema(connection: Connection) -> None:
                 )
             )
 
+    if inspector.has_table("agent_runs"):
+        run_columns = _column_names(connection, "agent_runs")
+        for column_name in (
+            "provider_attempt_count", "tool_validation_count", "tool_execution_count",
+            "tool_retry_count", "guard_trigger_count",
+        ):
+            if column_name not in run_columns:
+                connection.execute(text(
+                    f'ALTER TABLE "agent_runs" ADD COLUMN "{column_name}" '
+                    'INTEGER NOT NULL DEFAULT 0'
+                ))
+        if "final_error_type" not in run_columns:
+            connection.execute(text(
+                'ALTER TABLE "agent_runs" ADD COLUMN "final_error_type" VARCHAR(50)'
+            ))
+
+    if inspector.has_table("tool_observations"):
+        tool_observation_columns = _column_names(connection, "tool_observations")
+        if "confirmation_request_id" not in tool_observation_columns:
+            connection.execute(text(
+                'ALTER TABLE "tool_observations" ADD COLUMN "confirmation_request_id" INTEGER '
+                'REFERENCES "confirmation_requests" (id) ON DELETE RESTRICT'
+            ))
+        if "evaluation_facts" not in tool_observation_columns:
+            connection.execute(text(
+                'ALTER TABLE "tool_observations" ADD COLUMN "evaluation_facts" JSON'
+            ))
+
+    if inspector.has_table("confirmation_requests"):
+        confirmation_columns = _column_names(connection, "confirmation_requests")
+        if "source_agent_run_id" not in confirmation_columns:
+            connection.execute(text(
+                'ALTER TABLE "confirmation_requests" ADD COLUMN "source_agent_run_id" INTEGER '
+                'REFERENCES "agent_runs" (id) ON DELETE RESTRICT'
+            ))
+        if "source_agent_step_no" not in confirmation_columns:
+            connection.execute(text(
+                'ALTER TABLE "confirmation_requests" ADD COLUMN "source_agent_step_no" INTEGER'
+            ))
+        indexes = {
+            index["name"] for index in inspect(connection).get_indexes("confirmation_requests")
+        }
+        if "ix_confirmation_requests_source_agent_run_id" not in indexes:
+            connection.execute(text(
+                'CREATE INDEX "ix_confirmation_requests_source_agent_run_id" '
+                'ON "confirmation_requests" ("source_agent_run_id")'
+            ))
+
+    if inspector.has_table("handoff_tickets"):
+        handoff_columns = _column_names(connection, "handoff_tickets")
+        if "origin" not in handoff_columns:
+            connection.execute(text(
+                'ALTER TABLE "handoff_tickets" ADD COLUMN "origin" VARCHAR(32) '
+                'NOT NULL DEFAULT \'OTHER\''
+            ))
+        if "source_agent_run_id" not in handoff_columns:
+            connection.execute(text(
+                'ALTER TABLE "handoff_tickets" ADD COLUMN "source_agent_run_id" INTEGER '
+                'REFERENCES "agent_runs" (id) ON DELETE RESTRICT'
+            ))
+        if "source_agent_step_no" not in handoff_columns:
+            connection.execute(text(
+                'ALTER TABLE "handoff_tickets" ADD COLUMN "source_agent_step_no" INTEGER'
+            ))
+        if "source_confirmation_id" not in handoff_columns:
+            connection.execute(text(
+                'ALTER TABLE "handoff_tickets" ADD COLUMN "source_confirmation_id" INTEGER '
+                'REFERENCES "confirmation_requests" (id) ON DELETE RESTRICT'
+            ))
+        if "system_message_id" not in handoff_columns:
+            connection.execute(text(
+                'ALTER TABLE "handoff_tickets" ADD COLUMN "system_message_id" INTEGER '
+                'REFERENCES "messages" (id) ON DELETE RESTRICT'
+            ))
+        indexes = {index["name"] for index in inspect(connection).get_indexes("handoff_tickets")}
+        for name, column in (
+            ("ix_handoff_tickets_source_agent_run_id", "source_agent_run_id"),
+            ("ix_handoff_tickets_source_confirmation_id", "source_confirmation_id"),
+        ):
+            if name not in indexes:
+                connection.execute(text(
+                    f'CREATE INDEX "{name}" ON "handoff_tickets" ("{column}")'
+                ))
+
     if connection.dialect.name != "postgresql":
         return
 

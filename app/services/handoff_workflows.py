@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from app.core.exceptions import PermissionDenied, ResourceNotFound
 from app.models import (
     ConfirmationStatus,
+    HandoffOrigin,
     HandoffReason,
     HandoffTicket,
     Message,
@@ -46,6 +47,9 @@ class HandoffWorkflowService:
         related_after_sales_case_id: int | None = None,
         initiating_confirmation_id: int | None = None,
         system_message: str | None = None,
+        origin: HandoffOrigin | None = None,
+        source_agent_run_id: int | None = None,
+        source_agent_step_no: int | None = None,
     ) -> HandoffWorkflowResult:
         """Cancel an older pending Confirmation and create the Handoff atomically.
 
@@ -75,11 +79,27 @@ class HandoffWorkflowService:
                 related_after_sales_case_id=related_after_sales_case_id,
                 commit=False,
             )
+            source_confirmation = (
+                self.confirmations.get(initiating_confirmation_id)
+                if initiating_confirmation_id is not None else None
+            )
+            ticket.origin = origin or (
+                HandoffOrigin.CONFIRMATION_WORKFLOW if initiating_confirmation_id is not None
+                else HandoffOrigin.OTHER
+            )
+            ticket.source_confirmation_id = initiating_confirmation_id
+            ticket.source_agent_run_id = source_agent_run_id or (
+                source_confirmation.source_agent_run_id if source_confirmation is not None else None
+            )
+            ticket.source_agent_step_no = source_agent_step_no if source_agent_run_id is not None else (
+                source_confirmation.source_agent_step_no if source_confirmation is not None else None
+            )
             message = None
             if system_message is not None:
                 message = self.conversations.add_system_message(
                     conversation_id, system_message, commit=False
                 )
+                ticket.system_message_id = message.id
 
             self.db.commit()
             self.db.refresh(ticket)

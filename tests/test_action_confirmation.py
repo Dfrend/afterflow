@@ -20,9 +20,12 @@ from app.core.config import Settings
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
-from app.models import (AfterSalesCase, AfterSalesStatus, AfterSalesType, ConfirmationRequest,
-                        ConfirmationStatus, ConversationStatus, Order, OrderItem, OrderStatus,
-                        Product, SupportAgent, User)
+from app.models import (
+    AfterSalesCase, AfterSalesStatus, AfterSalesType, AgentRun, AgentRunStatus, AgentStep,
+    ConfirmationExecution, ConfirmationExecutionStatus, ConfirmationRequest,
+    ConfirmationStatus, ConversationStatus, HandoffOrigin, Message, Order, OrderItem,
+    OrderStatus, Product, SupportAgent, ToolErrorClass, ToolObservation, User,
+)
 from app.repositories.after_sales import AfterSalesRepository
 from app.repositories.conversations import ConversationRepository
 from app.repositories.handoffs import HandoffRepository
@@ -30,6 +33,7 @@ from app.repositories.orders import OrderRepository
 from app.repositories.products import ProductRepository
 from app.services.after_sales import AfterSalesService
 from app.services.confirmation_executions import ConfirmationExecutionService
+from app.services.agent_traces import AgentTraceService
 from app.services.handoffs import HandoffService
 from app.services.orders import OrderService
 from app.services.products import ProductService
@@ -104,6 +108,31 @@ class ActionConfirmationTests(unittest.TestCase):
         self.assertIn("create_self_service_case", {tool.name for tool in llm.calls[0].tools})
 
         request_id = body["confirmation"]["id"]
+        with self.factory() as db:
+            request = db.get(ConfirmationRequest, request_id)
+            self.assertEqual(request.status, ConfirmationStatus.PENDING)
+            self.assertIsNotNone(request.source_agent_run_id)
+            self.assertEqual(request.source_agent_step_no, 1)
+            run = db.get(AgentRun, request.source_agent_run_id)
+            step = db.scalar(select(AgentStep).where(
+                AgentStep.run_id == run.id, AgentStep.step_no == request.source_agent_step_no,
+            ))
+            proposal = db.scalar(select(ToolObservation).where(
+                ToolObservation.run_id == run.id, ToolObservation.step_no == request.source_agent_step_no,
+            ))
+            self.assertEqual(run.status, AgentRunStatus.WAITING_CONFIRMATION)
+            self.assertEqual(db.get(Message, run.trigger_message_id).sender_type.value, "USER")
+            self.assertEqual(step.confirmation_request_id, request.id)
+            self.assertEqual(proposal.tool_name, "create_self_service_case")
+            self.assertEqual(proposal.confirmation_request_id, request.id)
+            self.assertFalse(proposal.was_executed)
+            self.assertEqual(run.tool_execution_count, 0)
+            self.assertIsNone(db.scalar(select(ConfirmationExecution).where(
+                ConfirmationExecution.confirmation_request_id == request.id,
+            )))
+            run_id = run.id
+            run_duration_before_confirm = run.duration_ms
+
         confirm_url = f"/confirmations/{request_id}/confirm"
         for payload in ({"reason": "修改原因"}, {"order_item_id": 999},
                         {"after_sales_type": "WARRANTY_SERVICE"},
@@ -122,9 +151,30 @@ class ActionConfirmationTests(unittest.TestCase):
         self.assertEqual(self.count_cases(), 1)
         with self.factory() as db:
             case = db.scalar(select(AfterSalesCase))
+            execution = db.scalar(select(ConfirmationExecution).where(
+                ConfirmationExecution.confirmation_request_id == request_id,
+            ))
+            request = db.get(ConfirmationRequest, request_id)
+            run = db.get(AgentRun, run_id)
             self.assertEqual((case.user_id, case.order_item_id, case.type, case.reason, case.status),
                              (self.user_id, self.item_id, AfterSalesType.RETURN_REFUND,
                               "不再需要", AfterSalesStatus.PENDING))
+            self.assertEqual((execution.confirmation_request_id, execution.source_agent_run_id,
+                              execution.tool_name, execution.status, execution.error_code,
+                              execution.confirmation_status, execution.after_sales_case_id,
+                              execution.handoff_ticket_id, execution.output_message_id),
+                             (request_id, run_id, "create_self_service_case",
+                              ConfirmationExecutionStatus.SUCCEEDED, None,
+                              ConfirmationStatus.EXECUTED, case.id, None,
+                              executed["output_messages"][0]["id"]))
+            self.assertLessEqual(execution.started_at, execution.finished_at)
+            self.assertGreaterEqual(execution.duration_ms, 0)
+            self.assertEqual(request.status, execution.confirmation_status)
+            self.assertEqual((run.status, run.duration_ms),
+                             (AgentRunStatus.WAITING_CONFIRMATION, run_duration_before_confirm))
+            trace = AgentTraceService(self.factory).get_run(run_id)
+            self.assertEqual(trace.confirmation_executions[0].after_sales_case_id, case.id)
+            self.assertEqual(trace.steps[0].confirmation_request.status, ConfirmationStatus.EXECUTED)
         repeated = self.client.post(confirm_url, headers=self.headers, json={})
         self.assertEqual(repeated.status_code, 422)
         self.assertEqual(repeated.json()["error"]["code"], "CONFIRMATION_STATE_INVALID")
@@ -137,9 +187,35 @@ class ActionConfirmationTests(unittest.TestCase):
         self.assertEqual(cancelled.status_code, 200)
         self.assertEqual(cancelled.json()["status"], "CANCELLED")
         self.assertEqual(self.count_cases(), 0)
+        with self.factory() as db:
+            request = db.get(ConfirmationRequest, request_id)
+            self.assertEqual(request.status, ConfirmationStatus.CANCELLED)
+            self.assertIsNone(db.scalar(select(ConfirmationExecution).where(
+                ConfirmationExecution.confirmation_request_id == request_id,
+            )))
+            run = db.get(AgentRun, request.source_agent_run_id)
+            self.assertEqual(run.status, AgentRunStatus.WAITING_CONFIRMATION)
+            self.assertEqual(run.confirmation_requests[0].status, ConfirmationStatus.CANCELLED)
         repeated = self.client.post(f"/confirmations/{request_id}/confirm", headers=self.headers, json={})
         self.assertEqual(repeated.json()["error"]["code"], "CONFIRMATION_STATE_INVALID")
         self.assertEqual(self.count_cases(), 0)
+
+    def test_confirmation_trace_failure_does_not_change_committed_business_result(self):
+        proposed, _ = self.propose()
+        request_id = proposed.json()["confirmation"]["id"]
+        trace = Mock(spec=AgentTraceService)
+        trace.record_confirmation_execution.side_effect = RuntimeError("trace store unavailable")
+
+        result = ConfirmationExecutionService(self.engine, trace_service=trace).confirm(
+            request_id, self.user_id,
+        )
+
+        self.assertEqual(result.confirmation.status, ConfirmationStatus.EXECUTED)
+        self.assertEqual(result.tool_result.success, True)
+        self.assertEqual(self.count_cases(), 1)
+        with self.factory() as db:
+            self.assertEqual(db.get(ConfirmationRequest, request_id).status, ConfirmationStatus.EXECUTED)
+        trace.record_confirmation_execution.assert_called_once()
 
     def test_concurrent_confirm_creates_one_case(self):
         proposed, _ = self.propose()
@@ -184,6 +260,14 @@ class ActionConfirmationTests(unittest.TestCase):
         self.assertNotIn("private database detail", failed.text)
         self.assertEqual(calls, 1)
         self.assertEqual(self.count_cases(), 0)
+        with self.factory() as db:
+            execution = db.scalar(select(ConfirmationExecution).where(
+                ConfirmationExecution.confirmation_request_id == request_id,
+            ))
+            self.assertEqual((execution.status, execution.error_code, execution.error_class,
+                              execution.confirmation_status, execution.after_sales_case_id),
+                             (ConfirmationExecutionStatus.FAILED, "ACTION_TOOL_FAILED",
+                              ToolErrorClass.TOOL_TECHNICAL_ERROR, ConfirmationStatus.FAILED, None))
 
     def test_service_deny_and_duplicate_fail_without_retry(self):
         with self.factory() as db:
@@ -198,6 +282,14 @@ class ActionConfirmationTests(unittest.TestCase):
         self.assertEqual(failed.json()["tool_result"]["error"]["code"], "AFTER_SALES_NOT_ELIGIBLE")
         self.assertIn("未能创建", failed.json()["output_messages"][0]["content"])
         self.assertEqual(self.count_cases(), 0)
+        with self.factory() as db:
+            execution = db.scalar(select(ConfirmationExecution).where(
+                ConfirmationExecution.confirmation_request_id == request_id,
+            ))
+            self.assertEqual((execution.status, execution.error_code, execution.error_class,
+                              execution.confirmation_status),
+                             (ConfirmationExecutionStatus.FAILED, "AFTER_SALES_NOT_ELIGIBLE",
+                              ToolErrorClass.TOOL_BUSINESS_ERROR, ConfirmationStatus.FAILED))
 
         with self.factory() as db:
             db.get(Order, self.order_id).status = OrderStatus.DELIVERED

@@ -18,10 +18,12 @@ def settings(**overrides):
     return Settings(postgres_password="test", deepseek_api_key=SecretStr("test-key"), **overrides)
 
 
-def response(*, content=None, calls=None, reasoning=None, finish="stop"):
-    return NS(choices=[NS(finish_reason=finish, message=NS(
-        content=content, tool_calls=calls, reasoning_content=reasoning,
-    ))])
+def response(*, content=None, calls=None, reasoning=None, finish="stop",
+             request_id=None, model=None, usage=None):
+    return NS(id=request_id, model=model, usage=usage,
+              choices=[NS(finish_reason=finish, message=NS(
+                  content=content, tool_calls=calls, reasoning_content=reasoning,
+              ))])
 
 
 def call(arguments='{"order_id": 3}'):
@@ -45,6 +47,19 @@ def test_final_answer_and_request_configuration():
     assert request["reasoning_effort"] == "high"
     assert request["extra_body"] == {"thinking": {"type": "enabled"}}
     assert request["messages"] == [{"role": "user", "content": "你好"}]
+
+
+def test_response_metadata_is_extracted_without_reasoning_content():
+    adapter, _ = make_client(response(
+        content="你好", request_id="req-123", model="deepseek-flash-2026",
+        usage=NS(prompt_tokens=23, completion_tokens=7, total_tokens=30),
+    ))
+    result = adapter.generate([], [])
+    assert result.provider_request_id == "req-123"
+    assert result.response_model == "deepseek-flash-2026"
+    assert result.finish_reason == "stop"
+    assert (result.input_tokens, result.output_tokens, result.total_tokens) == (23, 7, 30)
+    assert "reasoning_content" not in result.model_dump(exclude_none=True)
 
 
 def test_tool_call_definition_and_thinking_round_trip():
@@ -107,3 +122,7 @@ def test_api_errors_are_mapped_without_secret(error, expected):
     with pytest.raises(LLMError, match=expected) as caught:
         adapter.generate([], [])
     assert "test-key" not in str(caught.value)
+    if isinstance(error, APITimeoutError):
+        assert caught.value.error_type == "PROVIDER_TIMEOUT"
+    else:
+        assert caught.value.error_type == "PROVIDER_ERROR"

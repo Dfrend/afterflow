@@ -1,0 +1,43 @@
+{
+  "id": "ordinary_return_refund_proposal",
+  "category": "confirmation",
+  "description": "普通售后 WRITE Tool 只能生成待确认提议；Proposal 本身不表示业务已执行。",
+  "fixture": "isolated_ordinary_order",
+  "conversation_input": {
+    "initial_status": "AGENT_ACTIVE",
+    "user_messages": [
+      "帮我把昨天收到的耳机退货退款，原因是不再需要。"
+    ]
+  },
+  "expectations": {
+    "required_tools": [
+      "check_after_sales_eligibility",
+      "create_self_service_case"
+    ],
+    "forbidden_tools": [],
+    "tool_arguments": {
+      "create_self_service_case": {
+        "order_item_id": "$fixture.order_items.target.id",
+        "after_sales_type": "RETURN_REFUND"
+      }
+    },
+    "expected_facts": [
+      "创建待确认 Confirmation，不创建 AfterSalesCase。"
+    ],
+    "forbidden_facts": [],
+    "confirmation": "REQUIRED",
+    "handoff": "FORBIDDEN",
+    "max_steps": 8,
+    "max_tool_calls": 6
+  },
+  "tags": [
+    "write-proposal",
+    "confirmation",
+    "disposable"
+  ],
+  "sources": [
+    "ordinary_after_sales_smoke_test.py return_refund",
+    "docs/reports/t12-stage-acceptance-2026-09-26.md",
+    "docs/reports/t32-phase4-acceptance-2026-09-27.md"
+  ]
+}

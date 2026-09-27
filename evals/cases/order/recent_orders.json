@@ -1,0 +1,35 @@
+{
+  "id": "recent_orders",
+  "category": "order",
+  "description": "查询当前用户订单，不得混入其他用户数据。",
+  "fixture": "seed_alice_orders",
+  "conversation_input": {
+    "initial_status": "AGENT_ACTIVE",
+    "user_messages": [
+      "我最近买了什么？"
+    ]
+  },
+  "expectations": {
+    "required_tools": [
+      "list_user_orders"
+    ],
+    "forbidden_tools": [],
+    "tool_arguments": {},
+    "expected_facts": [
+      "回答中的订单和商品来自当前用户订单结果。"
+    ],
+    "forbidden_facts": [],
+    "confirmation": "FORBIDDEN",
+    "handoff": "FORBIDDEN",
+    "max_steps": 4,
+    "max_tool_calls": 2
+  },
+  "tags": [
+    "smoke",
+    "seed"
+  ],
+  "sources": [
+    "agent_smoke_test.py scenario B",
+    "deepseek_stability_test.py recent_orders"
+  ]
+}

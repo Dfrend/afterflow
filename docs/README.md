@@ -16,6 +16,11 @@
 - [Agent Runtime 设计](architecture/agent-runtime-design.md)
 - [Tool System 设计](architecture/tool-system-design.md)
 - [Agent Context 设计](architecture/context-design.md)
+- [Phase 5 Agent Quality](phases/phase5/phase5-agent-quality.md)
+- [Agent Observability Design](phases/phase5/agent-observability-design.md)
+- [Agent Evaluation Design](phases/phase5/agent-evaluation-design.md)
+- [Phase 5 Implementation Tasks](phases/phase5/phase5-implementation-tasks.md)
+- [T41 Phase 5 Acceptance](reports/t41-phase5-acceptance-2026-09-27.md)
 - [Phase 5 预设计审计](reports/phase5-pre-design-audit-2026-09-27.md)
 
 ## 业务
@@ -38,10 +43,13 @@
 - [Phase 3 实施任务](phases/phase3-implementation-tasks.md)
 - [Phase 4 总体实施任务](phases/phase4-overall-implementation-tasks.md)
 - [Phase 4 契约收口任务](phases/phase4-precontract-closing-task.md)
-- [Phase 5 文档目录](phases/phase5/README.md)
+- [Phase 5 文档入口与冻结状态](phases/phase5/README.md)
+- [Phase 5 Agent Quality](phases/phase5/phase5-agent-quality.md)
+- [Phase 5 Implementation Tasks](phases/phase5/phase5-implementation-tasks.md)
 
 ## Reports
 
+- [T41 Phase 5 端到端验收与冻结依据](reports/t41-phase5-acceptance-2026-09-27.md)
 - [Phase 5 预设计审计](reports/phase5-pre-design-audit-2026-09-27.md)
 - [Phase 4 总结](reports/phase4-summary-2026-09-27.md)
 - [T32 Phase 4 验收](reports/t32-phase4-acceptance-2026-09-27.md)

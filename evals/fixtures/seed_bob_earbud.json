@@ -1,0 +1,47 @@
+{
+  "id": "seed_bob_earbud",
+  "description": "Bob 的 Seed 耳机订单及进行中的质保申请，用于资格、售后与知识回归。",
+  "required_seed": {
+    "users": [
+      "bob"
+    ],
+    "products": [
+      "earbuds"
+    ],
+    "orders": [
+      "warranty_processing"
+    ],
+    "order_items": [
+      "warranty_processing"
+    ],
+    "after_sales_cases": [
+      "warranty_processing"
+    ]
+  },
+  "knowledge": {
+    "required_ids": [
+      "seed_wireless_earbuds_troubleshooting",
+      "seed_wireless_earbuds_manual",
+      "seed_wireless_earbuds_warranty_policy"
+    ],
+    "absent_ids": [
+      "seed_wireless_earbuds_faq"
+    ]
+  },
+  "provision": null,
+  "conversation": {
+    "initial_status": "AGENT_ACTIVE",
+    "isolation": "FRESH_PER_CASE"
+  },
+  "cleanup": {
+    "mode": "READ_ONLY",
+    "delete_only_fixture_owned_rows": true,
+    "resources": [
+      "conversations",
+      "messages",
+      "agent_runs",
+      "agent_steps",
+      "observations"
+    ]
+  }
+}
