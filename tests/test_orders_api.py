@@ -9,7 +9,7 @@ from sqlalchemy.pool import StaticPool
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
-from app.models import Order, OrderItem, OrderStatus, Product, User
+from app.models import Order, OrderItem, OrderStatus, Product, User, WarrantyProvider
 
 
 class OrderApiTests(unittest.TestCase):
@@ -31,15 +31,21 @@ class OrderApiTests(unittest.TestCase):
                 model="K8 Pro",
                 category="Electronics",
                 price=100,
-                warranty_months=24,
+                knowledge_key="seed_keyboard",
             )
             db.add_all([alice, bob, product])
             db.flush()
 
             self.alice_id = alice.id
-            self.alice_order_id = self._add_order(db, alice, product)
+            self.alice_order_id = self._add_order(
+                db, alice, product,
+                [(WarrantyProvider.BRAND, None, 12), (WarrantyProvider.NONE, None, 0)],
+            )
             self.bob_id = bob.id
-            self.bob_order_id = self._add_order(db, bob, product)
+            self.bob_order_id = self._add_order(
+                db, bob, product,
+                [(WarrantyProvider.STORE, "demo_store", 24)],
+            )
             db.commit()
 
         def override_get_db():
@@ -50,14 +56,19 @@ class OrderApiTests(unittest.TestCase):
         app.dependency_overrides[get_db] = override_get_db
 
     @staticmethod
-    def _add_order(db, user: User, product: Product) -> int:
+    def _add_order(db, user: User, product: Product, warranty_facts) -> int:
         order = Order(
             user=user,
             status=OrderStatus.PENDING_PAYMENT,
             total_amount=100,
         )
-        order.items.append(
-            OrderItem(product=product, quantity=1, unit_price=100),
+        order.items.extend(
+            OrderItem(
+                product=product, quantity=1, unit_price=100,
+                store_key=store_key, warranty_provider=provider,
+                warranty_months=months,
+            )
+            for provider, store_key, months in warranty_facts
         )
         db.add(order)
         db.flush()
@@ -130,6 +141,9 @@ class OrderApiTests(unittest.TestCase):
         self.assertEqual(status_code, 200)
         self.assertEqual(body["id"], self.alice_order_id)
         self.assertEqual(body["items"][0]["quantity"], 1)
+        self.assertIsNone(body["items"][0]["store_key"])
+        self.assertEqual(body["items"][0]["warranty_provider"], "BRAND")
+        self.assertEqual(body["items"][0]["warranty_months"], 12)
         self.assertEqual(
             body["items"][0]["product"],
             {
@@ -138,9 +152,22 @@ class OrderApiTests(unittest.TestCase):
                 "brand": "Keychron",
                 "model": "K8 Pro",
                 "category": "Electronics",
-                "warranty_months": 24,
+                "knowledge_key": "seed_keyboard",
             },
         )
+
+    def test_order_items_expose_brand_store_and_none_purchase_facts(self) -> None:
+        _, alice = self.request(f"/orders/{self.alice_order_id}", self.alice_id)
+        _, bob = self.request(f"/orders/{self.bob_order_id}", self.bob_id)
+        facts = alice["items"] + bob["items"]
+        self.assertEqual(
+            {item["warranty_provider"] for item in facts},
+            {"BRAND", "STORE", "NONE"},
+        )
+        store_item = next(item for item in facts if item["warranty_provider"] == "STORE")
+        self.assertEqual(store_item["store_key"], "demo_store")
+        none_item = next(item for item in facts if item["warranty_provider"] == "NONE")
+        self.assertEqual(none_item["warranty_months"], 0)
 
     def test_other_users_order_is_forbidden(self) -> None:
         status_code, body = self.request(

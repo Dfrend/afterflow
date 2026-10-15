@@ -29,9 +29,9 @@ Phase 3 转人工、人工资格核实及人工质保裁决已实现；关闭会
 适用于 `WARRANTY_SERVICE`；资格检查只使用数据库中的确定性事实，不接收故障描述：
 
 - 取消订单或订单尚未签收：`DENY`；缺失签收时间：`MANUAL_REVIEW`。
-- 订单项不存在、订单不属于用户或已有有效售后：`DENY`；商品信息缺失：`MANUAL_REVIEW`。
-- 使用商品 `warranty_months`；质保从订单 `delivered_at` 起算，不使用下单、付款或发货时间。
-- 未记录质保月数：`MANUAL_REVIEW`；0 个月：`DENY`；负值按无效数据转人工（数据库约束正常情况下不允许保存负值）。
+- 订单项不存在、订单不属于用户或已有有效售后：`DENY`；订单项缺少质保责任主体或期限：`MANUAL_REVIEW`；`warranty_provider=NONE` 或期限为 0：`DENY`。
+- 使用已验证 OrderItem 的 `warranty_provider` 与 `warranty_months`；质保从订单 `delivered_at` 起算，不使用下单、付款或发货时间。
+- OrderItem 未记录质保期限：`MANUAL_REVIEW`；`warranty_provider=NONE` 或 0 个月：`DENY`；负值按无效数据转人工（数据库约束正常情况下不允许保存负值）。
 - 期限按**日历月**增加；目标月份没有对应日时夹到该月最后一天。例如月末日期加月会按目标月份日历长度截断。
 - 检查时刻 `>=` 起算时刻加质保月数，即认为已经到期并 `DENY`；严格早于到期时刻才仍在基础质保期内。
 - 满足基础条件时返回 `ALLOW`，表示可以继续故障排查和申请前流程；不表示故障责任已确认、免费维修或维修/换新已获批准。

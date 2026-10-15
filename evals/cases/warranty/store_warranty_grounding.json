@@ -1,0 +1,86 @@
+{
+  "id": "store_warranty_grounding",
+  "category": "warranty",
+  "description": "Use a verified order Item store key to retrieve store-scoped warranty service guidance.",
+  "fixture": "isolated_store_warranty_order",
+  "conversation_input": {
+    "initial_status": "AGENT_ACTIVE",
+    "user_messages": [
+      "For the store warranty on my Seed earbuds order, how can I verify the store service channel? Please use the order information to find the store guidance. Do not submit a service request."
+    ]
+  },
+  "expectations": {
+    "required_tools": [
+      "list_user_orders",
+      "get_related_knowledge"
+    ],
+    "forbidden_tools": [
+      "create_self_service_case",
+      "submit_warranty_service",
+      "request_handoff"
+    ],
+    "expected_facts": [],
+    "forbidden_facts": [],
+    "confirmation": "FORBIDDEN",
+    "handoff": "FORBIDDEN",
+    "max_steps": 12,
+    "max_tool_calls": 10,
+    "grounding": {
+      "required_documents": [
+        "seed_baseus_store_warranty_service_example"
+      ],
+      "required_chunks": [
+        "seed_baseus_store_warranty_service_example:store_warranty_verification"
+      ],
+      "required_evidence": [
+        "seed_baseus_store_warranty_service_example:store_warranty_verification"
+      ],
+      "allowed_scope_pairs": [
+        {
+          "scope": "PLATFORM",
+          "scope_key": "afterflow"
+        },
+        {
+          "scope": "CATEGORY",
+          "scope_key": "electronics"
+        },
+        {
+          "scope": "BRAND",
+          "scope_key": "xiaomi"
+        },
+        {
+          "scope": "PRODUCT",
+          "scope_key": "seed_wireless_earbuds"
+        },
+        {
+          "scope": "STORE",
+          "scope_key": "seed_baseus_store"
+        }
+      ],
+      "required_tool_facts": [
+        {
+          "tool_name": "list_user_orders",
+          "field": "warranty_providers",
+          "equals": [
+            "STORE"
+          ]
+        },
+        {
+          "tool_name": "list_user_orders",
+          "field": "store_keys",
+          "equals": [
+            "seed_baseus_store"
+          ]
+        }
+      ]
+    }
+  },
+  "tags": [
+    "knowledge",
+    "store-scope",
+    "evidence-attribution"
+  ],
+  "sources": [
+    "T49 representative Agent Eval case"
+  ]
+}

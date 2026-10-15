@@ -22,6 +22,12 @@ class WarrantyResolution(str, Enum):
     REPLACEMENT = "REPLACEMENT"
 
 
+class WarrantyProvider(str, Enum):
+    BRAND = "BRAND"
+    STORE = "STORE"
+    NONE = "NONE"
+
+
 class AfterSalesStatus(str, Enum):
     PENDING = "PENDING"
     PROCESSING = "PROCESSING"

@@ -29,7 +29,10 @@ class EvalFixtureRepository:
         product: Product,
         delivered_days_ago: int,
         item_count: int,
-        existing_case: ExistingAfterSalesCaseRecipe | None,
+        warranty_provider: str | None = None,
+        warranty_months: int | None = None,
+        store_key: str | None = None,
+        existing_case: ExistingAfterSalesCaseRecipe | None = None,
     ) -> tuple[User, Order, list[OrderItem], list[int]]:
         now = datetime.now(timezone.utc)
         user = User(name=user_name)
@@ -43,7 +46,12 @@ class EvalFixtureRepository:
             delivered_at=now - timedelta(days=delivered_days_ago),
         )
         items = [
-            OrderItem(order=order, product=product, quantity=1, unit_price=price)
+            OrderItem(
+                order=order, product=product, quantity=1, unit_price=price,
+                warranty_provider=warranty_provider,
+                warranty_months=warranty_months,
+                store_key=store_key,
+            )
             for _ in range(item_count)
         ]
         self.db.add_all([user, order, *items])

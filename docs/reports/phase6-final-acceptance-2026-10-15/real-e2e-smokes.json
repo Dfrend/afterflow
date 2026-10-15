@@ -1,0 +1,8 @@
+{
+  "results": {
+    "knowledge_scope_pairing": true,
+    "handoff_to_human": false
+  },
+  "created_conversation_ids": [],
+  "public_unchanged_after_cleanup": true
+}

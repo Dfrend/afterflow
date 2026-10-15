@@ -20,6 +20,7 @@ from app.models import (
     Product,
     User,
     WarrantyResolution,
+    WarrantyProvider,
 )
 
 
@@ -60,7 +61,6 @@ class AfterSalesCreationApiTests(unittest.TestCase):
                 name="Test headset",
                 category="Electronics",
                 price=Decimal("80.00"),
-                warranty_months=12,
             )
             db.add_all([owner, other_user, product])
             db.flush()
@@ -90,18 +90,24 @@ class AfterSalesCreationApiTests(unittest.TestCase):
                 product_id=product.id,
                 quantity=1,
                 unit_price=Decimal("80.00"),
+                warranty_provider=WarrantyProvider.BRAND,
+                warranty_months=12,
             )
             undelivered_item = OrderItem(
                 order_id=undelivered_order.id,
                 product_id=product.id,
                 quantity=1,
                 unit_price=Decimal("80.00"),
+                warranty_provider=WarrantyProvider.BRAND,
+                warranty_months=12,
             )
             other_item = OrderItem(
                 order_id=other_order.id,
                 product_id=product.id,
                 quantity=1,
                 unit_price=Decimal("80.00"),
+                warranty_provider=WarrantyProvider.BRAND,
+                warranty_months=12,
             )
             db.add_all([owner_item, undelivered_item, other_item])
             db.commit()
@@ -180,6 +186,8 @@ class AfterSalesCreationApiTests(unittest.TestCase):
                 product_id=self.product_id,
                 quantity=1,
                 unit_price=Decimal("80.00"),
+                warranty_provider=WarrantyProvider.BRAND,
+                warranty_months=12,
             )
             db.add(item)
             db.commit()
@@ -204,6 +212,8 @@ class AfterSalesCreationApiTests(unittest.TestCase):
                 product_id=999999,
                 quantity=1,
                 unit_price=Decimal("80.00"),
+                warranty_provider=WarrantyProvider.BRAND,
+                warranty_months=12,
             )
             db.add(item)
             db.commit()

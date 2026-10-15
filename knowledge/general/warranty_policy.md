@@ -1,8 +1,10 @@
 ---
 id: general_warranty_policy
 title: 通用质保申请参考规则
-type: WARRANTY_POLICY
-scope: GENERAL
+knowledge_type: POLICY
+topic: WARRANTY
+scope: PLATFORM
+scope_key: afterflow
 ---
 
 # 通用质保申请参考规则

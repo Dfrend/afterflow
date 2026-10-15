@@ -1,0 +1,200 @@
+{
+  "version": "1.0.0",
+  "cases": [
+    {
+      "case_id": "exact_left_ear_keyword",
+      "query": "左耳无声",
+      "scope_context": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "seed_wireless_earbuds"
+        }
+      ],
+      "knowledge_type": "TROUBLESHOOTING",
+      "required_chunks": [
+        "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+      ],
+      "expected_order": [
+        "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+      ],
+      "top_k": 5
+    },
+    {
+      "case_id": "synonym_left_ear_expression",
+      "query": "左边耳机突然没声音",
+      "scope_context": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "seed_wireless_earbuds"
+        }
+      ],
+      "knowledge_type": "TROUBLESHOOTING",
+      "required_chunks": [
+        "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+      ],
+      "expected_order": [
+        "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+      ],
+      "top_k": 5
+    },
+    {
+      "case_id": "product_model_information",
+      "query": "Redmi Buds 5 Pro 是 Seed 耳机测试商品的什么型号？",
+      "scope_context": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "seed_wireless_earbuds"
+        }
+      ],
+      "knowledge_type": "POLICY",
+      "topic": "WARRANTY",
+      "required_chunks": [
+        "seed_wireless_earbuds_warranty_policy:seed_wireless_earbuds_质保信息"
+      ],
+      "expected_order": [
+        "seed_wireless_earbuds_warranty_policy:seed_wireless_earbuds_质保信息"
+      ],
+      "top_k": 5
+    },
+    {
+      "case_id": "troubleshooting_charging",
+      "query": "耳机充电失败，充电盒也充不进去电",
+      "scope_context": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "seed_wireless_earbuds"
+        }
+      ],
+      "knowledge_type": "TROUBLESHOOTING",
+      "required_chunks": [
+        "seed_wireless_earbuds_troubleshooting:无法充电"
+      ],
+      "expected_order": [
+        "seed_wireless_earbuds_troubleshooting:无法充电"
+      ],
+      "top_k": 5
+    },
+    {
+      "case_id": "brand_service_channel",
+      "query": "Xiaomi 品牌售后服务渠道和送保地点应该如何核实？",
+      "scope_context": [
+        {
+          "scope": "BRAND",
+          "scope_key": "xiaomi"
+        }
+      ],
+      "knowledge_type": "POLICY",
+      "topic": "WARRANTY",
+      "required_chunks": [
+        "xiaomi_warranty_policy_example:xiaomi_品牌送保流程参考"
+      ],
+      "expected_order": [
+        "xiaomi_warranty_policy_example:xiaomi_品牌送保流程参考"
+      ],
+      "top_k": 5
+    },
+    {
+      "case_id": "store_warranty_reference",
+      "query": "这笔订单是从 Seed Baseus Store 买的，门店质保联系方式怎么核实？",
+      "scope_context": [
+        {
+          "scope": "STORE",
+          "scope_key": "seed_baseus_store"
+        }
+      ],
+      "knowledge_type": "SERVICE_INFO",
+      "topic": "WARRANTY",
+      "required_chunks": [
+        "seed_baseus_store_warranty_service_example:intro",
+        "seed_baseus_store_warranty_service_example:store_warranty_verification"
+      ],
+      "top_k": 5
+    },
+    {
+      "case_id": "product_scope_isolation",
+      "query": "七天退货时左边耳机无声该怎样排查？",
+      "scope_context": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "seed_wireless_earbuds"
+        }
+      ],
+      "knowledge_type": "TROUBLESHOOTING",
+      "required_chunks": [
+        "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+      ],
+      "forbidden_chunks": [
+        "general_seven_day_return:七天退换申请参考规则",
+        "furniture_lift_chair_manual_example:升降椅安装说明"
+      ],
+      "expected_order": [
+        "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+      ],
+      "top_k": 5
+    },
+    {
+      "case_id": "knowledge_type_topic_filter",
+      "query": "平台七天退换申请有哪些参考规则？",
+      "scope_context": [
+        {
+          "scope": "PLATFORM",
+          "scope_key": "afterflow"
+        }
+      ],
+      "knowledge_type": "POLICY",
+      "topic": "RETURN",
+      "required_chunks": [
+        "general_seven_day_return:七天退换申请参考规则"
+      ],
+      "forbidden_chunks": [
+        "general_warranty_policy:通用质保申请参考规则"
+      ],
+      "expected_order": [
+        "general_seven_day_return:七天退换申请参考规则"
+      ],
+      "top_k": 5
+    },
+    {
+      "case_id": "unrelated_store_query_empty",
+      "query": "月球环形山岩石的年龄与行星环矿物分类方法是什么？",
+      "scope_context": [
+        {
+          "scope": "STORE",
+          "scope_key": "seed_baseus_store"
+        }
+      ],
+      "required_chunks": [],
+      "expect_empty": true,
+      "top_k": 5
+    },
+    {
+      "case_id": "unrelated_product_query_empty",
+      "query": "比较北极光磁暴预报与近地卫星轨道倾角。",
+      "scope_context": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "seed_wireless_earbuds"
+        }
+      ],
+      "knowledge_type": "TROUBLESHOOTING",
+      "required_chunks": [],
+      "expect_empty": true,
+      "top_k": 5
+    },
+    {
+      "case_id": "unrelated_brand_query_empty",
+      "query": "意大利番茄炖牛肉的烹饪步骤和发酵面团比例是什么？",
+      "scope_context": [
+        {
+          "scope": "BRAND",
+          "scope_key": "xiaomi"
+        }
+      ],
+      "knowledge_type": "POLICY",
+      "topic": "WARRANTY",
+      "required_chunks": [],
+      "expect_empty": true,
+      "top_k": 5
+    }
+  ]
+}

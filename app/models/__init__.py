@@ -11,7 +11,7 @@ from app.models.conversation import Conversation
 from app.models.confirmation_request import ConfirmationRequest
 from app.models.message import Message
 from app.models.handoff_ticket import HandoffTicket
-from app.models.enums import (AfterSalesStatus, AfterSalesType, OrderStatus, WarrantyResolution,
+from app.models.enums import (AfterSalesStatus, AfterSalesType, OrderStatus, WarrantyResolution, WarrantyProvider,
                               ConversationStatus, MessageSenderType, HandoffStatus, HandoffReason,
                               ConfirmationStatus, AgentRunStatus, AgentStepStatus, AgentStepType,
                               ProviderAttemptStatus, ProviderErrorType, ToolValidationStatus,
@@ -20,6 +20,7 @@ from app.models.enums import (AfterSalesStatus, AfterSalesType, OrderStatus, War
 from app.models.order import Order
 from app.models.order_item import OrderItem
 from app.models.product import Product
+from app.models.knowledge_chunk_index import KnowledgeChunkIndex
 from app.models.support_agent import SupportAgent
 from app.models.user import User
 
@@ -35,10 +36,12 @@ __all__ = [
     "AfterSalesStatus",
     "AfterSalesType",
     "WarrantyResolution",
+    "WarrantyProvider",
     "Order",
     "OrderStatus",
     "OrderItem",
     "Product",
+    "KnowledgeChunkIndex",
     "SupportAgent",
     "User",
 ]

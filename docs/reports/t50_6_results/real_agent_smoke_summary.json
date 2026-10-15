@@ -1,0 +1,35 @@
+{
+  "status": "PASS",
+  "command": "python -m app.scripts.knowledge_evidence_smoke_test --scenario scope_pairing",
+  "provider": "deepseek-flash",
+  "business_services": "real",
+  "retrieval": "real Qwen3 1024d / PostgreSQL + pgvector",
+  "tool_calls": [
+    "get_product",
+    "search_knowledge"
+  ],
+  "verified_scope_pairs": [
+    [
+      "PLATFORM",
+      "afterflow"
+    ],
+    [
+      "CATEGORY",
+      "electronics"
+    ],
+    [
+      "BRAND",
+      "xiaomi"
+    ],
+    [
+      "PRODUCT",
+      "seed_wireless_earbuds"
+    ]
+  ],
+  "retrieved_document_ids": [
+    "seed_wireless_earbuds_manual"
+  ],
+  "final_evidence_subset_check": "PASS at runtime",
+  "temporary_data_cleanup": "public row hashes restored",
+  "log_note": "Original Windows redirected stdout has Unicode decoding replacements; ASCII scope and runtime assertions are intact. Subsequent CLI logging explicitly uses UTF-8."
+}

@@ -1,0 +1,12 @@
+{
+  "started_at": "2026-10-15T10:03:18.247333+00:00",
+  "finished_at": "2026-10-15T10:03:41.668360+00:00",
+  "manifest_sha256": "af7405fb6b88cd213f3b1080e97cfbb77bbb226b1c1c81e339d89223a90a5047",
+  "threshold": 0.28,
+  "hybrid_weights": [
+    0.5,
+    0.5
+  ],
+  "model": "text-embedding-qwen3-embedding-0.6b",
+  "dimensions": 1024
+}

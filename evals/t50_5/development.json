@@ -1,0 +1,569 @@
+{
+  "version": "1.0.0",
+  "cases": [
+    {
+      "case_id": "d01",
+      "query": "Aero100首次配对应该按哪个键几秒？",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "aero100"
+        }
+      ],
+      "required_chunks": [
+        "syn_aero100_manual:pair"
+      ],
+      "forbidden_chunks": [],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "USER_GUIDE",
+      "topic": "MANUAL"
+    },
+    {
+      "case_id": "d02",
+      "query": "Aero100 Pro恢复出厂看到什么灯才松手？",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "aero100p"
+        }
+      ],
+      "required_chunks": [
+        "syn_aero100p_manual:reset"
+      ],
+      "forbidden_chunks": [],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "USER_GUIDE",
+      "topic": "MANUAL"
+    },
+    {
+      "case_id": "d03",
+      "query": "Aero110用什么音频编码？",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "aero110"
+        }
+      ],
+      "required_chunks": [
+        "syn_aero110_spec:codec"
+      ],
+      "forbidden_chunks": [],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "PRODUCT_INFO",
+      "topic": "SPEC"
+    },
+    {
+      "case_id": "d04",
+      "query": "Mist20 Plus水箱能装多少水，香薰怎么放？",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "mist20p"
+        }
+      ],
+      "required_chunks": [
+        "syn_mist20p_manual:spec"
+      ],
+      "forbidden_chunks": [],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "USER_GUIDE",
+      "topic": "MANUAL"
+    },
+    {
+      "case_id": "d05",
+      "query": "左边那个听不到了，右边还好，怎么检查？",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "aero100"
+        }
+      ],
+      "required_chunks": [
+        "syn_aero100_trouble:silent"
+      ],
+      "forbidden_chunks": [
+        "syn_aero100_trouble:mic"
+      ],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "TROUBLESHOOTING",
+      "topic": "FAULT"
+    },
+    {
+      "case_id": "d06",
+      "query": "耳塞放回仓里一直没充上电，Aero100 Pro该看哪？",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "aero100p"
+        }
+      ],
+      "required_chunks": [
+        "syn_aero100p_trouble:charge"
+      ],
+      "forbidden_chunks": [],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "TROUBLESHOOTING",
+      "topic": "FAULT"
+    },
+    {
+      "case_id": "d07",
+      "query": "Mist20有风出来但看不到水汽",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "mist20"
+        }
+      ],
+      "required_chunks": [
+        "syn_mist20_trouble:nomist"
+      ],
+      "forbidden_chunks": [
+        "syn_mist20_trouble:wifi"
+      ],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "TROUBLESHOOTING",
+      "topic": "FAULT"
+    },
+    {
+      "case_id": "d08",
+      "query": "Mist20 Plus下面桌子湿了，该查哪几个地方？",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "mist20p"
+        }
+      ],
+      "required_chunks": [
+        "syn_mist20p_trouble:leak"
+      ],
+      "forbidden_chunks": [],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "TROUBLESHOOTING",
+      "topic": "FAULT"
+    },
+    {
+      "case_id": "d09",
+      "query": "Aero100视频声音慢半拍怎么做交叉验证？",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "aero100"
+        }
+      ],
+      "required_chunks": [
+        "syn_aero100_manual:diagnostic"
+      ],
+      "forbidden_chunks": [],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "USER_GUIDE",
+      "topic": "MANUAL"
+    },
+    {
+      "case_id": "d10",
+      "query": "Mist20水雾忽大忽小，自动湿度控制应该如何验证？",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "mist20"
+        }
+      ],
+      "required_chunks": [
+        "syn_mist20_manual:diagnostic"
+      ],
+      "forbidden_chunks": [],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "USER_GUIDE",
+      "topic": "MANUAL"
+    },
+    {
+      "case_id": "d11",
+      "query": "Aero100 Pro网罩脏了能用针捅吗，耳套如何处理？",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "aero100p"
+        }
+      ],
+      "required_chunks": [
+        "syn_aero100p_manual:clean"
+      ],
+      "forbidden_chunks": [],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "USER_GUIDE",
+      "topic": "MANUAL"
+    },
+    {
+      "case_id": "d12",
+      "query": "Mist20搬家能不能带着水运，应该怎么放？",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "mist20"
+        }
+      ],
+      "required_chunks": [
+        "syn_mist20_manual:storage"
+      ],
+      "forbidden_chunks": [],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "USER_GUIDE",
+      "topic": "MANUAL"
+    },
+    {
+      "case_id": "d13",
+      "query": "平台质保咨询要准备什么资料？",
+      "allowed_scopes": [
+        {
+          "scope": "PLATFORM",
+          "scope_key": "synthmall"
+        }
+      ],
+      "required_chunks": [
+        "syn_platform_warranty:evidence"
+      ],
+      "forbidden_chunks": [
+        "syn_platform_return:evidence"
+      ],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "POLICY",
+      "topic": "WARRANTY"
+    },
+    {
+      "case_id": "d14",
+      "query": "平台退换寄回前如何包装？",
+      "allowed_scopes": [
+        {
+          "scope": "PLATFORM",
+          "scope_key": "synthmall"
+        }
+      ],
+      "required_chunks": [
+        "syn_platform_return:packing"
+      ],
+      "forbidden_chunks": [
+        "syn_platform_warranty:privacy"
+      ],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "POLICY",
+      "topic": "RETURN"
+    },
+    {
+      "case_id": "d15",
+      "query": "单侧坏了只送一只耳机可以吗？",
+      "allowed_scopes": [
+        {
+          "scope": "CATEGORY",
+          "scope_key": "audio"
+        }
+      ],
+      "required_chunks": [
+        "syn_category_audio:pair"
+      ],
+      "forbidden_chunks": [
+        "syn_category_furniture:pair"
+      ],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "POLICY",
+      "topic": "WARRANTY"
+    },
+    {
+      "case_id": "d16",
+      "query": "岚音品牌渠道的模拟服务码是什么？",
+      "allowed_scopes": [
+        {
+          "scope": "BRAND",
+          "scope_key": "lanyin"
+        }
+      ],
+      "required_chunks": [
+        "syn_brand_lanyin:channel"
+      ],
+      "forbidden_chunks": [
+        "syn_brand_muye:channel"
+      ],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "SERVICE_INFO",
+      "topic": "WARRANTY"
+    },
+    {
+      "case_id": "d17",
+      "query": "北岸店质保柜台的识别码是什么？",
+      "allowed_scopes": [
+        {
+          "scope": "STORE",
+          "scope_key": "north"
+        }
+      ],
+      "required_chunks": [
+        "syn_store_north:channel"
+      ],
+      "forbidden_chunks": [
+        "syn_store_south:channel"
+      ],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "SERVICE_INFO",
+      "topic": "WARRANTY"
+    },
+    {
+      "case_id": "d18",
+      "query": "南桥店的其他店订单可不可以当购货证明？",
+      "allowed_scopes": [
+        {
+          "scope": "STORE",
+          "scope_key": "south"
+        }
+      ],
+      "required_chunks": [
+        "syn_store_south:receipt"
+      ],
+      "forbidden_chunks": [],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "SERVICE_INFO",
+      "topic": "WARRANTY"
+    },
+    {
+      "case_id": "d19",
+      "query": "Aero100 Pro支持什么编码？",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "aero100p"
+        }
+      ],
+      "required_chunks": [
+        "syn_aero100p_manual:spec",
+        "syn_aero100p_spec:codec"
+      ],
+      "forbidden_chunks": [
+        "syn_aero100_spec:codec"
+      ],
+      "expected_empty": false,
+      "top_k": 5
+    },
+    {
+      "case_id": "d20",
+      "query": "Aero100配对按键时间怎么操作？",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "aero100"
+        },
+        {
+          "scope": "PRODUCT",
+          "scope_key": "aero100p"
+        },
+        {
+          "scope": "CATEGORY",
+          "scope_key": "furniture"
+        }
+      ],
+      "required_chunks": [
+        "syn_aero100_manual:pair"
+      ],
+      "forbidden_chunks": [
+        "syn_aero100p_manual:pair",
+        "syn_category_furniture:pair"
+      ],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "USER_GUIDE",
+      "topic": "MANUAL"
+    },
+    {
+      "case_id": "d21",
+      "query": "耳机蓝牙配对 Aero110触摸多久？",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "aero110"
+        },
+        {
+          "scope": "CATEGORY",
+          "scope_key": "audio"
+        }
+      ],
+      "required_chunks": [
+        "syn_aero110_manual:pair"
+      ],
+      "forbidden_chunks": [
+        "syn_category_furniture:pair",
+        "syn_furniture_desk:reset"
+      ],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "USER_GUIDE",
+      "topic": "MANUAL"
+    },
+    {
+      "case_id": "d22",
+      "query": "耳机外出前核对电压，转换插头有什么限制？",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "aero100"
+        }
+      ],
+      "required_chunks": [
+        "syn_aero100_faq:travel"
+      ],
+      "forbidden_chunks": [
+        "syn_aero100_manual:power"
+      ],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "FAQ",
+      "topic": "USAGE"
+    },
+    {
+      "case_id": "d23",
+      "query": "音频送检怎么记录通话还是播放的问题，平台交接单记什么？",
+      "allowed_scopes": [
+        {
+          "scope": "CATEGORY",
+          "scope_key": "audio"
+        },
+        {
+          "scope": "PLATFORM",
+          "scope_key": "synthmall"
+        }
+      ],
+      "required_chunks": [
+        "syn_category_audio:record",
+        "syn_platform_warranty:handover"
+      ],
+      "forbidden_chunks": [
+        "syn_category_humidity:water"
+      ],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "POLICY",
+      "topic": "WARRANTY"
+    },
+    {
+      "case_id": "d24",
+      "query": "Mist20怎么连接无线网络？",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "mist20"
+        },
+        {
+          "scope": "PRODUCT",
+          "scope_key": "mist20p"
+        }
+      ],
+      "required_chunks": [
+        "syn_mist20_manual:pair"
+      ],
+      "forbidden_chunks": [
+        "syn_mist20p_manual:pair"
+      ],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "USER_GUIDE",
+      "topic": "MANUAL"
+    },
+    {
+      "case_id": "d25",
+      "query": "Aero100更换电池收费多少钱？",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "aero100"
+        }
+      ],
+      "required_chunks": [],
+      "forbidden_chunks": [],
+      "expected_empty": true,
+      "top_k": 5
+    },
+    {
+      "case_id": "d26",
+      "query": "Mist20 Plus固件3.7.2修复了哪些漏洞？",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "mist20p"
+        }
+      ],
+      "required_chunks": [],
+      "forbidden_chunks": [],
+      "expected_empty": true,
+      "top_k": 5
+    },
+    {
+      "case_id": "d27",
+      "query": "岚音周日官方热线具体是多少？",
+      "allowed_scopes": [
+        {
+          "scope": "BRAND",
+          "scope_key": "lanyin"
+        }
+      ],
+      "required_chunks": [],
+      "forbidden_chunks": [],
+      "expected_empty": true,
+      "top_k": 5
+    },
+    {
+      "case_id": "d28",
+      "query": "北极光磁暴与近地卫星轨道倾角的关系",
+      "allowed_scopes": [
+        {
+          "scope": "PLATFORM",
+          "scope_key": "synthmall"
+        }
+      ],
+      "required_chunks": [],
+      "forbidden_chunks": [],
+      "expected_empty": true,
+      "top_k": 5
+    },
+    {
+      "case_id": "d29",
+      "query": "Aero100首次配对按几秒？",
+      "allowed_scopes": [
+        {
+          "scope": "STORE",
+          "scope_key": "missing_store"
+        }
+      ],
+      "required_chunks": [],
+      "forbidden_chunks": [],
+      "expected_empty": true,
+      "top_k": 5
+    },
+    {
+      "case_id": "d30",
+      "query": "恐龙化石放射性同位素测年的校准曲线",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "aero100"
+        }
+      ],
+      "required_chunks": [],
+      "forbidden_chunks": [],
+      "expected_empty": true,
+      "top_k": 5
+    }
+  ]
+}

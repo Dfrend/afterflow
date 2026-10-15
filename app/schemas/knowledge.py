@@ -4,17 +4,19 @@ from pydantic import BaseModel, ConfigDict
 
 
 class KnowledgeType(str, Enum):
-    RETURN_POLICY = "RETURN_POLICY"
-    WARRANTY_POLICY = "WARRANTY_POLICY"
-    PRODUCT_MANUAL = "PRODUCT_MANUAL"
+    POLICY = "POLICY"
+    PRODUCT_INFO = "PRODUCT_INFO"
+    USER_GUIDE = "USER_GUIDE"
     TROUBLESHOOTING = "TROUBLESHOOTING"
+    SERVICE_INFO = "SERVICE_INFO"
     FAQ = "FAQ"
 
 
 class KnowledgeScope(str, Enum):
-    GENERAL = "GENERAL"
+    PLATFORM = "PLATFORM"
     CATEGORY = "CATEGORY"
     BRAND = "BRAND"
+    STORE = "STORE"
     PRODUCT = "PRODUCT"
 
 
@@ -23,10 +25,9 @@ class KnowledgeDocumentRead(BaseModel):
 
     id: str
     title: str
-    type: KnowledgeType
+    knowledge_type: KnowledgeType
+    topic: str | None = None
     scope: KnowledgeScope
-    category: str | None = None
-    brand: str | None = None
-    product_id: int | None = None
+    scope_key: str
     content: str
     source_path: str

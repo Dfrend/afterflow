@@ -47,7 +47,14 @@
 - [Phase 5 Agent Quality](phases/phase5/phase5-agent-quality.md)
 - [Phase 5 Implementation Tasks](phases/phase5/phase5-implementation-tasks.md)
 
+- [Phase 6 文档入口与冻结状态](phases/phase6/README.md)
+- [Phase 6 目标与Exit Criteria](phases/phase6/phase6-grounded-agent-quality.md)
+
 ## Reports
+
+- [T51 Phase 6 最终验收](reports/phase6-final-acceptance-2026-10-15.md)
+- [T50.5 Retrieval鲁棒性](reports/t50_5_retrieval_robustness.md)
+- [T50.6 Agent Scope边界修复](reports/t50_6_agent_scope_boundary.md)
 
 - [T41 Phase 5 端到端验收与冻结依据](reports/t41-phase5-acceptance-2026-09-27.md)
 - [Phase 5 预设计审计](reports/phase5-pre-design-audit-2026-09-27.md)

@@ -9,7 +9,7 @@ from app.core.exceptions import (
     PermissionDenied,
     ResourceNotFound,
 )
-from app.models import AfterSalesCase, AfterSalesStatus, AfterSalesType, OrderStatus
+from app.models import AfterSalesCase, AfterSalesStatus, AfterSalesType, OrderStatus, WarrantyProvider
 from app.repositories.after_sales import AfterSalesRepository
 from app.schemas.after_sales import (
     AfterSalesCaseCreate,
@@ -155,18 +155,13 @@ class AfterSalesService:
             for case in self.repository.list_cases_for_order_item(item.id)
         )
         if after_sales_type == AfterSalesType.WARRANTY_SERVICE:
-            try:
-                product = self.product_service.get_product(item.product_id)
-            except ResourceNotFound:
-                result = EligibilityResult(
-                    decision=EligibilityDecision.MANUAL_REVIEW,
-                    reason="订单商品信息缺失，需人工核实商品质保期限",
-                    warranty_period_status=WarrantyPeriodStatus.UNKNOWN,
-                )
-            else:
-                result = self._check_warranty_eligibility(
-                    order.status, order.delivered_at, product.warranty_months, now,
-                )
+            result = self._check_warranty_eligibility(
+                order.status,
+                order.delivered_at,
+                item.warranty_provider,
+                item.warranty_months,
+                now,
+            )
             if has_effective_case:
                 return result.model_copy(update={
                     "decision": EligibilityDecision.DENY,
@@ -356,6 +351,7 @@ class AfterSalesService:
     def _check_warranty_eligibility(
         order_status: OrderStatus,
         delivered_at: datetime | None,
+        warranty_provider: WarrantyProvider | None,
         warranty_months: int | None,
         now: datetime | None,
     ) -> EligibilityResult:
@@ -381,22 +377,35 @@ class AfterSalesService:
                 warranty_period_status=unknown,
             )
 
+        if warranty_provider is None:
+            return EligibilityResult(
+                decision=EligibilityDecision.MANUAL_REVIEW,
+                reason="订单项未记录质保责任主体，需人工核实",
+                warranty_period_status=unknown,
+            )
+        if warranty_provider == WarrantyProvider.NONE:
+            return EligibilityResult(
+                decision=EligibilityDecision.DENY,
+                reason="订单项未记录可用的长期质保服务",
+                warranty_period_status=WarrantyPeriodStatus.EXPIRED,
+                warranty_expires_at=_as_utc(delivered_at),
+            )
         if warranty_months is None:
             return EligibilityResult(
                 decision=EligibilityDecision.MANUAL_REVIEW,
-                reason="商品未记录基础质保期限，需人工核实",
+                reason="订单项未记录基础质保期限，需人工核实",
                 warranty_period_status=unknown,
             )
         if warranty_months < 0:
             return EligibilityResult(
                 decision=EligibilityDecision.MANUAL_REVIEW,
-                reason="商品质保期限数据无效，需人工核实",
+                reason="订单项质保期限数据无效，需人工核实",
                 warranty_period_status=unknown,
             )
         if warranty_months == 0:
             return EligibilityResult(
                 decision=EligibilityDecision.DENY,
-                reason="商品基础质保期限为 0 个月，不在质保期内",
+                reason="订单项记录的基础质保期限为 0 个月，不在质保期内",
                 warranty_period_status=WarrantyPeriodStatus.EXPIRED,
                 warranty_expires_at=_as_utc(delivered_at),
             )

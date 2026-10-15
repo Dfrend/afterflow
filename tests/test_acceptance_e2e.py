@@ -19,6 +19,7 @@ from app.models import (
     OrderStatus,
     Product,
     User,
+    WarrantyProvider,
 )
 from app.repositories.after_sales import AfterSalesRepository
 from app.repositories.orders import OrderRepository
@@ -88,6 +89,8 @@ class MinimalAfterSalesAcceptanceTests(unittest.TestCase):
                         product=product,
                         quantity=1,
                         unit_price=Decimal(str(product.price)),
+                        warranty_provider=WarrantyProvider.BRAND,
+                        warranty_months=12,
                     )
                 )
                 db.add(order)
@@ -169,10 +172,9 @@ class MinimalAfterSalesAcceptanceTests(unittest.TestCase):
         self.assertEqual(product["brand"], PRODUCTS["earbuds"]["brand"])
         self.assertEqual(product["model"], PRODUCTS["earbuds"]["model"])
         self.assertEqual(product["category"], PRODUCTS["earbuds"]["category"])
-        self.assertEqual(
-            product["warranty_months"],
-            PRODUCTS["earbuds"]["warranty_months"],
-        )
+        self.assertEqual(product["knowledge_key"], PRODUCTS["earbuds"]["knowledge_key"])
+        self.assertEqual(item["warranty_provider"], "BRAND")
+        self.assertEqual(item["warranty_months"], 12)
 
         with self.session_factory() as db:
             service = self._service(db)
@@ -307,14 +309,19 @@ class MinimalAfterSalesAcceptanceTests(unittest.TestCase):
                 )
 
         knowledge = KnowledgeService()
+        from app.schemas.knowledge import KnowledgeScope
+        from app.services.knowledge import stable_scope_key
         related = knowledge.get_related_knowledge(
-            category=PRODUCTS["earbuds"]["category"],
-            brand=PRODUCTS["earbuds"]["brand"],
-            product_id=self.product_id,
+            scope_keys={
+                KnowledgeScope.PLATFORM: "afterflow",
+                KnowledgeScope.CATEGORY: stable_scope_key(PRODUCTS["earbuds"]["category"]),
+                KnowledgeScope.BRAND: stable_scope_key(PRODUCTS["earbuds"]["brand"]),
+                KnowledgeScope.PRODUCT: PRODUCTS["earbuds"]["knowledge_key"],
+            },
         )
         self.assertEqual(
             {document.scope.value for document in related},
-            {"GENERAL", "CATEGORY", "BRAND", "PRODUCT"},
+            {"PLATFORM", "CATEGORY", "BRAND", "PRODUCT"},
         )
         self.assertTrue(all(document.content.strip() for document in related))
 

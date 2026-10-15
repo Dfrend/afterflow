@@ -1,0 +1,6 @@
+{
+  "status": "PASS",
+  "setup": "Existing disposable EvalFixtureService recipe, actual DeepSeek and HTTP APIs",
+  "first_attempt": "Preserved real-e2e-smokes.json; Seed active Conversation stopped preflight before model call",
+  "public_unchanged_after_cleanup": true
+}

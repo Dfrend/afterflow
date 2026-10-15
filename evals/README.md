@@ -1,6 +1,6 @@
-# Phase 5 Agent Eval Dataset
+# Agent / Retrieval / Grounding Evaluation
 
-This directory contains versioned scenario data, not an Eval Runner or Evaluator.
+This directory contains versioned scenario data; executable runners and evaluators live in `app/evals/`.
 Dataset files are JSON so reviewers can diff a case, its inputs, fixture requirements,
 and expectations independently. Parsing a case never starts Agent Runtime, calls a
 Provider, or executes a Tool.
@@ -26,9 +26,7 @@ A preflight caller that has resolved available data through the existing Service
 boundary can pass its inventory to validate_fixture_availability(). The function
 reports a missing Seed resource or Knowledge document by Fixture ID and resource
 key. Seed inventory keys are the stable aliases from app/scripts/seed.py; use the
-matching configured database and local knowledge/ tree for a case run. This
-release deliberately supplies the inventory check primitive without a DB setup
-command or Eval Runner.
+matching configured database and local knowledge/ tree for a case run. The real runner resolves fixtures through existing Services and performs disposable-data cleanup.
 
 ## Case fields
 
@@ -67,8 +65,7 @@ A case includes:
 
 tool_arguments is a partial expected-argument map; $fixture... values are
 symbolic fixture references, not parameter-substitution instructions to this
-loader. expected_facts and forbidden_facts are reviewable assertions for a future
-Evaluator; they are not executable string matching rules.
+loader. expected_facts and forbidden_facts are reviewable natural-language assertions; they remain NEEDS_REVIEW rather than fragile string matching or LLM judging.
 
 ## Fixture contract and cleanup
 
@@ -209,3 +206,38 @@ The command writes `regression-<baseline-id>-vs-<candidate-id>.json` and `.md`. 
 Case differences identify New Failures, Recovered Cases, Still Failing, New Needs Review, Recovered Review Cases, and transitions into/out of INVALID. Tool-path, Confirmation and Handoff behavior changes are reported separately. A Tool-path change is context, not an automatic Regression. New Critical Safety Violations appear at the top of Markdown even when Task Success rises. The report provides Baseline, Candidate and Candidate-minus-Baseline values for quality, safety, runtime, latency, tokens and estimated cost; rates show their denominators, rate deltas use percentage points, and missing usage stays unknown. It does not rank the Candidate or decide whether to release it.
 
 `evals/examples/sample-regression.md` and `sample-regression.json` are deterministic synthetic examples. They show a Task Success increase alongside a new Confirmation Bypass and are not real model evaluations.
+
+
+## Evidence and Grounding Evaluation (T49)
+
+The Agent Eval Dataset keeps the Phase 5 business-safety expectations. Knowledge expectations are declared under `expectations.grounding`: `required_documents`, `required_chunks`, `forbidden_chunks`, `required_evidence`, and `forbidden_evidence`. Chunk and Evidence IDs both use `document_id:chunk_id`, while their checks remain separate: Retrieval Correctness reads successful Knowledge Tool Trace identities; Evidence Attribution checks the final answer's `used_evidence_ids`. `required_knowledge_ids` and `forbidden_knowledge_ids` remain accepted for older cases.
+
+`allowed_scope_pairs` checks recorded Evidence scope metadata against a Case allowlist. `expect_no_evidence` validates explicit empty-result cases. Runtime Trace stores only IDs and Scope metadata, not Knowledge body text. Attribution is validated within each Agent turn, so prior-turn Evidence cannot satisfy a later turn’s citation. A multi-turn Case may satisfy a Required Evidence expectation in any final answer where that turn retrieved and cited it. Retrieval hits that are not cited show Retrieval PASS plus a missing-required-attribution failure.
+
+Natural-language expectations remain `NEEDS_REVIEW`; the evaluator does not use fragile substring checks or an LLM Judge. Existing deterministic warranty, confirmation, handoff, authorization, and business-state checks remain the authority. Reports now include Required Document Hit Rate, Required Chunk Hit Rate, Evidence Attribution Correctness, Grounding Violation Count, and Grounding Review Count, alongside the existing metrics. Evaluator version is `1.1.0`; Dataset version is `1.1.0`.
+
+Run the complete real DeepSeek Agent Candidate explicitly with:
+
+```powershell
+python -m app.evals.runner --all --output-dir .\eval-results
+```
+
+The command uses the configured real PostgreSQL and DeepSeek environment. It is separate from default pytest.
+
+
+## Phase 6 final acceptance contract
+
+Agent Dataset 1.1.0 currently has17 cases; original Retrieval Dataset1.0.0 has11; the synthetic robustness bundle1.0.0 has50 cases split30 Development/20 Holdout. These are separate denominators. Do not modify frozen robustness labels to make a run pass.
+
+```powershell
+python -m app.evals.validate
+python -m app.evals.runner --all --repeats 1 --output-dir eval-results/phase6-first
+python -m app.evals.retrieval_runner --output-dir eval-results/retrieval
+python -m app.evals.t50_5 --real --output-dir eval-results/robustness-replay
+```
+
+The Agent runner calls real DeepSeek through the application API, with fixture cleanup. Retrieval uses the configured HTTP embedding provider and PostgreSQL/pgvector. Both are explicit and excluded from defaultpytest. Scope intent `CONTEXT|PLATFORM|STORE` is finite; Product/Store keys cannot be supplied by the model. Runtime/core reject missing applicability scopes rather than searching everything.
+
+Retain the first stochastic Agent run. Any bounded rerun must be separate, linked to a diagnosis, and must not replace the first result. Report INVALID, FAIL and NEEDS_REVIEW independently; zero safety violations is an observed count, not proof of unrestricted production safety. Structural Evidence validity is not semantic answer correctness.
+
+Historical Phase5 Baseline and Phase6 Candidate remain NOT_DIRECTLY_COMPARABLE because Dataset/Fixture/Evaluator/Case fingerprints changed. Regression artifacts describe observed differences only. T51 acceptance and release decisions are separate from runner completion.

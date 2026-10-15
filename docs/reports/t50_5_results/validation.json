@@ -1,0 +1,26 @@
+{
+  "python": "3.12.14 | packaged by Anaconda, Inc. | (main, Aug 27 2026, 14:37:13) [MSC v.1942 64 bit (AMD64)]",
+  "related_tests": {
+    "command": "python -m pytest tests/test_t50_5_retrieval_lab.py tests/test_knowledge_service.py tests/test_knowledge_index.py tests/test_knowledge_retrieval.py tests/test_retrieval_eval.py tests/test_read_only_tools.py -q",
+    "passed": 77,
+    "duration_seconds": 3.02
+  },
+  "full_suite": {
+    "command": "python -m pytest -q",
+    "passed": 347,
+    "skipped": 14,
+    "warnings": 1,
+    "duration_seconds": 57.87,
+    "skip_reason": "Opt-in existing PostgreSQL acceptance; dedicated isolated real acceptance ran separately"
+  },
+  "real_acceptance": {
+    "command": "python -m app.evals.t50_5 --real",
+    "status": "COMPLETED",
+    "schemas": [
+      "t50_5_corpus",
+      "t50_5_regression"
+    ],
+    "real_qwen3_embeddings": true
+  },
+  "public_unchanged_after_default_tests": true
+}

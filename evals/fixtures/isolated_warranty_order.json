@@ -7,6 +7,7 @@
     ]
   },
   "knowledge": {
+    "product_scope_keys": {"earbuds": "seed_wireless_earbuds"},
     "required_ids": [
       "seed_wireless_earbuds_troubleshooting",
       "seed_wireless_earbuds_warranty_policy"
@@ -17,7 +18,9 @@
     "product": "earbuds",
     "order_status": "DELIVERED",
     "delivered_days_ago": 180,
-    "order_items": 1
+    "order_items": 1,
+    "warranty_provider": "BRAND",
+    "warranty_months": 12
   },
   "conversation": {
     "initial_status": "AGENT_ACTIVE",

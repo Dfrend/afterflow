@@ -92,14 +92,15 @@ class HumanReviewTests(unittest.TestCase):
             if with_order:
                 product = Product(
                     name="Review Product", category="Electronics",
-                    price=Decimal("49.00"), warranty_months=12,
+                    price=Decimal("49.00"),
                 )
                 order = Order(
                     user_id=owner_id, status=OrderStatus.DELIVERED,
                     total_amount=Decimal("49.00"), delivered_at=datetime.now(timezone.utc),
                 )
                 item = OrderItem(order=order, product=product, quantity=1,
-                                 unit_price=Decimal("49.00"))
+                                 unit_price=Decimal("49.00"), warranty_provider="BRAND",
+                                 warranty_months=12)
                 db.add_all((product, order, item))
                 db.flush()
                 order_item_id = item.id
@@ -624,7 +625,7 @@ class HumanReviewTests(unittest.TestCase):
         with self.factory() as db:
             foreign_product = Product(
                 name="Foreign Product", category="Electronics",
-                price=Decimal("20.00"), warranty_months=12,
+                price=Decimal("20.00"),
             )
             foreign_order = Order(
                 user_id=2, status=OrderStatus.DELIVERED,
@@ -632,7 +633,8 @@ class HumanReviewTests(unittest.TestCase):
             )
             foreign_item = OrderItem(
                 order=foreign_order, product=foreign_product, quantity=1,
-                unit_price=Decimal("20.00"),
+                unit_price=Decimal("20.00"), warranty_provider="BRAND",
+                warranty_months=12,
             )
             db.add_all((foreign_product, foreign_order, foreign_item))
             db.flush()

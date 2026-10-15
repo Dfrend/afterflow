@@ -1,0 +1,20 @@
+{
+  "document_count": 10,
+  "chunk_count": 14,
+  "rebuild_count": 2,
+  "stable_identities": true,
+  "stable_content_metadata": true,
+  "stale_sentinel_removed": true,
+  "duplicate_or_residual_chunks": 0,
+  "embedding_dimensions": 1024,
+  "postgresql": "PostgreSQL 16.15 (Debian 16.15-1.pgdg12+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+  "pgvector": "0.8.6",
+  "schema": "t50_5_regression",
+  "indexes": [
+    "ix_kci_embedding_hnsw",
+    "ix_kci_knowledge_scope",
+    "ix_kci_lexical_gin",
+    "knowledge_chunk_indexes_pkey"
+  ],
+  "embedding_type": "vector(1024)"
+}

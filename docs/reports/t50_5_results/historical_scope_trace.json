@@ -1,0 +1,151 @@
+{
+  "source_path": "eval-results/eval-run-72f142dc-80f5-4c2f-be62-d98651a9c5ba.json",
+  "source_sha256": "93c42bbf683e5ce7b08a327c098f1753fbf1c4b4ff7ecdb5a4eb505d53037940",
+  "case_id": "earbud_manual_pairing",
+  "run_id": 100,
+  "started_at": "2026-09-29T11:44:39.539042+00:00",
+  "tool_sequence": [
+    {
+      "step_no": 1,
+      "tool_name": "search_knowledge",
+      "evaluation_facts": {
+        "arguments": {
+          "knowledge_type": "USER_GUIDE",
+          "topic": null,
+          "top_k": null
+        },
+        "result": {
+          "document_ids": [
+            "seed_wireless_earbuds_manual",
+            "furniture_lift_chair_manual_example"
+          ],
+          "chunk_ids": [
+            "seed_wireless_earbuds_使用说明",
+            "升降椅安装说明"
+          ],
+          "evidence_ids": [
+            "seed_wireless_earbuds_manual:seed_wireless_earbuds_使用说明",
+            "furniture_lift_chair_manual_example:升降椅安装说明"
+          ],
+          "retrieval_method": null,
+          "retrieval_methods": [
+            "HYBRID",
+            "LEXICAL"
+          ],
+          "knowledge_types": [
+            "USER_GUIDE"
+          ],
+          "evidence_scopes": [
+            {
+              "evidence_id": "seed_wireless_earbuds_manual:seed_wireless_earbuds_使用说明",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds"
+            },
+            {
+              "evidence_id": "furniture_lift_chair_manual_example:升降椅安装说明",
+              "scope": "CATEGORY",
+              "scope_key": "furniture"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "step_no": 2,
+      "tool_name": "list_user_orders",
+      "evaluation_facts": {
+        "arguments": {},
+        "result": {
+          "orders": [
+            {
+              "order_id": 4,
+              "order_status": "DELIVERED",
+              "items": [
+                {
+                  "order_item_id": 4,
+                  "product_id": 4,
+                  "product_name": "Seed Laptop Stand",
+                  "product_model": "BS-09",
+                  "product_knowledge_key": "seed_laptop_stand",
+                  "warranty_provider": "STORE",
+                  "warranty_months": 12,
+                  "store_key": "seed_baseus_store"
+                }
+              ]
+            },
+            {
+              "order_id": 5,
+              "order_status": "DELIVERED",
+              "items": [
+                {
+                  "order_item_id": 5,
+                  "product_id": 5,
+                  "product_name": "Seed Mechanical Keyboard",
+                  "product_model": "K8 Pro",
+                  "product_knowledge_key": "seed_mechanical_keyboard",
+                  "warranty_provider": "BRAND",
+                  "warranty_months": 24,
+                  "store_key": null
+                }
+              ]
+            },
+            {
+              "order_id": 7,
+              "order_status": "DELIVERED",
+              "items": [
+                {
+                  "order_item_id": 7,
+                  "product_id": 2,
+                  "product_name": "Seed Wireless Earbuds",
+                  "product_model": "Redmi Buds 5 Pro",
+                  "product_knowledge_key": "seed_wireless_earbuds",
+                  "warranty_provider": "BRAND",
+                  "warranty_months": 12,
+                  "store_key": null
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "step_no": 3,
+      "tool_name": "get_related_knowledge",
+      "evaluation_facts": {
+        "arguments": {
+          "product_id": 2,
+          "order_item_id": null,
+          "knowledge_type": "USER_GUIDE",
+          "topic": null
+        },
+        "result": {
+          "document_ids": [
+            "seed_wireless_earbuds_manual"
+          ],
+          "chunk_ids": [
+            "seed_wireless_earbuds_使用说明"
+          ],
+          "evidence_ids": [
+            "seed_wireless_earbuds_manual:seed_wireless_earbuds_使用说明"
+          ],
+          "retrieval_method": "METADATA",
+          "retrieval_methods": [
+            "METADATA"
+          ],
+          "knowledge_types": [
+            "USER_GUIDE"
+          ],
+          "evidence_scopes": [
+            {
+              "evidence_id": "seed_wireless_earbuds_manual:seed_wireless_earbuds_使用说明",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "limitation": "Historical trace omits query text and trusted_scope inputs; empty context inferred from tool order and current source, not directly observed historical field."
+}

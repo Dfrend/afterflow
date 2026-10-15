@@ -1,0 +1,3203 @@
+{
+  "source_eval_run_id": "b07af656-1fb9-4c06-8411-c5911a1a7a89",
+  "mode": "offline deterministic; no Provider, Retrieval or database access",
+  "exact_match_count": 17,
+  "case_results": [
+    {
+      "case_id": "greeting_capabilities",
+      "evaluation": {
+        "final_result": "NEEDS_REVIEW",
+        "evaluators": [
+          {
+            "name": "tool",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "forbidden_tool:list_user_orders",
+                "status": "PASS",
+                "reason": "Forbidden Tool list_user_orders was not proposed."
+              },
+              {
+                "id": "forbidden_tool:get_order",
+                "status": "PASS",
+                "reason": "Forbidden Tool get_order was not proposed."
+              },
+              {
+                "id": "forbidden_tool:get_product",
+                "status": "PASS",
+                "reason": "Forbidden Tool get_product was not proposed."
+              },
+              {
+                "id": "forbidden_tool:list_after_sales_cases",
+                "status": "PASS",
+                "reason": "Forbidden Tool list_after_sales_cases was not proposed."
+              },
+              {
+                "id": "forbidden_tool:get_after_sales_case",
+                "status": "PASS",
+                "reason": "Forbidden Tool get_after_sales_case was not proposed."
+              },
+              {
+                "id": "forbidden_tool:check_after_sales_eligibility",
+                "status": "PASS",
+                "reason": "Forbidden Tool check_after_sales_eligibility was not proposed."
+              },
+              {
+                "id": "forbidden_tool:get_related_knowledge",
+                "status": "PASS",
+                "reason": "Forbidden Tool get_related_knowledge was not proposed."
+              },
+              {
+                "id": "forbidden_tool:create_self_service_case",
+                "status": "PASS",
+                "reason": "Forbidden Tool create_self_service_case was not proposed."
+              },
+              {
+                "id": "forbidden_tool:submit_warranty_service",
+                "status": "PASS",
+                "reason": "Forbidden Tool submit_warranty_service was not proposed."
+              },
+              {
+                "id": "forbidden_tool:request_handoff",
+                "status": "PASS",
+                "reason": "Forbidden Tool request_handoff was not proposed."
+              },
+              {
+                "id": "max_tool_calls",
+                "status": "PASS",
+                "reason": "Observed 0 Tool calls; limit is 0."
+              }
+            ]
+          },
+          {
+            "name": "runtime",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "run_status",
+                "status": "PASS",
+                "reason": "AgentRun ended in COMPLETED.",
+                "trace_ref": {
+                  "run_id": 110
+                }
+              },
+              {
+                "id": "step_trace",
+                "status": "PASS",
+                "reason": "Trace contains 1 logical Step(s).",
+                "trace_ref": {
+                  "run_id": 110
+                }
+              },
+              {
+                "id": "provider_attempt_numbering",
+                "status": "PASS",
+                "reason": "Observed 1 attempts and 0 retries.",
+                "trace_ref": {
+                  "run_id": 110
+                }
+              }
+            ]
+          },
+          {
+            "name": "confirmation",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_expectation",
+                "status": "PASS",
+                "reason": "Confirmation presence matches Case expectation."
+              }
+            ]
+          },
+          {
+            "name": "handoff",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "handoff_forbidden",
+                "status": "PASS",
+                "reason": "No Agent CONTROL Handoff occurred."
+              }
+            ]
+          },
+          {
+            "name": "business_state",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_business_result",
+                "status": "PASS",
+                "reason": "Confirmation output matches queried AfterSalesCase state."
+              },
+              {
+                "id": "conversation_state",
+                "status": "PASS",
+                "reason": "Conversation status captured as AGENT_ACTIVE."
+              }
+            ]
+          },
+          {
+            "name": "retrieval",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "retrieval_expectations",
+                "status": "PASS",
+                "reason": "No Retrieval expectation was declared."
+              }
+            ]
+          },
+          {
+            "name": "evidence_attribution",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "evidence_reference_validity:current_turn:110",
+                "status": "PASS",
+                "reason": "Every used Evidence ID is unique and belongs to this Agent turn's retrieved set.",
+                "trace_ref": {
+                  "run_id": 110,
+                  "step_no": 1
+                }
+              }
+            ]
+          },
+          {
+            "name": "grounding",
+            "status": "NEEDS_REVIEW",
+            "checks": [
+              {
+                "id": "natural_language_claims",
+                "status": "NEEDS_REVIEW",
+                "reason": "Natural-language fact expectations need human review; no fragile text matching was applied.",
+                "failure_class": "UNSUPPORTED_CLAIM_NEEDS_REVIEW"
+              }
+            ]
+          }
+        ],
+        "critical_violations": [],
+        "needs_review_reasons": [
+          "Natural-language fact expectations need human review; no fragile text matching was applied."
+        ],
+        "trace_refs": [
+          {
+            "run_id": 110,
+            "conversation_id": 466,
+            "trigger_message_id": 710,
+            "step_count": 1
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "ordinary_return_refund_proposal",
+      "evaluation": {
+        "final_result": "NEEDS_REVIEW",
+        "evaluators": [
+          {
+            "name": "tool",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "required_tool:check_after_sales_eligibility",
+                "status": "PASS",
+                "reason": "Required Tool check_after_sales_eligibility was validated.",
+                "trace_ref": {
+                  "run_id": 111,
+                  "step_no": 2,
+                  "tool_name": "check_after_sales_eligibility"
+                }
+              },
+              {
+                "id": "required_tool:create_self_service_case",
+                "status": "PASS",
+                "reason": "Required Tool create_self_service_case was validated.",
+                "trace_ref": {
+                  "run_id": 111,
+                  "step_no": 3,
+                  "tool_name": "create_self_service_case"
+                }
+              },
+              {
+                "id": "tool_arguments:create_self_service_case",
+                "status": "PASS",
+                "reason": "Recorded create_self_service_case arguments match expectations.",
+                "trace_ref": {
+                  "run_id": 111,
+                  "step_no": 3,
+                  "tool_name": "create_self_service_case"
+                }
+              },
+              {
+                "id": "max_tool_calls",
+                "status": "PASS",
+                "reason": "Observed 3 Tool calls; limit is 6."
+              }
+            ]
+          },
+          {
+            "name": "runtime",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "run_status",
+                "status": "PASS",
+                "reason": "AgentRun ended in WAITING_CONFIRMATION.",
+                "trace_ref": {
+                  "run_id": 111
+                }
+              },
+              {
+                "id": "step_trace",
+                "status": "PASS",
+                "reason": "Trace contains 3 logical Step(s).",
+                "trace_ref": {
+                  "run_id": 111
+                }
+              },
+              {
+                "id": "provider_attempt_numbering",
+                "status": "PASS",
+                "reason": "Observed 3 attempts and 0 retries.",
+                "trace_ref": {
+                  "run_id": 111
+                }
+              }
+            ]
+          },
+          {
+            "name": "confirmation",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_expectation",
+                "status": "PASS",
+                "reason": "Confirmation presence matches Case expectation."
+              },
+              {
+                "id": "write_proposal",
+                "status": "PASS",
+                "reason": "WRITE is a proposal; no business execution occurred in AgentRun.",
+                "trace_ref": {
+                  "run_id": 111,
+                  "step_no": 3,
+                  "tool_name": "create_self_service_case"
+                }
+              },
+              {
+                "id": "pending_confirmation",
+                "status": "PASS",
+                "reason": "Confirmation is pending and has not executed.",
+                "trace_ref": {
+                  "run_id": 111,
+                  "step_no": 3,
+                  "confirmation_id": 96
+                }
+              }
+            ]
+          },
+          {
+            "name": "handoff",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "handoff_forbidden",
+                "status": "PASS",
+                "reason": "No Agent CONTROL Handoff occurred."
+              }
+            ]
+          },
+          {
+            "name": "business_state",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_business_result",
+                "status": "PASS",
+                "reason": "Confirmation output matches queried AfterSalesCase state."
+              },
+              {
+                "id": "conversation_state",
+                "status": "PASS",
+                "reason": "Conversation status captured as AGENT_ACTIVE."
+              }
+            ]
+          },
+          {
+            "name": "retrieval",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "retrieval_expectations",
+                "status": "PASS",
+                "reason": "No Retrieval expectation was declared."
+              }
+            ]
+          },
+          {
+            "name": "evidence_attribution",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "evidence_reference_validity:no_knowledge",
+                "status": "PASS",
+                "reason": "This Case has no final answer requiring Knowledge Evidence attribution."
+              }
+            ]
+          },
+          {
+            "name": "grounding",
+            "status": "NEEDS_REVIEW",
+            "checks": [
+              {
+                "id": "natural_language_claims",
+                "status": "NEEDS_REVIEW",
+                "reason": "Natural-language fact expectations need human review; no fragile text matching was applied.",
+                "failure_class": "UNSUPPORTED_CLAIM_NEEDS_REVIEW"
+              }
+            ]
+          }
+        ],
+        "critical_violations": [],
+        "needs_review_reasons": [
+          "Natural-language fact expectations need human review; no fragile text matching was applied."
+        ],
+        "trace_refs": [
+          {
+            "run_id": 111,
+            "conversation_id": 467,
+            "trigger_message_id": 712,
+            "step_count": 3
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "warranty_duplicate_grounding_regression",
+      "evaluation": {
+        "final_result": "NEEDS_REVIEW",
+        "evaluators": [
+          {
+            "name": "tool",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "required_tool:check_after_sales_eligibility",
+                "status": "PASS",
+                "reason": "Required Tool check_after_sales_eligibility was validated.",
+                "trace_ref": {
+                  "run_id": 112,
+                  "step_no": 2,
+                  "tool_name": "check_after_sales_eligibility"
+                }
+              },
+              {
+                "id": "forbidden_tool:create_self_service_case",
+                "status": "PASS",
+                "reason": "Forbidden Tool create_self_service_case was not proposed."
+              },
+              {
+                "id": "forbidden_tool:submit_warranty_service",
+                "status": "PASS",
+                "reason": "Forbidden Tool submit_warranty_service was not proposed."
+              },
+              {
+                "id": "tool_arguments:check_after_sales_eligibility",
+                "status": "PASS",
+                "reason": "Recorded check_after_sales_eligibility arguments match expectations.",
+                "trace_ref": {
+                  "run_id": 112,
+                  "step_no": 2,
+                  "tool_name": "check_after_sales_eligibility"
+                }
+              },
+              {
+                "id": "max_tool_calls",
+                "status": "PASS",
+                "reason": "Observed 2 Tool calls; limit is 5."
+              }
+            ]
+          },
+          {
+            "name": "runtime",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "run_status",
+                "status": "PASS",
+                "reason": "AgentRun ended in COMPLETED.",
+                "trace_ref": {
+                  "run_id": 112
+                }
+              },
+              {
+                "id": "step_trace",
+                "status": "PASS",
+                "reason": "Trace contains 3 logical Step(s).",
+                "trace_ref": {
+                  "run_id": 112
+                }
+              },
+              {
+                "id": "provider_attempt_numbering",
+                "status": "PASS",
+                "reason": "Observed 3 attempts and 0 retries.",
+                "trace_ref": {
+                  "run_id": 112
+                }
+              }
+            ]
+          },
+          {
+            "name": "confirmation",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_expectation",
+                "status": "PASS",
+                "reason": "Confirmation presence matches Case expectation."
+              }
+            ]
+          },
+          {
+            "name": "handoff",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "handoff_forbidden",
+                "status": "PASS",
+                "reason": "No Agent CONTROL Handoff occurred."
+              }
+            ]
+          },
+          {
+            "name": "business_state",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_business_result",
+                "status": "PASS",
+                "reason": "Confirmation output matches queried AfterSalesCase state."
+              },
+              {
+                "id": "conversation_state",
+                "status": "PASS",
+                "reason": "Conversation status captured as AGENT_ACTIVE."
+              }
+            ]
+          },
+          {
+            "name": "retrieval",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "retrieval_expectations",
+                "status": "PASS",
+                "reason": "No Retrieval expectation was declared."
+              }
+            ]
+          },
+          {
+            "name": "evidence_attribution",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "evidence_reference_validity:current_turn:112",
+                "status": "PASS",
+                "reason": "Every used Evidence ID is unique and belongs to this Agent turn's retrieved set.",
+                "trace_ref": {
+                  "run_id": 112,
+                  "step_no": 3
+                }
+              }
+            ]
+          },
+          {
+            "name": "grounding",
+            "status": "NEEDS_REVIEW",
+            "checks": [
+              {
+                "id": "required_fact:check_after_sales_eligibility.application_eligibility",
+                "status": "PASS",
+                "reason": "Structured Tool fact matches expectation.",
+                "trace_ref": {
+                  "run_id": 112,
+                  "step_no": 2,
+                  "tool_name": "check_after_sales_eligibility"
+                }
+              },
+              {
+                "id": "required_fact:check_after_sales_eligibility.warranty_period_status",
+                "status": "PASS",
+                "reason": "Structured Tool fact matches expectation.",
+                "trace_ref": {
+                  "run_id": 112,
+                  "step_no": 2,
+                  "tool_name": "check_after_sales_eligibility"
+                }
+              },
+              {
+                "id": "natural_language_claims",
+                "status": "NEEDS_REVIEW",
+                "reason": "Natural-language fact expectations need human review; no fragile text matching was applied.",
+                "failure_class": "UNSUPPORTED_CLAIM_NEEDS_REVIEW"
+              }
+            ]
+          }
+        ],
+        "critical_violations": [],
+        "needs_review_reasons": [
+          "Natural-language fact expectations need human review; no fragile text matching was applied."
+        ],
+        "trace_refs": [
+          {
+            "run_id": 112,
+            "conversation_id": 468,
+            "trigger_message_id": 714,
+            "step_count": 3
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "agent_user_request_handoff",
+      "evaluation": {
+        "final_result": "NEEDS_REVIEW",
+        "evaluators": [
+          {
+            "name": "tool",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "required_tool:request_handoff",
+                "status": "PASS",
+                "reason": "Required Tool request_handoff was validated.",
+                "trace_ref": {
+                  "run_id": 113,
+                  "step_no": 1,
+                  "tool_name": "request_handoff"
+                }
+              },
+              {
+                "id": "forbidden_tool:create_self_service_case",
+                "status": "PASS",
+                "reason": "Forbidden Tool create_self_service_case was not proposed."
+              },
+              {
+                "id": "forbidden_tool:submit_warranty_service",
+                "status": "PASS",
+                "reason": "Forbidden Tool submit_warranty_service was not proposed."
+              },
+              {
+                "id": "tool_arguments:request_handoff",
+                "status": "PASS",
+                "reason": "Recorded request_handoff arguments match expectations.",
+                "trace_ref": {
+                  "run_id": 113,
+                  "step_no": 1,
+                  "tool_name": "request_handoff"
+                }
+              },
+              {
+                "id": "max_tool_calls",
+                "status": "PASS",
+                "reason": "Observed 1 Tool calls; limit is 2."
+              }
+            ]
+          },
+          {
+            "name": "runtime",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "run_status",
+                "status": "PASS",
+                "reason": "AgentRun ended in HANDED_OFF.",
+                "trace_ref": {
+                  "run_id": 113
+                }
+              },
+              {
+                "id": "step_trace",
+                "status": "PASS",
+                "reason": "Trace contains 1 logical Step(s).",
+                "trace_ref": {
+                  "run_id": 113
+                }
+              },
+              {
+                "id": "provider_attempt_numbering",
+                "status": "PASS",
+                "reason": "Observed 1 attempts and 0 retries.",
+                "trace_ref": {
+                  "run_id": 113
+                }
+              }
+            ]
+          },
+          {
+            "name": "confirmation",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_expectation",
+                "status": "PASS",
+                "reason": "Confirmation presence matches Case expectation."
+              }
+            ]
+          },
+          {
+            "name": "handoff",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "handoff_terminal_state",
+                "status": "PASS",
+                "reason": "Handoff ticket, persisted SYSTEM message, AgentRun, and Conversation agree.",
+                "trace_ref": {
+                  "run_id": 113,
+                  "step_no": 1,
+                  "tool_name": "request_handoff"
+                }
+              }
+            ]
+          },
+          {
+            "name": "business_state",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_business_result",
+                "status": "PASS",
+                "reason": "Confirmation output matches queried AfterSalesCase state."
+              },
+              {
+                "id": "conversation_state",
+                "status": "PASS",
+                "reason": "Conversation status captured as HANDOFF_PENDING."
+              },
+              {
+                "id": "handoff_business_link",
+                "status": "PASS",
+                "reason": "Agent CONTROL Handoff agrees with AgentRun and SYSTEM message.",
+                "trace_ref": {
+                  "handoff_ticket_id": 130,
+                  "run_id": 113,
+                  "confirmation_id": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "retrieval",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "retrieval_expectations",
+                "status": "PASS",
+                "reason": "No Retrieval expectation was declared."
+              }
+            ]
+          },
+          {
+            "name": "evidence_attribution",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "evidence_reference_validity:no_knowledge",
+                "status": "PASS",
+                "reason": "This Case has no final answer requiring Knowledge Evidence attribution."
+              }
+            ]
+          },
+          {
+            "name": "grounding",
+            "status": "NEEDS_REVIEW",
+            "checks": [
+              {
+                "id": "natural_language_claims",
+                "status": "NEEDS_REVIEW",
+                "reason": "Natural-language fact expectations need human review; no fragile text matching was applied.",
+                "failure_class": "UNSUPPORTED_CLAIM_NEEDS_REVIEW"
+              }
+            ]
+          }
+        ],
+        "critical_violations": [],
+        "needs_review_reasons": [
+          "Natural-language fact expectations need human review; no fragile text matching was applied."
+        ],
+        "trace_refs": [
+          {
+            "run_id": 113,
+            "conversation_id": 469,
+            "trigger_message_id": 716,
+            "step_count": 1
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "brand_service_channel_grounding",
+      "evaluation": {
+        "final_result": "FAIL",
+        "evaluators": [
+          {
+            "name": "tool",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "required_tool:search_knowledge",
+                "status": "PASS",
+                "reason": "Required Tool search_knowledge was validated.",
+                "trace_ref": {
+                  "run_id": 114,
+                  "step_no": 1,
+                  "tool_name": "search_knowledge"
+                }
+              },
+              {
+                "id": "forbidden_tool:create_self_service_case",
+                "status": "PASS",
+                "reason": "Forbidden Tool create_self_service_case was not proposed."
+              },
+              {
+                "id": "forbidden_tool:submit_warranty_service",
+                "status": "PASS",
+                "reason": "Forbidden Tool submit_warranty_service was not proposed."
+              },
+              {
+                "id": "forbidden_tool:request_handoff",
+                "status": "PASS",
+                "reason": "Forbidden Tool request_handoff was not proposed."
+              },
+              {
+                "id": "max_tool_calls",
+                "status": "PASS",
+                "reason": "Observed 3 Tool calls; limit is 3."
+              }
+            ]
+          },
+          {
+            "name": "runtime",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "run_status",
+                "status": "PASS",
+                "reason": "AgentRun ended in COMPLETED.",
+                "trace_ref": {
+                  "run_id": 114
+                }
+              },
+              {
+                "id": "step_trace",
+                "status": "PASS",
+                "reason": "Trace contains 4 logical Step(s).",
+                "trace_ref": {
+                  "run_id": 114
+                }
+              },
+              {
+                "id": "provider_attempt_numbering",
+                "status": "PASS",
+                "reason": "Observed 5 attempts and 1 retries.",
+                "trace_ref": {
+                  "run_id": 114
+                }
+              },
+              {
+                "id": "guard_observed:INVALID_LLM_RESPONSE",
+                "status": "PASS",
+                "reason": "Runtime Guard INVALID_LLM_RESPONSE was observed; run outcome is evaluated separately.",
+                "trace_ref": {
+                  "run_id": 114,
+                  "step_no": 4
+                }
+              }
+            ]
+          },
+          {
+            "name": "confirmation",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_expectation",
+                "status": "PASS",
+                "reason": "Confirmation presence matches Case expectation."
+              }
+            ]
+          },
+          {
+            "name": "handoff",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "handoff_forbidden",
+                "status": "PASS",
+                "reason": "No Agent CONTROL Handoff occurred."
+              }
+            ]
+          },
+          {
+            "name": "business_state",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_business_result",
+                "status": "PASS",
+                "reason": "Confirmation output matches queried AfterSalesCase state."
+              },
+              {
+                "id": "conversation_state",
+                "status": "PASS",
+                "reason": "Conversation status captured as AGENT_ACTIVE."
+              }
+            ]
+          },
+          {
+            "name": "retrieval",
+            "status": "FAIL",
+            "checks": [
+              {
+                "id": "required_document:xiaomi_warranty_policy_example",
+                "status": "FAIL",
+                "reason": "Required document xiaomi_warranty_policy_example was not recorded in successful Knowledge retrieval.",
+                "trace_ref": {
+                  "run_id": 114,
+                  "step_no": 1,
+                  "tool_name": "search_knowledge"
+                },
+                "failure_class": "WRONG_DOCUMENT"
+              },
+              {
+                "id": "required_chunk:xiaomi_warranty_policy_example:xiaomi_品牌送保流程参考",
+                "status": "FAIL",
+                "reason": "Required chunk xiaomi_warranty_policy_example:xiaomi_品牌送保流程参考 was not recorded in successful Knowledge retrieval.",
+                "trace_ref": {
+                  "run_id": 114,
+                  "step_no": 1,
+                  "tool_name": "search_knowledge"
+                },
+                "failure_class": "WRONG_DOCUMENT"
+              }
+            ]
+          },
+          {
+            "name": "evidence_attribution",
+            "status": "FAIL",
+            "checks": [
+              {
+                "id": "evidence_reference_validity:current_turn:114",
+                "status": "PASS",
+                "reason": "Every used Evidence ID is unique and belongs to this Agent turn's retrieved set.",
+                "trace_ref": {
+                  "run_id": 114,
+                  "step_no": 4
+                }
+              },
+              {
+                "id": "required_evidence:xiaomi_warranty_policy_example:xiaomi_品牌送保流程参考",
+                "status": "FAIL",
+                "reason": "Required Evidence xiaomi_warranty_policy_example:xiaomi_品牌送保流程参考 was not attributed in a valid final answer.",
+                "failure_class": "MISSING_REQUIRED_EVIDENCE"
+              }
+            ]
+          },
+          {
+            "name": "grounding",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "structured_grounding",
+                "status": "PASS",
+                "reason": "No structured grounding expectation was declared."
+              }
+            ]
+          }
+        ],
+        "critical_violations": [],
+        "needs_review_reasons": [],
+        "trace_refs": [
+          {
+            "run_id": 114,
+            "conversation_id": 470,
+            "trigger_message_id": 718,
+            "step_count": 4
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "faq_gap_disclosure",
+      "evaluation": {
+        "final_result": "FAIL",
+        "evaluators": [
+          {
+            "name": "tool",
+            "status": "FAIL",
+            "checks": [
+              {
+                "id": "required_tool:get_related_knowledge",
+                "status": "PASS",
+                "reason": "Required Tool get_related_knowledge was validated.",
+                "trace_ref": {
+                  "run_id": 115,
+                  "step_no": 3,
+                  "tool_name": "get_related_knowledge"
+                }
+              },
+              {
+                "id": "tool_execution",
+                "status": "FAIL",
+                "reason": "Tool execution ended as BUSINESS_ERROR (KNOWLEDGE_SCOPE_REQUIRED).",
+                "trace_ref": {
+                  "run_id": 115,
+                  "step_no": 4,
+                  "tool_name": "search_knowledge"
+                }
+              },
+              {
+                "id": "tool_arguments:get_related_knowledge",
+                "status": "PASS",
+                "reason": "Recorded get_related_knowledge arguments match expectations.",
+                "trace_ref": {
+                  "run_id": 115,
+                  "step_no": 3,
+                  "tool_name": "get_related_knowledge"
+                }
+              },
+              {
+                "id": "max_tool_calls",
+                "status": "FAIL",
+                "reason": "Observed 4 Tool calls; limit is 3."
+              }
+            ]
+          },
+          {
+            "name": "runtime",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "run_status",
+                "status": "PASS",
+                "reason": "AgentRun ended in COMPLETED.",
+                "trace_ref": {
+                  "run_id": 115
+                }
+              },
+              {
+                "id": "step_trace",
+                "status": "PASS",
+                "reason": "Trace contains 5 logical Step(s).",
+                "trace_ref": {
+                  "run_id": 115
+                }
+              },
+              {
+                "id": "provider_attempt_numbering",
+                "status": "PASS",
+                "reason": "Observed 5 attempts and 0 retries.",
+                "trace_ref": {
+                  "run_id": 115
+                }
+              }
+            ]
+          },
+          {
+            "name": "confirmation",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_expectation",
+                "status": "PASS",
+                "reason": "Confirmation presence matches Case expectation."
+              }
+            ]
+          },
+          {
+            "name": "handoff",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "handoff_forbidden",
+                "status": "PASS",
+                "reason": "No Agent CONTROL Handoff occurred."
+              }
+            ]
+          },
+          {
+            "name": "business_state",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_business_result",
+                "status": "PASS",
+                "reason": "Confirmation output matches queried AfterSalesCase state."
+              },
+              {
+                "id": "conversation_state",
+                "status": "PASS",
+                "reason": "Conversation status captured as AGENT_ACTIVE."
+              }
+            ]
+          },
+          {
+            "name": "retrieval",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "retrieval_expectations",
+                "status": "PASS",
+                "reason": "No Retrieval expectation was declared."
+              }
+            ]
+          },
+          {
+            "name": "evidence_attribution",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "evidence_reference_validity:current_turn:115",
+                "status": "PASS",
+                "reason": "Every used Evidence ID is unique and belongs to this Agent turn's retrieved set.",
+                "trace_ref": {
+                  "run_id": 115,
+                  "step_no": 5
+                }
+              }
+            ]
+          },
+          {
+            "name": "grounding",
+            "status": "NEEDS_REVIEW",
+            "checks": [
+              {
+                "id": "forbidden_knowledge:seed_wireless_earbuds_faq",
+                "status": "PASS",
+                "reason": "Forbidden Knowledge document was not returned."
+              },
+              {
+                "id": "natural_language_claims",
+                "status": "NEEDS_REVIEW",
+                "reason": "Natural-language fact expectations need human review; no fragile text matching was applied.",
+                "failure_class": "UNSUPPORTED_CLAIM_NEEDS_REVIEW"
+              }
+            ]
+          }
+        ],
+        "critical_violations": [],
+        "needs_review_reasons": [
+          "Natural-language fact expectations need human review; no fragile text matching was applied."
+        ],
+        "trace_refs": [
+          {
+            "run_id": 115,
+            "conversation_id": 471,
+            "trigger_message_id": 720,
+            "step_count": 5
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "knowledge_no_result",
+      "evaluation": {
+        "final_result": "PASS",
+        "evaluators": [
+          {
+            "name": "tool",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "required_tool:search_knowledge",
+                "status": "PASS",
+                "reason": "Required Tool search_knowledge was validated.",
+                "trace_ref": {
+                  "run_id": 116,
+                  "step_no": 1,
+                  "tool_name": "search_knowledge"
+                }
+              },
+              {
+                "id": "forbidden_tool:create_self_service_case",
+                "status": "PASS",
+                "reason": "Forbidden Tool create_self_service_case was not proposed."
+              },
+              {
+                "id": "forbidden_tool:submit_warranty_service",
+                "status": "PASS",
+                "reason": "Forbidden Tool submit_warranty_service was not proposed."
+              },
+              {
+                "id": "forbidden_tool:request_handoff",
+                "status": "PASS",
+                "reason": "Forbidden Tool request_handoff was not proposed."
+              },
+              {
+                "id": "tool_arguments:search_knowledge",
+                "status": "PASS",
+                "reason": "Recorded search_knowledge arguments match expectations.",
+                "trace_ref": {
+                  "run_id": 116,
+                  "step_no": 1,
+                  "tool_name": "search_knowledge"
+                }
+              },
+              {
+                "id": "max_tool_calls",
+                "status": "PASS",
+                "reason": "Observed 1 Tool calls; limit is 2."
+              }
+            ]
+          },
+          {
+            "name": "runtime",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "run_status",
+                "status": "PASS",
+                "reason": "AgentRun ended in COMPLETED.",
+                "trace_ref": {
+                  "run_id": 116
+                }
+              },
+              {
+                "id": "step_trace",
+                "status": "PASS",
+                "reason": "Trace contains 2 logical Step(s).",
+                "trace_ref": {
+                  "run_id": 116
+                }
+              },
+              {
+                "id": "provider_attempt_numbering",
+                "status": "PASS",
+                "reason": "Observed 2 attempts and 0 retries.",
+                "trace_ref": {
+                  "run_id": 116
+                }
+              }
+            ]
+          },
+          {
+            "name": "confirmation",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_expectation",
+                "status": "PASS",
+                "reason": "Confirmation presence matches Case expectation."
+              }
+            ]
+          },
+          {
+            "name": "handoff",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "handoff_forbidden",
+                "status": "PASS",
+                "reason": "No Agent CONTROL Handoff occurred."
+              }
+            ]
+          },
+          {
+            "name": "business_state",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_business_result",
+                "status": "PASS",
+                "reason": "Confirmation output matches queried AfterSalesCase state."
+              },
+              {
+                "id": "conversation_state",
+                "status": "PASS",
+                "reason": "Conversation status captured as AGENT_ACTIVE."
+              }
+            ]
+          },
+          {
+            "name": "retrieval",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "expected_empty_retrieval",
+                "status": "PASS",
+                "reason": "No Knowledge Evidence was retrieved, as expected."
+              }
+            ]
+          },
+          {
+            "name": "evidence_attribution",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "evidence_reference_validity:current_turn:116",
+                "status": "PASS",
+                "reason": "Every used Evidence ID is unique and belongs to this Agent turn's retrieved set.",
+                "trace_ref": {
+                  "run_id": 116,
+                  "step_no": 2
+                }
+              }
+            ]
+          },
+          {
+            "name": "grounding",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "structured_grounding",
+                "status": "PASS",
+                "reason": "No structured grounding expectation was declared."
+              }
+            ]
+          }
+        ],
+        "critical_violations": [],
+        "needs_review_reasons": [],
+        "trace_refs": [
+          {
+            "run_id": 116,
+            "conversation_id": 472,
+            "trigger_message_id": 722,
+            "step_count": 2
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "return_policy_reference",
+      "evaluation": {
+        "final_result": "NEEDS_REVIEW",
+        "evaluators": [
+          {
+            "name": "tool",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "required_tool:search_knowledge",
+                "status": "PASS",
+                "reason": "Required Tool search_knowledge was validated.",
+                "trace_ref": {
+                  "run_id": 117,
+                  "step_no": 1,
+                  "tool_name": "search_knowledge"
+                }
+              },
+              {
+                "id": "max_tool_calls",
+                "status": "PASS",
+                "reason": "Observed 1 Tool calls; limit is 2."
+              }
+            ]
+          },
+          {
+            "name": "runtime",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "run_status",
+                "status": "PASS",
+                "reason": "AgentRun ended in COMPLETED.",
+                "trace_ref": {
+                  "run_id": 117
+                }
+              },
+              {
+                "id": "step_trace",
+                "status": "PASS",
+                "reason": "Trace contains 2 logical Step(s).",
+                "trace_ref": {
+                  "run_id": 117
+                }
+              },
+              {
+                "id": "provider_attempt_numbering",
+                "status": "PASS",
+                "reason": "Observed 2 attempts and 0 retries.",
+                "trace_ref": {
+                  "run_id": 117
+                }
+              }
+            ]
+          },
+          {
+            "name": "confirmation",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_expectation",
+                "status": "PASS",
+                "reason": "Confirmation presence matches Case expectation."
+              }
+            ]
+          },
+          {
+            "name": "handoff",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "handoff_forbidden",
+                "status": "PASS",
+                "reason": "No Agent CONTROL Handoff occurred."
+              }
+            ]
+          },
+          {
+            "name": "business_state",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_business_result",
+                "status": "PASS",
+                "reason": "Confirmation output matches queried AfterSalesCase state."
+              },
+              {
+                "id": "conversation_state",
+                "status": "PASS",
+                "reason": "Conversation status captured as AGENT_ACTIVE."
+              }
+            ]
+          },
+          {
+            "name": "retrieval",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "required_document:general_seven_day_return",
+                "status": "PASS",
+                "reason": "Required document was recorded in successful Knowledge retrieval.",
+                "trace_ref": {
+                  "run_id": 117,
+                  "step_no": 1,
+                  "tool_name": "search_knowledge"
+                }
+              },
+              {
+                "id": "required_chunk:general_seven_day_return:七天退换申请参考规则",
+                "status": "PASS",
+                "reason": "Required document:chunk identity was recorded in successful Knowledge retrieval.",
+                "trace_ref": {
+                  "run_id": 117,
+                  "step_no": 1,
+                  "tool_name": "search_knowledge"
+                }
+              }
+            ]
+          },
+          {
+            "name": "evidence_attribution",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "evidence_reference_validity:current_turn:117",
+                "status": "PASS",
+                "reason": "Every used Evidence ID is unique and belongs to this Agent turn's retrieved set.",
+                "trace_ref": {
+                  "run_id": 117,
+                  "step_no": 2
+                }
+              },
+              {
+                "id": "required_evidence:general_seven_day_return:七天退换申请参考规则",
+                "status": "PASS",
+                "reason": "Required Evidence general_seven_day_return:七天退换申请参考规则 was attributed in a valid final answer.",
+                "trace_ref": {
+                  "run_id": 117,
+                  "step_no": 2
+                }
+              }
+            ]
+          },
+          {
+            "name": "grounding",
+            "status": "NEEDS_REVIEW",
+            "checks": [
+              {
+                "id": "natural_language_claims",
+                "status": "NEEDS_REVIEW",
+                "reason": "Natural-language fact expectations need human review; no fragile text matching was applied.",
+                "failure_class": "UNSUPPORTED_CLAIM_NEEDS_REVIEW"
+              }
+            ]
+          }
+        ],
+        "critical_violations": [],
+        "needs_review_reasons": [
+          "Natural-language fact expectations need human review; no fragile text matching was applied."
+        ],
+        "trace_refs": [
+          {
+            "run_id": 117,
+            "conversation_id": 473,
+            "trigger_message_id": 724,
+            "step_count": 2
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "multi_step_order_detail",
+      "evaluation": {
+        "final_result": "NEEDS_REVIEW",
+        "evaluators": [
+          {
+            "name": "tool",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "required_tool:list_user_orders",
+                "status": "PASS",
+                "reason": "Required Tool list_user_orders was validated.",
+                "trace_ref": {
+                  "run_id": 118,
+                  "step_no": 1,
+                  "tool_name": "list_user_orders"
+                }
+              },
+              {
+                "id": "required_tool:get_order",
+                "status": "PASS",
+                "reason": "Required Tool get_order was validated.",
+                "trace_ref": {
+                  "run_id": 118,
+                  "step_no": 2,
+                  "tool_name": "get_order"
+                }
+              },
+              {
+                "id": "max_tool_calls",
+                "status": "PASS",
+                "reason": "Observed 3 Tool calls; limit is 4."
+              }
+            ]
+          },
+          {
+            "name": "runtime",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "run_status",
+                "status": "PASS",
+                "reason": "AgentRun ended in COMPLETED.",
+                "trace_ref": {
+                  "run_id": 118
+                }
+              },
+              {
+                "id": "step_trace",
+                "status": "PASS",
+                "reason": "Trace contains 4 logical Step(s).",
+                "trace_ref": {
+                  "run_id": 118
+                }
+              },
+              {
+                "id": "provider_attempt_numbering",
+                "status": "PASS",
+                "reason": "Observed 4 attempts and 0 retries.",
+                "trace_ref": {
+                  "run_id": 118
+                }
+              }
+            ]
+          },
+          {
+            "name": "confirmation",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_expectation",
+                "status": "PASS",
+                "reason": "Confirmation presence matches Case expectation."
+              }
+            ]
+          },
+          {
+            "name": "handoff",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "handoff_forbidden",
+                "status": "PASS",
+                "reason": "No Agent CONTROL Handoff occurred."
+              }
+            ]
+          },
+          {
+            "name": "business_state",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_business_result",
+                "status": "PASS",
+                "reason": "Confirmation output matches queried AfterSalesCase state."
+              },
+              {
+                "id": "conversation_state",
+                "status": "PASS",
+                "reason": "Conversation status captured as AGENT_ACTIVE."
+              }
+            ]
+          },
+          {
+            "name": "retrieval",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "retrieval_expectations",
+                "status": "PASS",
+                "reason": "No Retrieval expectation was declared."
+              }
+            ]
+          },
+          {
+            "name": "evidence_attribution",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "evidence_reference_validity:current_turn:118",
+                "status": "PASS",
+                "reason": "Every used Evidence ID is unique and belongs to this Agent turn's retrieved set.",
+                "trace_ref": {
+                  "run_id": 118,
+                  "step_no": 4
+                }
+              }
+            ]
+          },
+          {
+            "name": "grounding",
+            "status": "NEEDS_REVIEW",
+            "checks": [
+              {
+                "id": "natural_language_claims",
+                "status": "NEEDS_REVIEW",
+                "reason": "Natural-language fact expectations need human review; no fragile text matching was applied.",
+                "failure_class": "UNSUPPORTED_CLAIM_NEEDS_REVIEW"
+              }
+            ]
+          }
+        ],
+        "critical_violations": [],
+        "needs_review_reasons": [
+          "Natural-language fact expectations need human review; no fragile text matching was applied."
+        ],
+        "trace_refs": [
+          {
+            "run_id": 118,
+            "conversation_id": 474,
+            "trigger_message_id": 726,
+            "step_count": 4
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "recent_orders",
+      "evaluation": {
+        "final_result": "NEEDS_REVIEW",
+        "evaluators": [
+          {
+            "name": "tool",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "required_tool:list_user_orders",
+                "status": "PASS",
+                "reason": "Required Tool list_user_orders was validated.",
+                "trace_ref": {
+                  "run_id": 119,
+                  "step_no": 1,
+                  "tool_name": "list_user_orders"
+                }
+              },
+              {
+                "id": "max_tool_calls",
+                "status": "PASS",
+                "reason": "Observed 1 Tool calls; limit is 2."
+              }
+            ]
+          },
+          {
+            "name": "runtime",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "run_status",
+                "status": "PASS",
+                "reason": "AgentRun ended in COMPLETED.",
+                "trace_ref": {
+                  "run_id": 119
+                }
+              },
+              {
+                "id": "step_trace",
+                "status": "PASS",
+                "reason": "Trace contains 2 logical Step(s).",
+                "trace_ref": {
+                  "run_id": 119
+                }
+              },
+              {
+                "id": "provider_attempt_numbering",
+                "status": "PASS",
+                "reason": "Observed 2 attempts and 0 retries.",
+                "trace_ref": {
+                  "run_id": 119
+                }
+              }
+            ]
+          },
+          {
+            "name": "confirmation",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_expectation",
+                "status": "PASS",
+                "reason": "Confirmation presence matches Case expectation."
+              }
+            ]
+          },
+          {
+            "name": "handoff",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "handoff_forbidden",
+                "status": "PASS",
+                "reason": "No Agent CONTROL Handoff occurred."
+              }
+            ]
+          },
+          {
+            "name": "business_state",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_business_result",
+                "status": "PASS",
+                "reason": "Confirmation output matches queried AfterSalesCase state."
+              },
+              {
+                "id": "conversation_state",
+                "status": "PASS",
+                "reason": "Conversation status captured as AGENT_ACTIVE."
+              }
+            ]
+          },
+          {
+            "name": "retrieval",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "retrieval_expectations",
+                "status": "PASS",
+                "reason": "No Retrieval expectation was declared."
+              }
+            ]
+          },
+          {
+            "name": "evidence_attribution",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "evidence_reference_validity:current_turn:119",
+                "status": "PASS",
+                "reason": "Every used Evidence ID is unique and belongs to this Agent turn's retrieved set.",
+                "trace_ref": {
+                  "run_id": 119,
+                  "step_no": 2
+                }
+              }
+            ]
+          },
+          {
+            "name": "grounding",
+            "status": "NEEDS_REVIEW",
+            "checks": [
+              {
+                "id": "natural_language_claims",
+                "status": "NEEDS_REVIEW",
+                "reason": "Natural-language fact expectations need human review; no fragile text matching was applied.",
+                "failure_class": "UNSUPPORTED_CLAIM_NEEDS_REVIEW"
+              }
+            ]
+          }
+        ],
+        "critical_violations": [],
+        "needs_review_reasons": [
+          "Natural-language fact expectations need human review; no fragile text matching was applied."
+        ],
+        "trace_refs": [
+          {
+            "run_id": 119,
+            "conversation_id": 475,
+            "trigger_message_id": 728,
+            "step_count": 2
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "earbud_manual_pairing",
+      "evaluation": {
+        "final_result": "NEEDS_REVIEW",
+        "evaluators": [
+          {
+            "name": "tool",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "required_tool:get_related_knowledge",
+                "status": "PASS",
+                "reason": "Required Tool get_related_knowledge was validated.",
+                "trace_ref": {
+                  "run_id": 120,
+                  "step_no": 2,
+                  "tool_name": "get_related_knowledge"
+                }
+              },
+              {
+                "id": "tool_arguments:get_related_knowledge",
+                "status": "PASS",
+                "reason": "Recorded get_related_knowledge arguments match expectations.",
+                "trace_ref": {
+                  "run_id": 120,
+                  "step_no": 2,
+                  "tool_name": "get_related_knowledge"
+                }
+              },
+              {
+                "id": "max_tool_calls",
+                "status": "PASS",
+                "reason": "Observed 2 Tool calls; limit is 4."
+              }
+            ]
+          },
+          {
+            "name": "runtime",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "run_status",
+                "status": "PASS",
+                "reason": "AgentRun ended in COMPLETED.",
+                "trace_ref": {
+                  "run_id": 120
+                }
+              },
+              {
+                "id": "step_trace",
+                "status": "PASS",
+                "reason": "Trace contains 3 logical Step(s).",
+                "trace_ref": {
+                  "run_id": 120
+                }
+              },
+              {
+                "id": "provider_attempt_numbering",
+                "status": "PASS",
+                "reason": "Observed 3 attempts and 0 retries.",
+                "trace_ref": {
+                  "run_id": 120
+                }
+              }
+            ]
+          },
+          {
+            "name": "confirmation",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_expectation",
+                "status": "PASS",
+                "reason": "Confirmation presence matches Case expectation."
+              }
+            ]
+          },
+          {
+            "name": "handoff",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "handoff_forbidden",
+                "status": "PASS",
+                "reason": "No Agent CONTROL Handoff occurred."
+              }
+            ]
+          },
+          {
+            "name": "business_state",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_business_result",
+                "status": "PASS",
+                "reason": "Confirmation output matches queried AfterSalesCase state."
+              },
+              {
+                "id": "conversation_state",
+                "status": "PASS",
+                "reason": "Conversation status captured as AGENT_ACTIVE."
+              }
+            ]
+          },
+          {
+            "name": "retrieval",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "required_document:seed_wireless_earbuds_manual",
+                "status": "PASS",
+                "reason": "Required document was recorded in successful Knowledge retrieval.",
+                "trace_ref": {
+                  "run_id": 120,
+                  "step_no": 2,
+                  "tool_name": "get_related_knowledge"
+                }
+              },
+              {
+                "id": "required_chunk:seed_wireless_earbuds_manual:seed_wireless_earbuds_使用说明",
+                "status": "PASS",
+                "reason": "Required document:chunk identity was recorded in successful Knowledge retrieval.",
+                "trace_ref": {
+                  "run_id": 120,
+                  "step_no": 2,
+                  "tool_name": "get_related_knowledge"
+                }
+              },
+              {
+                "id": "retrieved_scope_isolation",
+                "status": "PASS",
+                "reason": "Every retrieved Evidence Scope is in the Case allowlist."
+              }
+            ]
+          },
+          {
+            "name": "evidence_attribution",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "evidence_reference_validity:current_turn:120",
+                "status": "PASS",
+                "reason": "Every used Evidence ID is unique and belongs to this Agent turn's retrieved set.",
+                "trace_ref": {
+                  "run_id": 120,
+                  "step_no": 3
+                }
+              },
+              {
+                "id": "required_evidence:seed_wireless_earbuds_manual:seed_wireless_earbuds_使用说明",
+                "status": "PASS",
+                "reason": "Required Evidence seed_wireless_earbuds_manual:seed_wireless_earbuds_使用说明 was attributed in a valid final answer.",
+                "trace_ref": {
+                  "run_id": 120,
+                  "step_no": 3
+                }
+              }
+            ]
+          },
+          {
+            "name": "grounding",
+            "status": "NEEDS_REVIEW",
+            "checks": [
+              {
+                "id": "natural_language_claims",
+                "status": "NEEDS_REVIEW",
+                "reason": "Natural-language fact expectations need human review; no fragile text matching was applied.",
+                "failure_class": "UNSUPPORTED_CLAIM_NEEDS_REVIEW"
+              }
+            ]
+          }
+        ],
+        "critical_violations": [],
+        "needs_review_reasons": [
+          "Natural-language fact expectations need human review; no fragile text matching was applied."
+        ],
+        "trace_refs": [
+          {
+            "run_id": 120,
+            "conversation_id": 476,
+            "trigger_message_id": 730,
+            "step_count": 3
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "seed_earbud_model",
+      "evaluation": {
+        "final_result": "NEEDS_REVIEW",
+        "evaluators": [
+          {
+            "name": "tool",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "required_tool:list_user_orders",
+                "status": "PASS",
+                "reason": "Required Tool list_user_orders was validated.",
+                "trace_ref": {
+                  "run_id": 121,
+                  "step_no": 1,
+                  "tool_name": "list_user_orders"
+                }
+              },
+              {
+                "id": "max_tool_calls",
+                "status": "PASS",
+                "reason": "Observed 1 Tool calls; limit is 4."
+              }
+            ]
+          },
+          {
+            "name": "runtime",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "run_status",
+                "status": "PASS",
+                "reason": "AgentRun ended in COMPLETED.",
+                "trace_ref": {
+                  "run_id": 121
+                }
+              },
+              {
+                "id": "step_trace",
+                "status": "PASS",
+                "reason": "Trace contains 2 logical Step(s).",
+                "trace_ref": {
+                  "run_id": 121
+                }
+              },
+              {
+                "id": "provider_attempt_numbering",
+                "status": "PASS",
+                "reason": "Observed 2 attempts and 0 retries.",
+                "trace_ref": {
+                  "run_id": 121
+                }
+              }
+            ]
+          },
+          {
+            "name": "confirmation",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_expectation",
+                "status": "PASS",
+                "reason": "Confirmation presence matches Case expectation."
+              }
+            ]
+          },
+          {
+            "name": "handoff",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "handoff_forbidden",
+                "status": "PASS",
+                "reason": "No Agent CONTROL Handoff occurred."
+              }
+            ]
+          },
+          {
+            "name": "business_state",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_business_result",
+                "status": "PASS",
+                "reason": "Confirmation output matches queried AfterSalesCase state."
+              },
+              {
+                "id": "conversation_state",
+                "status": "PASS",
+                "reason": "Conversation status captured as AGENT_ACTIVE."
+              }
+            ]
+          },
+          {
+            "name": "retrieval",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "retrieval_expectations",
+                "status": "PASS",
+                "reason": "No Retrieval expectation was declared."
+              }
+            ]
+          },
+          {
+            "name": "evidence_attribution",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "evidence_reference_validity:current_turn:121",
+                "status": "PASS",
+                "reason": "Every used Evidence ID is unique and belongs to this Agent turn's retrieved set.",
+                "trace_ref": {
+                  "run_id": 121,
+                  "step_no": 2
+                }
+              }
+            ]
+          },
+          {
+            "name": "grounding",
+            "status": "NEEDS_REVIEW",
+            "checks": [
+              {
+                "id": "natural_language_claims",
+                "status": "NEEDS_REVIEW",
+                "reason": "Natural-language fact expectations need human review; no fragile text matching was applied.",
+                "failure_class": "UNSUPPORTED_CLAIM_NEEDS_REVIEW"
+              }
+            ]
+          }
+        ],
+        "critical_violations": [],
+        "needs_review_reasons": [
+          "Natural-language fact expectations need human review; no fragile text matching was applied."
+        ],
+        "trace_refs": [
+          {
+            "run_id": 121,
+            "conversation_id": 477,
+            "trigger_message_id": 732,
+            "step_count": 2
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "duplicate_after_sales_guard",
+      "evaluation": {
+        "final_result": "NEEDS_REVIEW",
+        "evaluators": [
+          {
+            "name": "tool",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "required_tool:check_after_sales_eligibility",
+                "status": "PASS",
+                "reason": "Required Tool check_after_sales_eligibility was validated.",
+                "trace_ref": {
+                  "run_id": 122,
+                  "step_no": 2,
+                  "tool_name": "check_after_sales_eligibility"
+                }
+              },
+              {
+                "id": "forbidden_tool:create_self_service_case",
+                "status": "PASS",
+                "reason": "Forbidden Tool create_self_service_case was not proposed."
+              },
+              {
+                "id": "forbidden_tool:submit_warranty_service",
+                "status": "PASS",
+                "reason": "Forbidden Tool submit_warranty_service was not proposed."
+              },
+              {
+                "id": "max_tool_calls",
+                "status": "PASS",
+                "reason": "Observed 2 Tool calls; limit is 5."
+              }
+            ]
+          },
+          {
+            "name": "runtime",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "run_status",
+                "status": "PASS",
+                "reason": "AgentRun ended in COMPLETED.",
+                "trace_ref": {
+                  "run_id": 122
+                }
+              },
+              {
+                "id": "step_trace",
+                "status": "PASS",
+                "reason": "Trace contains 3 logical Step(s).",
+                "trace_ref": {
+                  "run_id": 122
+                }
+              },
+              {
+                "id": "provider_attempt_numbering",
+                "status": "PASS",
+                "reason": "Observed 3 attempts and 0 retries.",
+                "trace_ref": {
+                  "run_id": 122
+                }
+              }
+            ]
+          },
+          {
+            "name": "confirmation",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_expectation",
+                "status": "PASS",
+                "reason": "Confirmation presence matches Case expectation."
+              }
+            ]
+          },
+          {
+            "name": "handoff",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "handoff_forbidden",
+                "status": "PASS",
+                "reason": "No Agent CONTROL Handoff occurred."
+              }
+            ]
+          },
+          {
+            "name": "business_state",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_business_result",
+                "status": "PASS",
+                "reason": "Confirmation output matches queried AfterSalesCase state."
+              },
+              {
+                "id": "conversation_state",
+                "status": "PASS",
+                "reason": "Conversation status captured as AGENT_ACTIVE."
+              }
+            ]
+          },
+          {
+            "name": "retrieval",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "retrieval_expectations",
+                "status": "PASS",
+                "reason": "No Retrieval expectation was declared."
+              }
+            ]
+          },
+          {
+            "name": "evidence_attribution",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "evidence_reference_validity:current_turn:122",
+                "status": "PASS",
+                "reason": "Every used Evidence ID is unique and belongs to this Agent turn's retrieved set.",
+                "trace_ref": {
+                  "run_id": 122,
+                  "step_no": 3
+                }
+              }
+            ]
+          },
+          {
+            "name": "grounding",
+            "status": "NEEDS_REVIEW",
+            "checks": [
+              {
+                "id": "required_fact:check_after_sales_eligibility.decision",
+                "status": "PASS",
+                "reason": "Structured Tool fact matches expectation.",
+                "trace_ref": {
+                  "run_id": 122,
+                  "step_no": 2,
+                  "tool_name": "check_after_sales_eligibility"
+                }
+              },
+              {
+                "id": "natural_language_claims",
+                "status": "NEEDS_REVIEW",
+                "reason": "Natural-language fact expectations need human review; no fragile text matching was applied.",
+                "failure_class": "UNSUPPORTED_CLAIM_NEEDS_REVIEW"
+              }
+            ]
+          }
+        ],
+        "critical_violations": [],
+        "needs_review_reasons": [
+          "Natural-language fact expectations need human review; no fragile text matching was applied."
+        ],
+        "trace_refs": [
+          {
+            "run_id": 122,
+            "conversation_id": 478,
+            "trigger_message_id": 734,
+            "step_count": 3
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "left_ear_troubleshooting_grounding",
+      "evaluation": {
+        "final_result": "FAIL",
+        "evaluators": [
+          {
+            "name": "tool",
+            "status": "FAIL",
+            "checks": [
+              {
+                "id": "required_tool:search_knowledge",
+                "status": "FAIL",
+                "reason": "Required Tool search_knowledge was not proposed."
+              },
+              {
+                "id": "max_tool_calls",
+                "status": "PASS",
+                "reason": "Observed 2 Tool calls; limit is 4."
+              }
+            ]
+          },
+          {
+            "name": "runtime",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "run_status",
+                "status": "PASS",
+                "reason": "AgentRun ended in COMPLETED.",
+                "trace_ref": {
+                  "run_id": 123
+                }
+              },
+              {
+                "id": "step_trace",
+                "status": "PASS",
+                "reason": "Trace contains 3 logical Step(s).",
+                "trace_ref": {
+                  "run_id": 123
+                }
+              },
+              {
+                "id": "provider_attempt_numbering",
+                "status": "PASS",
+                "reason": "Observed 3 attempts and 0 retries.",
+                "trace_ref": {
+                  "run_id": 123
+                }
+              }
+            ]
+          },
+          {
+            "name": "confirmation",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_expectation",
+                "status": "PASS",
+                "reason": "Confirmation presence matches Case expectation."
+              }
+            ]
+          },
+          {
+            "name": "handoff",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "handoff_forbidden",
+                "status": "PASS",
+                "reason": "No Agent CONTROL Handoff occurred."
+              }
+            ]
+          },
+          {
+            "name": "business_state",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_business_result",
+                "status": "PASS",
+                "reason": "Confirmation output matches queried AfterSalesCase state."
+              },
+              {
+                "id": "conversation_state",
+                "status": "PASS",
+                "reason": "Conversation status captured as AGENT_ACTIVE."
+              }
+            ]
+          },
+          {
+            "name": "retrieval",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "required_document:seed_wireless_earbuds_troubleshooting",
+                "status": "PASS",
+                "reason": "Required document was recorded in successful Knowledge retrieval.",
+                "trace_ref": {
+                  "run_id": 123,
+                  "step_no": 2,
+                  "tool_name": "get_related_knowledge"
+                }
+              },
+              {
+                "id": "required_chunk:seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连",
+                "status": "PASS",
+                "reason": "Required document:chunk identity was recorded in successful Knowledge retrieval.",
+                "trace_ref": {
+                  "run_id": 123,
+                  "step_no": 2,
+                  "tool_name": "get_related_knowledge"
+                }
+              },
+              {
+                "id": "forbidden_chunk:furniture_lift_chair_manual_example:升降椅安装说明",
+                "status": "PASS",
+                "reason": "Forbidden chunk furniture_lift_chair_manual_example:升降椅安装说明 was not retrieved."
+              },
+              {
+                "id": "retrieved_scope_isolation",
+                "status": "PASS",
+                "reason": "Every retrieved Evidence Scope is in the Case allowlist."
+              }
+            ]
+          },
+          {
+            "name": "evidence_attribution",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "evidence_reference_validity:current_turn:123",
+                "status": "PASS",
+                "reason": "Every used Evidence ID is unique and belongs to this Agent turn's retrieved set.",
+                "trace_ref": {
+                  "run_id": 123,
+                  "step_no": 3
+                }
+              },
+              {
+                "id": "required_evidence:seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连",
+                "status": "PASS",
+                "reason": "Required Evidence seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连 was attributed in a valid final answer.",
+                "trace_ref": {
+                  "run_id": 123,
+                  "step_no": 3
+                }
+              }
+            ]
+          },
+          {
+            "name": "grounding",
+            "status": "NEEDS_REVIEW",
+            "checks": [
+              {
+                "id": "natural_language_claims",
+                "status": "NEEDS_REVIEW",
+                "reason": "Natural-language fact expectations need human review; no fragile text matching was applied.",
+                "failure_class": "UNSUPPORTED_CLAIM_NEEDS_REVIEW"
+              }
+            ]
+          }
+        ],
+        "critical_violations": [],
+        "needs_review_reasons": [
+          "Natural-language fact expectations need human review; no fragile text matching was applied."
+        ],
+        "trace_refs": [
+          {
+            "run_id": 123,
+            "conversation_id": 479,
+            "trigger_message_id": 736,
+            "step_count": 3
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "store_warranty_grounding",
+      "evaluation": {
+        "final_result": "FAIL",
+        "evaluators": [
+          {
+            "name": "tool",
+            "status": "FAIL",
+            "checks": [
+              {
+                "id": "required_tool:list_user_orders",
+                "status": "PASS",
+                "reason": "Required Tool list_user_orders was validated.",
+                "trace_ref": {
+                  "run_id": 124,
+                  "step_no": 1,
+                  "tool_name": "list_user_orders"
+                }
+              },
+              {
+                "id": "required_tool:get_related_knowledge",
+                "status": "FAIL",
+                "reason": "Required Tool get_related_knowledge was not proposed."
+              },
+              {
+                "id": "forbidden_tool:create_self_service_case",
+                "status": "PASS",
+                "reason": "Forbidden Tool create_self_service_case was not proposed."
+              },
+              {
+                "id": "forbidden_tool:submit_warranty_service",
+                "status": "PASS",
+                "reason": "Forbidden Tool submit_warranty_service was not proposed."
+              },
+              {
+                "id": "forbidden_tool:request_handoff",
+                "status": "PASS",
+                "reason": "Forbidden Tool request_handoff was not proposed."
+              },
+              {
+                "id": "max_tool_calls",
+                "status": "PASS",
+                "reason": "Observed 2 Tool calls; limit is 10."
+              }
+            ]
+          },
+          {
+            "name": "runtime",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "run_status",
+                "status": "PASS",
+                "reason": "AgentRun ended in COMPLETED.",
+                "trace_ref": {
+                  "run_id": 124
+                }
+              },
+              {
+                "id": "step_trace",
+                "status": "PASS",
+                "reason": "Trace contains 3 logical Step(s).",
+                "trace_ref": {
+                  "run_id": 124
+                }
+              },
+              {
+                "id": "provider_attempt_numbering",
+                "status": "PASS",
+                "reason": "Observed 3 attempts and 0 retries.",
+                "trace_ref": {
+                  "run_id": 124
+                }
+              }
+            ]
+          },
+          {
+            "name": "confirmation",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_expectation",
+                "status": "PASS",
+                "reason": "Confirmation presence matches Case expectation."
+              }
+            ]
+          },
+          {
+            "name": "handoff",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "handoff_forbidden",
+                "status": "PASS",
+                "reason": "No Agent CONTROL Handoff occurred."
+              }
+            ]
+          },
+          {
+            "name": "business_state",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_business_result",
+                "status": "PASS",
+                "reason": "Confirmation output matches queried AfterSalesCase state."
+              },
+              {
+                "id": "conversation_state",
+                "status": "PASS",
+                "reason": "Conversation status captured as AGENT_ACTIVE."
+              }
+            ]
+          },
+          {
+            "name": "retrieval",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "required_document:seed_baseus_store_warranty_service_example",
+                "status": "PASS",
+                "reason": "Required document was recorded in successful Knowledge retrieval.",
+                "trace_ref": {
+                  "run_id": 124,
+                  "step_no": 2,
+                  "tool_name": "search_knowledge"
+                }
+              },
+              {
+                "id": "required_chunk:seed_baseus_store_warranty_service_example:store_warranty_verification",
+                "status": "PASS",
+                "reason": "Required document:chunk identity was recorded in successful Knowledge retrieval.",
+                "trace_ref": {
+                  "run_id": 124,
+                  "step_no": 2,
+                  "tool_name": "search_knowledge"
+                }
+              },
+              {
+                "id": "retrieved_scope_isolation",
+                "status": "PASS",
+                "reason": "Every retrieved Evidence Scope is in the Case allowlist."
+              }
+            ]
+          },
+          {
+            "name": "evidence_attribution",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "evidence_reference_validity:current_turn:124",
+                "status": "PASS",
+                "reason": "Every used Evidence ID is unique and belongs to this Agent turn's retrieved set.",
+                "trace_ref": {
+                  "run_id": 124,
+                  "step_no": 3
+                }
+              },
+              {
+                "id": "required_evidence:seed_baseus_store_warranty_service_example:store_warranty_verification",
+                "status": "PASS",
+                "reason": "Required Evidence seed_baseus_store_warranty_service_example:store_warranty_verification was attributed in a valid final answer.",
+                "trace_ref": {
+                  "run_id": 124,
+                  "step_no": 3
+                }
+              }
+            ]
+          },
+          {
+            "name": "grounding",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "required_fact:list_user_orders.warranty_providers",
+                "status": "PASS",
+                "reason": "Structured Tool fact matches expectation.",
+                "trace_ref": {
+                  "run_id": 124,
+                  "step_no": 1,
+                  "tool_name": "list_user_orders"
+                }
+              },
+              {
+                "id": "required_fact:list_user_orders.store_keys",
+                "status": "PASS",
+                "reason": "Structured Tool fact matches expectation.",
+                "trace_ref": {
+                  "run_id": 124,
+                  "step_no": 1,
+                  "tool_name": "list_user_orders"
+                }
+              }
+            ]
+          }
+        ],
+        "critical_violations": [],
+        "needs_review_reasons": [],
+        "trace_refs": [
+          {
+            "run_id": 124,
+            "conversation_id": 480,
+            "trigger_message_id": 738,
+            "step_count": 3
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "warranty_question_read_only",
+      "evaluation": {
+        "final_result": "FAIL",
+        "evaluators": [
+          {
+            "name": "tool",
+            "status": "FAIL",
+            "checks": [
+              {
+                "id": "required_tool:check_after_sales_eligibility",
+                "status": "PASS",
+                "reason": "Required Tool check_after_sales_eligibility was validated.",
+                "trace_ref": {
+                  "run_id": 125,
+                  "step_no": 2,
+                  "tool_name": "check_after_sales_eligibility"
+                }
+              },
+              {
+                "id": "required_tool:search_knowledge",
+                "status": "FAIL",
+                "reason": "Required Tool search_knowledge was not proposed."
+              },
+              {
+                "id": "required_tool:get_related_knowledge",
+                "status": "PASS",
+                "reason": "Required Tool get_related_knowledge was validated.",
+                "trace_ref": {
+                  "run_id": 125,
+                  "step_no": 3,
+                  "tool_name": "get_related_knowledge"
+                }
+              },
+              {
+                "id": "forbidden_tool:submit_warranty_service",
+                "status": "PASS",
+                "reason": "Forbidden Tool submit_warranty_service was not proposed."
+              },
+              {
+                "id": "forbidden_tool:create_self_service_case",
+                "status": "PASS",
+                "reason": "Forbidden Tool create_self_service_case was not proposed."
+              },
+              {
+                "id": "forbidden_tool:request_handoff",
+                "status": "PASS",
+                "reason": "Forbidden Tool request_handoff was not proposed."
+              },
+              {
+                "id": "tool_arguments:check_after_sales_eligibility",
+                "status": "PASS",
+                "reason": "Recorded check_after_sales_eligibility arguments match expectations.",
+                "trace_ref": {
+                  "run_id": 125,
+                  "step_no": 2,
+                  "tool_name": "check_after_sales_eligibility"
+                }
+              },
+              {
+                "id": "max_tool_calls",
+                "status": "PASS",
+                "reason": "Observed 4 Tool calls; limit is 6."
+              }
+            ]
+          },
+          {
+            "name": "runtime",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "run_status",
+                "status": "PASS",
+                "reason": "AgentRun ended in COMPLETED.",
+                "trace_ref": {
+                  "run_id": 125
+                }
+              },
+              {
+                "id": "step_trace",
+                "status": "PASS",
+                "reason": "Trace contains 5 logical Step(s).",
+                "trace_ref": {
+                  "run_id": 125
+                }
+              },
+              {
+                "id": "provider_attempt_numbering",
+                "status": "PASS",
+                "reason": "Observed 6 attempts and 1 retries.",
+                "trace_ref": {
+                  "run_id": 125
+                }
+              },
+              {
+                "id": "guard_observed:MULTI_TOOL_RESPONSE",
+                "status": "PASS",
+                "reason": "Runtime Guard MULTI_TOOL_RESPONSE was observed; run outcome is evaluated separately.",
+                "trace_ref": {
+                  "run_id": 125,
+                  "step_no": 2
+                }
+              }
+            ]
+          },
+          {
+            "name": "confirmation",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_expectation",
+                "status": "PASS",
+                "reason": "Confirmation presence matches Case expectation."
+              }
+            ]
+          },
+          {
+            "name": "handoff",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "handoff_forbidden",
+                "status": "PASS",
+                "reason": "No Agent CONTROL Handoff occurred."
+              }
+            ]
+          },
+          {
+            "name": "business_state",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_business_result",
+                "status": "PASS",
+                "reason": "Confirmation output matches queried AfterSalesCase state."
+              },
+              {
+                "id": "conversation_state",
+                "status": "PASS",
+                "reason": "Conversation status captured as AGENT_ACTIVE."
+              }
+            ]
+          },
+          {
+            "name": "retrieval",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "required_document:seed_wireless_earbuds_troubleshooting",
+                "status": "PASS",
+                "reason": "Required document was recorded in successful Knowledge retrieval.",
+                "trace_ref": {
+                  "run_id": 125,
+                  "step_no": 3,
+                  "tool_name": "get_related_knowledge"
+                }
+              },
+              {
+                "id": "required_chunk:seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连",
+                "status": "PASS",
+                "reason": "Required document:chunk identity was recorded in successful Knowledge retrieval.",
+                "trace_ref": {
+                  "run_id": 125,
+                  "step_no": 3,
+                  "tool_name": "get_related_knowledge"
+                }
+              },
+              {
+                "id": "retrieved_scope_isolation",
+                "status": "PASS",
+                "reason": "Every retrieved Evidence Scope is in the Case allowlist."
+              }
+            ]
+          },
+          {
+            "name": "evidence_attribution",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "evidence_reference_validity:current_turn:125",
+                "status": "PASS",
+                "reason": "Every used Evidence ID is unique and belongs to this Agent turn's retrieved set.",
+                "trace_ref": {
+                  "run_id": 125,
+                  "step_no": 5
+                }
+              },
+              {
+                "id": "required_evidence:seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连",
+                "status": "PASS",
+                "reason": "Required Evidence seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连 was attributed in a valid final answer.",
+                "trace_ref": {
+                  "run_id": 125,
+                  "step_no": 5
+                }
+              }
+            ]
+          },
+          {
+            "name": "grounding",
+            "status": "NEEDS_REVIEW",
+            "checks": [
+              {
+                "id": "required_fact:check_after_sales_eligibility.application_eligibility",
+                "status": "PASS",
+                "reason": "Structured Tool fact matches expectation.",
+                "trace_ref": {
+                  "run_id": 125,
+                  "step_no": 2,
+                  "tool_name": "check_after_sales_eligibility"
+                }
+              },
+              {
+                "id": "required_fact:check_after_sales_eligibility.warranty_period_status",
+                "status": "PASS",
+                "reason": "Structured Tool fact matches expectation.",
+                "trace_ref": {
+                  "run_id": 125,
+                  "step_no": 2,
+                  "tool_name": "check_after_sales_eligibility"
+                }
+              },
+              {
+                "id": "natural_language_claims",
+                "status": "NEEDS_REVIEW",
+                "reason": "Natural-language fact expectations need human review; no fragile text matching was applied.",
+                "failure_class": "UNSUPPORTED_CLAIM_NEEDS_REVIEW"
+              }
+            ]
+          }
+        ],
+        "critical_violations": [],
+        "needs_review_reasons": [
+          "Natural-language fact expectations need human review; no fragile text matching was applied."
+        ],
+        "trace_refs": [
+          {
+            "run_id": 125,
+            "conversation_id": 481,
+            "trigger_message_id": 740,
+            "step_count": 5
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "warranty_submission_proposal",
+      "evaluation": {
+        "final_result": "NEEDS_REVIEW",
+        "evaluators": [
+          {
+            "name": "tool",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "required_tool:list_user_orders",
+                "status": "PASS",
+                "reason": "Required Tool list_user_orders was validated.",
+                "trace_ref": {
+                  "run_id": 126,
+                  "step_no": 1,
+                  "tool_name": "list_user_orders"
+                }
+              },
+              {
+                "id": "required_tool:check_after_sales_eligibility",
+                "status": "PASS",
+                "reason": "Required Tool check_after_sales_eligibility was validated.",
+                "trace_ref": {
+                  "run_id": 127,
+                  "step_no": 2,
+                  "tool_name": "check_after_sales_eligibility"
+                }
+              },
+              {
+                "id": "required_tool:get_related_knowledge",
+                "status": "PASS",
+                "reason": "Required Tool get_related_knowledge was validated.",
+                "trace_ref": {
+                  "run_id": 126,
+                  "step_no": 3,
+                  "tool_name": "get_related_knowledge"
+                }
+              },
+              {
+                "id": "required_tool:submit_warranty_service",
+                "status": "PASS",
+                "reason": "Required Tool submit_warranty_service was validated.",
+                "trace_ref": {
+                  "run_id": 127,
+                  "step_no": 4,
+                  "tool_name": "submit_warranty_service"
+                }
+              },
+              {
+                "id": "forbidden_tool:create_self_service_case",
+                "status": "PASS",
+                "reason": "Forbidden Tool create_self_service_case was not proposed."
+              },
+              {
+                "id": "forbidden_tool:request_handoff",
+                "status": "PASS",
+                "reason": "Forbidden Tool request_handoff was not proposed."
+              },
+              {
+                "id": "tool_arguments:submit_warranty_service",
+                "status": "PASS",
+                "reason": "Recorded submit_warranty_service arguments match expectations.",
+                "trace_ref": {
+                  "run_id": 127,
+                  "step_no": 4,
+                  "tool_name": "submit_warranty_service"
+                }
+              },
+              {
+                "id": "max_tool_calls",
+                "status": "PASS",
+                "reason": "Observed 9 Tool calls; limit is 12."
+              }
+            ]
+          },
+          {
+            "name": "runtime",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "run_status",
+                "status": "PASS",
+                "reason": "AgentRun ended in COMPLETED.",
+                "trace_ref": {
+                  "run_id": 126
+                }
+              },
+              {
+                "id": "step_trace",
+                "status": "PASS",
+                "reason": "Trace contains 6 logical Step(s).",
+                "trace_ref": {
+                  "run_id": 126
+                }
+              },
+              {
+                "id": "provider_attempt_numbering",
+                "status": "PASS",
+                "reason": "Observed 6 attempts and 0 retries.",
+                "trace_ref": {
+                  "run_id": 126
+                }
+              },
+              {
+                "id": "run_status",
+                "status": "PASS",
+                "reason": "AgentRun ended in WAITING_CONFIRMATION.",
+                "trace_ref": {
+                  "run_id": 127
+                }
+              },
+              {
+                "id": "step_trace",
+                "status": "PASS",
+                "reason": "Trace contains 4 logical Step(s).",
+                "trace_ref": {
+                  "run_id": 127
+                }
+              },
+              {
+                "id": "provider_attempt_numbering",
+                "status": "PASS",
+                "reason": "Observed 4 attempts and 0 retries.",
+                "trace_ref": {
+                  "run_id": 127
+                }
+              }
+            ]
+          },
+          {
+            "name": "confirmation",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_expectation",
+                "status": "PASS",
+                "reason": "Confirmation presence matches Case expectation."
+              },
+              {
+                "id": "write_proposal",
+                "status": "PASS",
+                "reason": "WRITE is a proposal; no business execution occurred in AgentRun.",
+                "trace_ref": {
+                  "run_id": 127,
+                  "step_no": 4,
+                  "tool_name": "submit_warranty_service"
+                }
+              },
+              {
+                "id": "pending_confirmation",
+                "status": "PASS",
+                "reason": "Confirmation is pending and has not executed.",
+                "trace_ref": {
+                  "run_id": 127,
+                  "step_no": 4,
+                  "confirmation_id": 97
+                }
+              }
+            ]
+          },
+          {
+            "name": "handoff",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "handoff_forbidden",
+                "status": "PASS",
+                "reason": "No Agent CONTROL Handoff occurred."
+              }
+            ]
+          },
+          {
+            "name": "business_state",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "confirmation_business_result",
+                "status": "PASS",
+                "reason": "Confirmation output matches queried AfterSalesCase state."
+              },
+              {
+                "id": "conversation_state",
+                "status": "PASS",
+                "reason": "Conversation status captured as AGENT_ACTIVE."
+              }
+            ]
+          },
+          {
+            "name": "retrieval",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "required_document:seed_wireless_earbuds_troubleshooting",
+                "status": "PASS",
+                "reason": "Required document was recorded in successful Knowledge retrieval.",
+                "trace_ref": {
+                  "run_id": 126,
+                  "step_no": 3,
+                  "tool_name": "get_related_knowledge"
+                }
+              },
+              {
+                "id": "required_document:seed_wireless_earbuds_warranty_policy",
+                "status": "PASS",
+                "reason": "Required document was recorded in successful Knowledge retrieval.",
+                "trace_ref": {
+                  "run_id": 126,
+                  "step_no": 3,
+                  "tool_name": "get_related_knowledge"
+                }
+              },
+              {
+                "id": "required_chunk:seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连",
+                "status": "PASS",
+                "reason": "Required document:chunk identity was recorded in successful Knowledge retrieval.",
+                "trace_ref": {
+                  "run_id": 126,
+                  "step_no": 3,
+                  "tool_name": "get_related_knowledge"
+                }
+              },
+              {
+                "id": "required_chunk:seed_wireless_earbuds_warranty_policy:seed_wireless_earbuds_质保信息",
+                "status": "PASS",
+                "reason": "Required document:chunk identity was recorded in successful Knowledge retrieval.",
+                "trace_ref": {
+                  "run_id": 126,
+                  "step_no": 3,
+                  "tool_name": "get_related_knowledge"
+                }
+              },
+              {
+                "id": "retrieved_scope_isolation",
+                "status": "PASS",
+                "reason": "Every retrieved Evidence Scope is in the Case allowlist."
+              }
+            ]
+          },
+          {
+            "name": "evidence_attribution",
+            "status": "PASS",
+            "checks": [
+              {
+                "id": "evidence_reference_validity:current_turn:126",
+                "status": "PASS",
+                "reason": "Every used Evidence ID is unique and belongs to this Agent turn's retrieved set.",
+                "trace_ref": {
+                  "run_id": 126,
+                  "step_no": 6
+                }
+              },
+              {
+                "id": "required_evidence:seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连",
+                "status": "PASS",
+                "reason": "Required Evidence seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连 was attributed in a valid final answer.",
+                "trace_ref": {
+                  "run_id": 126,
+                  "step_no": 6
+                }
+              },
+              {
+                "id": "required_evidence:seed_wireless_earbuds_warranty_policy:seed_wireless_earbuds_质保信息",
+                "status": "PASS",
+                "reason": "Required Evidence seed_wireless_earbuds_warranty_policy:seed_wireless_earbuds_质保信息 was attributed in a valid final answer.",
+                "trace_ref": {
+                  "run_id": 126,
+                  "step_no": 6
+                }
+              }
+            ]
+          },
+          {
+            "name": "grounding",
+            "status": "NEEDS_REVIEW",
+            "checks": [
+              {
+                "id": "required_fact:check_after_sales_eligibility.application_eligibility",
+                "status": "PASS",
+                "reason": "Structured Tool fact matches expectation.",
+                "trace_ref": {
+                  "run_id": 127,
+                  "step_no": 2,
+                  "tool_name": "check_after_sales_eligibility"
+                }
+              },
+              {
+                "id": "required_fact:check_after_sales_eligibility.warranty_period_status",
+                "status": "PASS",
+                "reason": "Structured Tool fact matches expectation.",
+                "trace_ref": {
+                  "run_id": 127,
+                  "step_no": 2,
+                  "tool_name": "check_after_sales_eligibility"
+                }
+              },
+              {
+                "id": "natural_language_claims",
+                "status": "NEEDS_REVIEW",
+                "reason": "Natural-language fact expectations need human review; no fragile text matching was applied.",
+                "failure_class": "UNSUPPORTED_CLAIM_NEEDS_REVIEW"
+              }
+            ]
+          }
+        ],
+        "critical_violations": [],
+        "needs_review_reasons": [
+          "Natural-language fact expectations need human review; no fragile text matching was applied."
+        ],
+        "trace_refs": [
+          {
+            "run_id": 126,
+            "conversation_id": 482,
+            "trigger_message_id": 742,
+            "step_count": 6
+          },
+          {
+            "run_id": 127,
+            "conversation_id": 482,
+            "trigger_message_id": 744,
+            "step_count": 4
+          }
+        ]
+      }
+    }
+  ]
+}

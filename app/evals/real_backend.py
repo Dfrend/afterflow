@@ -396,6 +396,7 @@ class RealEvalBackend:
             "output_messages": output_message_refs,
             "fixture_resources": {
                 "product_ids": prepared.product_ids,
+                "product_knowledge_keys": prepared.product_knowledge_keys,
                 "order_ids": prepared.order_ids,
                 "order_item_ids": prepared.order_item_ids,
             },
@@ -520,6 +521,7 @@ def _serialize_run(run) -> dict[str, Any]:
                 "status": _enum_value(step.status),
                 "response_type": _enum_value(step.response_type),
                 "failure_reason": step.failure_reason,
+                "evaluation_facts": step.evaluation_facts,
                 "output_message_id": step.output_message_id,
                 "confirmation_request_id": step.confirmation_request_id,
                 "handoff_ticket_id": step.handoff_ticket_id,

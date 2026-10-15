@@ -1,0 +1,168 @@
+{
+  "public_before": {
+    "after_sales_cases": {
+      "rows": 4,
+      "md5": "f6ed0643187b8f58ff327d0136120962"
+    },
+    "agent_runs": {
+      "rows": 0,
+      "md5": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "agent_steps": {
+      "rows": 0,
+      "md5": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "confirmation_executions": {
+      "rows": 0,
+      "md5": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "confirmation_requests": {
+      "rows": 0,
+      "md5": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "conversations": {
+      "rows": 33,
+      "md5": "d7f003afcbe94352d30816228c9f4b6b"
+    },
+    "guard_events": {
+      "rows": 0,
+      "md5": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "handoff_tickets": {
+      "rows": 2,
+      "md5": "46a8e170fd25345a0526e24a2f6a836b"
+    },
+    "knowledge_chunk_indexes": {
+      "rows": 14,
+      "md5": "4545575dfb4fb3c7af40b26e75a75c50"
+    },
+    "messages": {
+      "rows": 67,
+      "md5": "7b33621c6bf2388d6822e37692ac412c"
+    },
+    "order_items": {
+      "rows": 7,
+      "md5": "3ad71b8ede93c11584904092376a4ffc"
+    },
+    "orders": {
+      "rows": 7,
+      "md5": "438a56526161ccd3bfad674be6ad124c"
+    },
+    "products": {
+      "rows": 5,
+      "md5": "1b6c95fc74b71137966a9af06424b162"
+    },
+    "provider_attempts": {
+      "rows": 0,
+      "md5": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "support_agents": {
+      "rows": 2,
+      "md5": "f17254b3d2787bbe72d3cc7ddccb4856"
+    },
+    "tool_observations": {
+      "rows": 0,
+      "md5": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "users": {
+      "rows": 2,
+      "md5": "e9837e0b1981a66a4f94033a7da5af80"
+    }
+  },
+  "public_after": {
+    "after_sales_cases": {
+      "rows": 4,
+      "md5": "f6ed0643187b8f58ff327d0136120962"
+    },
+    "agent_runs": {
+      "rows": 0,
+      "md5": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "agent_steps": {
+      "rows": 0,
+      "md5": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "confirmation_executions": {
+      "rows": 0,
+      "md5": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "confirmation_requests": {
+      "rows": 0,
+      "md5": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "conversations": {
+      "rows": 33,
+      "md5": "d7f003afcbe94352d30816228c9f4b6b"
+    },
+    "guard_events": {
+      "rows": 0,
+      "md5": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "handoff_tickets": {
+      "rows": 2,
+      "md5": "46a8e170fd25345a0526e24a2f6a836b"
+    },
+    "knowledge_chunk_indexes": {
+      "rows": 14,
+      "md5": "4545575dfb4fb3c7af40b26e75a75c50"
+    },
+    "messages": {
+      "rows": 67,
+      "md5": "7b33621c6bf2388d6822e37692ac412c"
+    },
+    "order_items": {
+      "rows": 7,
+      "md5": "3ad71b8ede93c11584904092376a4ffc"
+    },
+    "orders": {
+      "rows": 7,
+      "md5": "438a56526161ccd3bfad674be6ad124c"
+    },
+    "products": {
+      "rows": 5,
+      "md5": "1b6c95fc74b71137966a9af06424b162"
+    },
+    "provider_attempts": {
+      "rows": 0,
+      "md5": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "support_agents": {
+      "rows": 2,
+      "md5": "f17254b3d2787bbe72d3cc7ddccb4856"
+    },
+    "tool_observations": {
+      "rows": 0,
+      "md5": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "users": {
+      "rows": 2,
+      "md5": "e9837e0b1981a66a4f94033a7da5af80"
+    }
+  },
+  "public_unchanged": true,
+  "production_knowledge_before": {
+    "knowledge/general/seed_baseus_store_warranty_service.md": "8e445a24d0be290a0691c486907f89ef579f694f29a2514b57e03cdb65b9f713",
+    "knowledge/general/seven_day_return.md": "151602a28fb075ca44e951b9a84eaa94f085c2d2fd92a661160dbdff123d35d8",
+    "knowledge/general/warranty_policy.md": "de24d77ee543ca60280f7d5a74d8fc3c827088e1a7976c2893a6df3c495123b7",
+    "knowledge/brands/xiaomi/warranty_policy.md": "5b6edab80ae47fdfeb56a36b27e6744db5b0a2b6a2ddde28f2c6515db33caff5",
+    "knowledge/categories/electronics/warranty_policy.md": "a8586541deeb61f623492886048744345b8eaf6aa8e26eb3025a9e2a6d9c07d8",
+    "knowledge/categories/food/return_policy.md": "5963595c553ce95fccb19db03d360f69189eacb95cbc82c46f052ed05e34b053",
+    "knowledge/categories/furniture/lift_chair_manual.md": "706720a4a3202143163b9b326f22d66fede7912ec31859e9053d94fc9d2f2822",
+    "knowledge/products/seed_wireless_earbuds/manual.md": "d27e31f13e61d87ffe28c8c0d3ca6dc2be4aab6767712193a3542f13dc45f8e6",
+    "knowledge/products/seed_wireless_earbuds/troubleshooting.md": "95179391b1800e80efc5286e8172cb4f1b76e947537b9c72c901f2220a2a4e04",
+    "knowledge/products/seed_wireless_earbuds/warranty_policy.md": "fc22d9293cb69a87878446978582e70a2eaf9a6e5adfd1fee9e3f3b03bdf59e8"
+  },
+  "production_knowledge_after": {
+    "knowledge/general/seed_baseus_store_warranty_service.md": "8e445a24d0be290a0691c486907f89ef579f694f29a2514b57e03cdb65b9f713",
+    "knowledge/general/seven_day_return.md": "151602a28fb075ca44e951b9a84eaa94f085c2d2fd92a661160dbdff123d35d8",
+    "knowledge/general/warranty_policy.md": "de24d77ee543ca60280f7d5a74d8fc3c827088e1a7976c2893a6df3c495123b7",
+    "knowledge/brands/xiaomi/warranty_policy.md": "5b6edab80ae47fdfeb56a36b27e6744db5b0a2b6a2ddde28f2c6515db33caff5",
+    "knowledge/categories/electronics/warranty_policy.md": "a8586541deeb61f623492886048744345b8eaf6aa8e26eb3025a9e2a6d9c07d8",
+    "knowledge/categories/food/return_policy.md": "5963595c553ce95fccb19db03d360f69189eacb95cbc82c46f052ed05e34b053",
+    "knowledge/categories/furniture/lift_chair_manual.md": "706720a4a3202143163b9b326f22d66fede7912ec31859e9053d94fc9d2f2822",
+    "knowledge/products/seed_wireless_earbuds/manual.md": "d27e31f13e61d87ffe28c8c0d3ca6dc2be4aab6767712193a3542f13dc45f8e6",
+    "knowledge/products/seed_wireless_earbuds/troubleshooting.md": "95179391b1800e80efc5286e8172cb4f1b76e947537b9c72c901f2220a2a4e04",
+    "knowledge/products/seed_wireless_earbuds/warranty_policy.md": "fc22d9293cb69a87878446978582e70a2eaf9a6e5adfd1fee9e3f3b03bdf59e8"
+  },
+  "production_knowledge_unchanged": true
+}

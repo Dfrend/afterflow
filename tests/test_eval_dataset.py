@@ -76,6 +76,25 @@ def test_expectation_schema_rejects_unknown_tools_bad_limits_and_conflicts():
         )
 
 
+def test_grounding_identity_expectations_validate_ids_but_allow_chunk_and_evidence_overlap():
+    from app.evals.dataset import StructuredGroundingExpectations
+
+    same_identity = "seed_earbuds_troubleshooting:left_ear_no_sound"
+    expectation = StructuredGroundingExpectations(
+        required_chunks=[same_identity], required_evidence=[same_identity]
+    )
+    assert expectation.required_chunks == [same_identity]
+    assert expectation.required_evidence == [same_identity]
+    with pytest.raises(ValidationError, match="document_id:chunk_id"):
+        StructuredGroundingExpectations(required_chunks=["chunk_1"])
+    with pytest.raises(ValidationError, match="must not contain duplicates"):
+        StructuredGroundingExpectations(required_evidence=[same_identity, same_identity])
+    with pytest.raises(ValidationError, match="both required and forbidden"):
+        StructuredGroundingExpectations(required_chunks=[same_identity], forbidden_chunks=[same_identity])
+    with pytest.raises(ValidationError, match="expect_no_evidence"):
+        StructuredGroundingExpectations(required_documents=["doc"], expect_no_evidence=True)
+
+
 def test_missing_seed_or_knowledge_fixture_resources_have_clear_errors():
     dataset = load_dataset(ROOT / "evals")
     fixture = dataset.fixtures["seed_bob_earbud"]
@@ -163,4 +182,4 @@ def test_data_validation_command_does_not_import_runtime_or_provider():
     )
 
     assert result.returncode == 0, result.stderr
-    assert result.stdout.strip() == "14"
+    assert result.stdout.strip() == str(len(load_dataset(ROOT / "evals").cases))

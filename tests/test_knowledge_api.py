@@ -15,24 +15,22 @@ class KnowledgeApiTests(unittest.TestCase):
     def test_list_supports_type_and_brand_filters(self) -> None:
         response = self.client.get(
             "/knowledge",
-            params={"type": "WARRANTY_POLICY", "brand": "Xiaomi"},
+            params={"knowledge_type": "POLICY", "scope": "BRAND", "scope_key": "xiaomi"},
         )
 
         self.assertEqual(response.status_code, 200, response.text)
         documents = response.json()
         self.assertTrue(documents)
-        self.assertTrue(all(item["type"] == "WARRANTY_POLICY" for item in documents))
-        self.assertTrue(all(item["brand"] == "Xiaomi" for item in documents))
+        self.assertTrue(all(item["knowledge_type"] == "POLICY" for item in documents))
+        self.assertTrue(all(item["scope_key"] == "xiaomi" for item in documents))
 
     def test_list_supports_all_metadata_filters_together(self) -> None:
         response = self.client.get(
             "/knowledge",
             params={
-                "type": "WARRANTY_POLICY",
+                "knowledge_type": "POLICY",
                 "scope": "PRODUCT",
-                "category": "Electronics",
-                "brand": "Xiaomi",
-                "product_id": 2,
+                "scope_key": "seed_wireless_earbuds",
             },
         )
 
@@ -49,7 +47,7 @@ class KnowledgeApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.text)
         body = response.json()
         self.assertEqual(body["scope"], "PRODUCT")
-        self.assertEqual(body["product_id"], 2)
+        self.assertEqual(body["scope_key"], "seed_wireless_earbuds")
         self.assertIn("配对", body["content"])
         self.assertEqual(
             body["source_path"],
@@ -64,8 +62,8 @@ class KnowledgeApiTests(unittest.TestCase):
             "KNOWLEDGE_DOCUMENT_NOT_FOUND",
         )
 
-    def test_product_id_must_be_positive(self) -> None:
-        response = self.client.get("/knowledge", params={"product_id": 0})
+    def test_scope_key_must_be_non_empty(self) -> None:
+        response = self.client.get("/knowledge", params={"scope_key": ""})
         self.assertEqual(response.status_code, 422)
 
 

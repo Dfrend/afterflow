@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict
 
-from app.models import OrderStatus
+from app.models import OrderStatus, WarrantyProvider
 
 
 class ProductSummary(BaseModel):
@@ -14,7 +14,7 @@ class ProductSummary(BaseModel):
     brand: str | None
     model: str | None
     category: str
-    warranty_months: int | None
+    knowledge_key: str
 
 
 class OrderItemRead(BaseModel):
@@ -24,6 +24,9 @@ class OrderItemRead(BaseModel):
     product_id: int
     quantity: int
     unit_price: Decimal
+    store_key: str | None
+    warranty_provider: WarrantyProvider | None
+    warranty_months: int | None
     product: ProductSummary
 
 

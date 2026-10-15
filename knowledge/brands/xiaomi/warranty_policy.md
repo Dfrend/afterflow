@@ -1,9 +1,10 @@
 ---
 id: xiaomi_warranty_policy_example
 title: Xiaomi 品牌送保流程参考
-type: WARRANTY_POLICY
+knowledge_type: POLICY
+topic: WARRANTY
 scope: BRAND
-brand: Xiaomi
+scope_key: xiaomi
 ---
 
 # Xiaomi 品牌送保流程参考

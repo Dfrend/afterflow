@@ -6,18 +6,22 @@ initializing Seed data. A surrounding transaction rolls back test records.
 
 import os
 import json
+import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from decimal import Decimal
 from threading import Barrier
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
-from sqlalchemy import delete, func, select, text
+from sqlalchemy import delete, func, inspect, select, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.exceptions import BusinessRuleViolation, PermissionDenied
+from app.constants import KNOWLEDGE_EMBEDDING_DIMENSIONS
 from app.agent.llm.fake import FakeLLMClient
 from app.agent.tools import Tool, ToolContext, ToolRegistry, ToolResult, ToolSideEffect
 from app.agent.tools.builtin import register_action_tools
@@ -35,6 +39,7 @@ from app.models import (
     OrderStatus,
     Product,
     User,
+    WarrantyProvider,
     Conversation, ConversationStatus, HandoffReason, HandoffStatus,
     Message, MessageSenderType, SupportAgent, WarrantyResolution,
     HandoffTicket,
@@ -52,10 +57,16 @@ from app.services.human_review import HumanReviewService
 from app.repositories.after_sales import AfterSalesRepository
 from app.repositories.orders import OrderRepository
 from app.repositories.products import ProductRepository
+from app.repositories.knowledge_index import KnowledgeIndexRepository
 from app.schemas.after_sales import EligibilityDecision
+from app.schemas.knowledge import KnowledgeScope, KnowledgeType
+from app.schemas.knowledge_retrieval import KnowledgeRetrievalRequest, KnowledgeScopeFilter
 from app.scripts.seed import PRODUCTS, USER_NAMES
 from app.services.after_sales import AfterSalesService
 from app.services.knowledge import KnowledgeService
+from app.services.knowledge_embeddings import DeterministicEmbeddingProvider
+from app.services.knowledge_index import KnowledgeIndexPipeline
+from app.services.knowledge_retrieval import KnowledgeRetrievalService
 from app.services.orders import OrderService
 from app.services.products import ProductService
 from app.services.support_agents import SupportAgentService
@@ -66,6 +77,271 @@ from app.services.support_agents import SupportAgentService
     "set AFTERFLOW_RUN_POSTGRES_ACCEPTANCE=1 to run PostgreSQL acceptance",
 )
 class PostgreSQLSeedAcceptanceTests(unittest.TestCase):
+    def test_t42_stable_product_key_and_warranty_data_migration(self) -> None:
+        connection = engine.connect()
+        outer = connection.begin()
+        factory = sessionmaker(
+            bind=connection, expire_on_commit=False,
+            join_transaction_mode="create_savepoint",
+        )
+        try:
+            with factory() as db:
+                user = User(name="T42 PostgreSQL identity owner")
+                product = Product(
+                    name="T42 migration product", brand="Test Brand", model="T42-M1",
+                    category="Electronics", price=Decimal("25.00"),
+                    knowledge_key="t42_migration_product",
+                )
+                zero_product = Product(
+                    name="T42 zero term product", category="Electronics",
+                    price=Decimal("10.00"), knowledge_key="t42_zero_term_product",
+                )
+                order = Order(
+                    user=user, status=OrderStatus.DELIVERED,
+                    total_amount=Decimal("25.00"),
+                    delivered_at=datetime.now(timezone.utc),
+                )
+                zero_order = Order(
+                    user=user, status=OrderStatus.DELIVERED,
+                    total_amount=Decimal("10.00"),
+                    delivered_at=datetime.now(timezone.utc),
+                )
+                item = OrderItem(
+                    order=order, product=product, quantity=1,
+                    unit_price=Decimal("25.00"),
+                )
+                zero_item = OrderItem(
+                    order=zero_order, product=zero_product, quantity=1,
+                    unit_price=Decimal("10.00"),
+                )
+                db.add_all((user, product, zero_product, order, zero_order, item, zero_item))
+                db.commit()
+                item_id, zero_item_id = item.id, zero_item.id
+                product_id, zero_product_id = product.id, zero_product.id
+
+                with self.assertRaises(IntegrityError):
+                    with db.begin_nested():
+                        db.add(Product(
+                            name="T42 duplicate key", category="Electronics",
+                            price=Decimal("1.00"),
+                            knowledge_key="t42_migration_product",
+                        ))
+                        db.flush()
+
+            # Recreate the legacy Product shape so this acceptance exercises key backfill.
+            connection.execute(text('DROP INDEX "ix_products_knowledge_key"'))
+            connection.execute(text(
+                'ALTER TABLE "products" DROP CONSTRAINT '
+                '"ck_products_knowledge_key_non_blank"'
+            ))
+            connection.execute(text('ALTER TABLE "products" DROP COLUMN "knowledge_key"'))
+            connection.execute(text(
+                'ALTER TABLE "products" ADD COLUMN "warranty_months" INTEGER'
+            ))
+            connection.execute(text(
+                'ALTER TABLE "products" ADD CONSTRAINT '
+                '"ck_products_warranty_months_non_negative" '
+                'CHECK (warranty_months IS NULL OR warranty_months >= 0)'
+            ))
+            connection.execute(text(
+                "UPDATE products SET warranty_months = 18 WHERE id = :id"
+            ), {"id": product_id})
+            connection.execute(text(
+                "UPDATE products SET warranty_months = 0 WHERE id = :id"
+            ), {"id": zero_product_id})
+
+            upgrade_legacy_schema(connection)
+            with factory() as db:
+                first_key = db.get(Product, product_id).knowledge_key
+                zero_key = db.get(Product, zero_product_id).knowledge_key
+            upgrade_legacy_schema(connection)
+
+            columns = {column["name"] for column in inspect(connection).get_columns("products")}
+            indexes = {
+                index["name"]: index
+                for index in inspect(connection).get_indexes("products")
+            }
+            self.assertIn("knowledge_key", columns)
+            self.assertNotIn("warranty_months", columns)
+            self.assertTrue(indexes["ix_products_knowledge_key"]["unique"])
+            with factory() as db:
+                migrated = db.get(OrderItem, item_id)
+                migrated_zero = db.get(OrderItem, zero_item_id)
+                self.assertEqual(db.get(Product, product_id).knowledge_key, first_key)
+                self.assertEqual(db.get(Product, zero_product_id).knowledge_key, zero_key)
+                self.assertIsNone(migrated.warranty_provider)
+                self.assertEqual(migrated.warranty_months, 18)
+                self.assertIsNone(migrated.store_key)
+                self.assertEqual(migrated_zero.warranty_provider, WarrantyProvider.NONE)
+                self.assertEqual(migrated_zero.warranty_months, 0)
+                self.assertIsNone(migrated_zero.store_key)
+
+                with self.assertRaises(IntegrityError):
+                    with db.begin_nested():
+                        db.add(Product(
+                            name="T42 post-migration duplicate", category="Electronics",
+                            price=Decimal("1.00"), knowledge_key=first_key,
+                        ))
+                        db.flush()
+        finally:
+            if outer.is_active:
+                outer.rollback()
+            connection.close()
+
+    def test_t44_knowledge_index_rebuild_and_pg_indexes(self) -> None:
+        from app.db.init_db import init_db
+
+        init_db()
+        with engine.connect() as check:
+            extension = check.scalar(
+                text("SELECT extname FROM pg_extension WHERE extname = 'vector'")
+            )
+            indexes = set(check.scalars(text(
+                "SELECT indexname FROM pg_indexes "
+                "WHERE tablename = 'knowledge_chunk_indexes'"
+            )).all())
+        self.assertEqual(extension, "vector")
+        self.assertTrue({
+            "ix_kci_lexical_gin", "ix_kci_embedding_hnsw", "ix_kci_knowledge_scope"
+        }.issubset(indexes))
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            first_path = root / "first.md"
+            second_path = root / "second.md"
+            first_path.write_text(
+                "---\nid: t44_pg_first\ntitle: First\nknowledge_type: FAQ\n"
+                "scope: PRODUCT\nscope_key: t44_pg_product\n---\n"
+                "# First\n\n## Pairing\n\nBluetooth pairing steps.\n",
+                encoding="utf-8",
+            )
+            second_path.write_text(
+                "---\nid: t44_pg_second\ntitle: Second\nknowledge_type: FAQ\n"
+                "scope: PRODUCT\nscope_key: t44_pg_product\n---\n"
+                "# Second\n\n## Charging\n\nCharging steps.\n",
+                encoding="utf-8",
+            )
+            connection = engine.connect()
+            outer = connection.begin()
+            factory = sessionmaker(
+                bind=connection, expire_on_commit=False,
+                join_transaction_mode="create_savepoint",
+            )
+            try:
+                pipeline = KnowledgeIndexPipeline(
+                    KnowledgeService(root),
+                    KnowledgeIndexRepository(factory),
+                    DeterministicEmbeddingProvider(),
+                )
+                first = pipeline.rebuild_all()
+                first_entries = pipeline.list_indexed_chunks()
+                repeated = pipeline.rebuild_all()
+                self.assertEqual((first.document_count, first.chunk_count), (2, 2))
+                self.assertEqual(repeated.chunk_count, 2)
+                self.assertEqual(
+                    [entry.evidence_id for entry in first_entries],
+                    [entry.evidence_id for entry in pipeline.list_indexed_chunks()],
+                )
+                persisted = pipeline.get_indexed_chunk("t44_pg_first", "pairing")
+                self.assertIsNotNone(persisted)
+                self.assertEqual(persisted.scope_key, "t44_pg_product")
+                self.assertEqual(len(persisted.embedding), KNOWLEDGE_EMBEDDING_DIMENSIONS)
+                self.assertIn("bluetooth", persisted.lexical_text)
+
+                second_path.unlink()
+                after_delete = pipeline.rebuild_all()
+                self.assertEqual((after_delete.document_count, after_delete.chunk_count), (1, 1))
+                self.assertIsNone(pipeline.get_indexed_chunk("t44_pg_second", "charging"))
+            finally:
+                if outer.is_active:
+                    outer.rollback()
+                connection.close()
+
+    def test_t45_postgres_fts_vector_and_filtered_retrieval(self) -> None:
+        from app.db.init_db import init_db
+
+        init_db()
+        with engine.connect() as check:
+            extension = check.scalar(text(
+                "SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'vector')"
+            ))
+            embedding_type = check.scalar(text(
+                "SELECT format_type(attribute.atttypid, attribute.atttypmod) "
+                "FROM pg_attribute AS attribute "
+                "JOIN pg_class AS relation ON relation.oid = attribute.attrelid "
+                "WHERE relation.relname = 'knowledge_chunk_indexes' "
+                "AND attribute.attname = 'embedding' AND NOT attribute.attisdropped"
+            ))
+        self.assertTrue(extension)
+        self.assertEqual(embedding_type, f"vector({KNOWLEDGE_EMBEDDING_DIMENSIONS})")
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "left.md").write_text(
+                "---\nid: t45_pg_left\ntitle: Left ear troubleshooting\n"
+                "knowledge_type: TROUBLESHOOTING\ntopic: AUDIO\n"
+                "scope: PRODUCT\nscope_key: t45_product_a\n---\n"
+                "# Left ear\n\n## 左耳无声\n\n重新放入充电盒并检查连接。\n",
+                encoding="utf-8",
+            )
+            (root / "other.md").write_text(
+                "---\nid: t45_pg_other\ntitle: Other product\n"
+                "knowledge_type: TROUBLESHOOTING\ntopic: AUDIO\n"
+                "scope: PRODUCT\nscope_key: t45_product_b\n---\n"
+                "# Other product\n\n## GPU 故障\n\n检查显卡温度。\n",
+                encoding="utf-8",
+            )
+            connection = engine.connect()
+            outer = connection.begin()
+            factory = sessionmaker(
+                bind=connection, expire_on_commit=False,
+                join_transaction_mode="create_savepoint",
+            )
+            try:
+                repository = KnowledgeIndexRepository(factory)
+                provider = DeterministicEmbeddingProvider()
+                pipeline = KnowledgeIndexPipeline(KnowledgeService(root), repository, provider)
+                pipeline.rebuild_all()
+                left = pipeline.get_indexed_chunk("t45_pg_left", "左耳无声")
+                self.assertIsNotNone(left)
+                filters = [(KnowledgeScope.PRODUCT, "t45_product_a")]
+                lexical = repository.search_lexical(
+                    ("左耳无声", "左耳", "耳无", "无声"),
+                    scope_filters=filters,
+                    knowledge_type=KnowledgeType.TROUBLESHOOTING,
+                    limit=5,
+                )
+                vector = repository.search_vector(
+                    left.embedding,
+                    scope_filters=filters,
+                    knowledge_type=KnowledgeType.TROUBLESHOOTING,
+                    limit=5,
+                )
+                self.assertEqual([hit.entry.document_id for hit in lexical], ["t45_pg_left"])
+                self.assertEqual([hit.entry.document_id for hit in vector], ["t45_pg_left"])
+                self.assertAlmostEqual(vector[0].score, 1.0, places=5)
+
+                response = KnowledgeRetrievalService(repository, provider).search(
+                    KnowledgeRetrievalRequest(
+                        query="左耳无声",
+                        scope_filters=[KnowledgeScopeFilter(
+                            scope=KnowledgeScope.PRODUCT,
+                            scope_key="t45_product_a",
+                        )],
+                        knowledge_type=KnowledgeType.TROUBLESHOOTING,
+                        top_k=3,
+                    )
+                )
+                self.assertEqual(
+                    [item.evidence_id for item in response.results],
+                    ["t45_pg_left:左耳无声"],
+                )
+                self.assertEqual(response.results[0].title, "Left ear troubleshooting")
+            finally:
+                if outer.is_active:
+                    outer.rollback()
+                connection.close()
+
     def test_warranty_workflow_is_atomic_in_postgres(self) -> None:
         connection = engine.connect()
         outer = connection.begin()
@@ -76,12 +352,13 @@ class PostgreSQLSeedAcceptanceTests(unittest.TestCase):
             with factory() as db:
                 user = User(name=marker)
                 product = Product(name="T11 Test Earbuds", category="Electronics",
-                                  price=Decimal("99.00"), warranty_months=12)
+                                  price=Decimal("99.00"))
                 order = Order(user=user, status=OrderStatus.DELIVERED,
                               total_amount=Decimal("99.00"),
                               delivered_at=datetime.now(timezone.utc) - timedelta(days=30))
                 item = OrderItem(order=order, product=product, quantity=1,
-                                 unit_price=Decimal("99.00"))
+                                 unit_price=Decimal("99.00"),
+                                 warranty_provider=WarrantyProvider.BRAND, warranty_months=12)
                 db.add_all((user, product, order, item))
                 db.commit()
                 conversations_repo = ConversationRepository(db)
@@ -131,11 +408,12 @@ class PostgreSQLSeedAcceptanceTests(unittest.TestCase):
             with factory() as db:
                 user = User(name="T9 Action acceptance")
                 product = Product(name="T9 Test Product", category="Electronics",
-                                  price=Decimal("80.00"), warranty_months=12)
+                                  price=Decimal("80.00"))
                 order = Order(user=user, status=OrderStatus.DELIVERED,
                               total_amount=Decimal("80.00"))
                 item = OrderItem(order=order, product=product, quantity=1,
-                                 unit_price=Decimal("80.00"))
+                                 unit_price=Decimal("80.00"),
+                                 warranty_provider=WarrantyProvider.BRAND, warranty_months=12)
                 db.add_all([user, product, order, item])
                 db.commit()
                 conversation_repo = ConversationRepository(db)
@@ -222,11 +500,12 @@ class PostgreSQLSeedAcceptanceTests(unittest.TestCase):
             with Session(engine, expire_on_commit=False) as setup:
                 user = User(name=marker)
                 product = Product(name=f"{marker} Product", category="Electronics",
-                                  price=Decimal("99.00"), warranty_months=12)
+                                  price=Decimal("99.00"))
                 order = Order(user=user, status=OrderStatus.DELIVERED,
                               total_amount=Decimal("99.00"))
                 item = OrderItem(order=order, product=product, quantity=1,
-                                 unit_price=Decimal("99.00"))
+                                 unit_price=Decimal("99.00"),
+                                 warranty_provider=WarrantyProvider.BRAND, warranty_months=12)
                 setup.add_all((user, product, order, item))
                 setup.commit()
                 user_id = user.id
@@ -267,6 +546,16 @@ class PostgreSQLSeedAcceptanceTests(unittest.TestCase):
                 self.assertEqual(traced.scalar(select(func.count()).select_from(AgentStep).where(
                     AgentStep.run_id == run.id
                 )), 2)
+                steps = list(traced.scalars(select(AgentStep).where(
+                    AgentStep.run_id == run.id
+                ).order_by(AgentStep.step_no)))
+                self.assertEqual(steps[-1].evaluation_facts, {
+                    "retrieved_document_ids": [],
+                    "retrieved_chunk_ids": [],
+                    "retrieved_evidence_ids": [],
+                    "used_evidence_ids": [],
+                    "retrieval_method": [],
+                })
                 self.assertEqual(traced.scalar(select(func.count()).select_from(ProviderAttempt).where(
                     ProviderAttempt.run_id == run.id
                 )), 2)
@@ -427,7 +716,6 @@ class PostgreSQLSeedAcceptanceTests(unittest.TestCase):
                 product = Product(
                     name="T20 PostgreSQL review product",
                     category="Electronics", price=Decimal("45.00"),
-                    warranty_months=12,
                 )
                 order = Order(
                     user=user, status=OrderStatus.DELIVERED,
@@ -437,6 +725,7 @@ class PostgreSQLSeedAcceptanceTests(unittest.TestCase):
                 item = OrderItem(
                     order=order, product=product, quantity=1,
                     unit_price=Decimal("45.00"),
+                    warranty_provider=WarrantyProvider.BRAND, warranty_months=12,
                 )
                 case = AfterSalesCase(
                     user=user, order_item=item,
@@ -604,6 +893,7 @@ class PostgreSQLSeedAcceptanceTests(unittest.TestCase):
                         product=product,
                         quantity=1,
                         unit_price=Decimal(str(product.price)),
+                        warranty_provider=WarrantyProvider.BRAND, warranty_months=12,
                     )
                 )
                 setup_session.add(order)
@@ -674,8 +964,10 @@ class PostgreSQLSeedAcceptanceTests(unittest.TestCase):
                 product_response = client.get(f"/products/{item['product_id']}")
                 self.assertEqual(product_response.status_code, 200)
                 product_data = product_response.json()
-                for field in ("name", "brand", "model", "category", "warranty_months"):
+                for field in ("name", "brand", "model", "category", "knowledge_key"):
                     self.assertEqual(product_data[field], getattr(product, field))
+                self.assertEqual(item["warranty_provider"], "BRAND")
+                self.assertEqual(item["warranty_months"], 12)
 
                 with factory() as db:
                     service = AfterSalesService(
@@ -726,14 +1018,19 @@ class PostgreSQLSeedAcceptanceTests(unittest.TestCase):
                             item_ids["recent"],
                         )
 
+                from app.services.knowledge import stable_scope_key
+                from app.schemas.knowledge import KnowledgeScope
                 related = KnowledgeService().get_related_knowledge(
-                    category=product_data["category"],
-                    brand=product_data["brand"],
-                    product_id=product_data["id"],
+                    scope_keys={
+                        KnowledgeScope.PLATFORM: "afterflow",
+                        KnowledgeScope.CATEGORY: stable_scope_key(product_data["category"]),
+                        KnowledgeScope.BRAND: stable_scope_key(product_data["brand"]),
+                        KnowledgeScope.PRODUCT: product_data["knowledge_key"],
+                    },
                 )
                 self.assertEqual(
                     {document.scope.value for document in related},
-                    {"GENERAL", "CATEGORY", "BRAND", "PRODUCT"},
+                    {"PLATFORM", "CATEGORY", "BRAND", "PRODUCT"},
                 )
 
                 create_response = client.post(
@@ -826,7 +1123,7 @@ class PostgreSQLSeedAcceptanceTests(unittest.TestCase):
                 agent = SupportAgent(name=marker + " Agent")
                 product = Product(
                     name=marker + " Product", category="Electronics",
-                    price=Decimal("50.00"), warranty_months=12,
+                    price=Decimal("50.00"),
                 )
                 order = Order(
                     user=user, status=OrderStatus.DELIVERED,
@@ -835,6 +1132,7 @@ class PostgreSQLSeedAcceptanceTests(unittest.TestCase):
                 item = OrderItem(
                     order=order, product=product, quantity=1,
                     unit_price=Decimal("50.00"),
+                    warranty_provider=WarrantyProvider.BRAND, warranty_months=12,
                 )
                 case = AfterSalesCase(
                     user=user, order_item=item, type=AfterSalesType.WARRANTY_SERVICE,
@@ -942,7 +1240,7 @@ class PostgreSQLSeedAcceptanceTests(unittest.TestCase):
                 agent = SupportAgent(name=marker + " Agent")
                 product = Product(
                     name=marker + " Product", category="Electronics",
-                    price=Decimal("50.00"), warranty_months=None,
+                    price=Decimal("50.00"),
                 )
                 order = Order(
                     user=user, status=OrderStatus.DELIVERED,
@@ -951,6 +1249,7 @@ class PostgreSQLSeedAcceptanceTests(unittest.TestCase):
                 item = OrderItem(
                     order=order, product=product, quantity=1,
                     unit_price=Decimal("50.00"),
+                    warranty_provider=None, warranty_months=None,
                 )
                 setup.add_all((user, agent, product, order, item))
                 setup.commit()

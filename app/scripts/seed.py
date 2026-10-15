@@ -19,6 +19,7 @@ from app.models import (
     SupportAgent,
     User,
     WarrantyResolution,
+    WarrantyProvider,
 )
 
 
@@ -35,43 +36,43 @@ SUPPORT_AGENT_NAMES = {
 PRODUCTS = {
     "earbuds": {
         "name": "Seed Wireless Earbuds",
+        "knowledge_key": "seed_wireless_earbuds",
         "brand": "Xiaomi",
         "model": "Redmi Buds 5 Pro",
         "category": "Electronics",
         "price": Decimal("199.90"),
-        "warranty_months": 12,
     },
     "vacuum": {
         "name": "Seed Robot Vacuum",
+        "knowledge_key": "seed_robot_vacuum",
         "brand": "Roborock",
         "model": "Q Revo",
         "category": "Home Appliances",
         "price": Decimal("899.00"),
-        "warranty_months": 24,
     },
     "stand": {
         "name": "Seed Laptop Stand",
+        "knowledge_key": "seed_laptop_stand",
         "brand": "Baseus",
         "model": "BS-09",
         "category": "Office",
         "price": Decimal("129.00"),
-        "warranty_months": 12,
     },
     "keyboard": {
         "name": "Seed Mechanical Keyboard",
+        "knowledge_key": "seed_mechanical_keyboard",
         "brand": "Keychron",
         "model": "K8 Pro",
         "category": "Electronics",
         "price": Decimal("399.00"),
-        "warranty_months": 24,
     },
     "backpack": {
         "name": "Seed Travel Backpack",
+        "knowledge_key": "seed_travel_backpack",
         "brand": "The North Face",
         "model": "Borealis",
         "category": "Bags",
         "price": Decimal("259.00"),
-        "warranty_months": 6,
     },
 }
 
@@ -87,6 +88,9 @@ class OrderSeed:
     shipped_days_ago: int | None
     delivered_days_ago: int | None
     quantity: int = 1
+    warranty_provider: WarrantyProvider | None = None
+    warranty_months: int | None = None
+    store_key: str | None = None
 
 
 ORDER_SEEDS = (
@@ -99,6 +103,9 @@ ORDER_SEEDS = (
         paid_days_ago=None,
         shipped_days_ago=None,
         delivered_days_ago=None,
+        warranty_provider=WarrantyProvider.BRAND,
+        warranty_months=12,
+        store_key=None,
     ),
     OrderSeed(
         key="shipped",
@@ -109,6 +116,9 @@ ORDER_SEEDS = (
         paid_days_ago=4,
         shipped_days_ago=2,
         delivered_days_ago=None,
+        warranty_provider=WarrantyProvider.BRAND,
+        warranty_months=24,
+        store_key=None,
     ),
     OrderSeed(
         key="delivered_recent",
@@ -119,6 +129,9 @@ ORDER_SEEDS = (
         paid_days_ago=11,
         shipped_days_ago=10,
         delivered_days_ago=3,
+        warranty_provider=WarrantyProvider.STORE,
+        warranty_months=12,
+        store_key='seed_baseus_store',
     ),
     OrderSeed(
         key="delivered_old",
@@ -129,6 +142,9 @@ ORDER_SEEDS = (
         paid_days_ago=19,
         shipped_days_ago=18,
         delivered_days_ago=10,
+        warranty_provider=WarrantyProvider.BRAND,
+        warranty_months=24,
+        store_key=None,
     ),
     OrderSeed(
         key="cancelled",
@@ -139,6 +155,9 @@ ORDER_SEEDS = (
         paid_days_ago=None,
         shipped_days_ago=None,
         delivered_days_ago=None,
+        warranty_provider=WarrantyProvider.NONE,
+        warranty_months=0,
+        store_key=None,
     ),
     OrderSeed(
         key="warranty_processing",
@@ -149,6 +168,9 @@ ORDER_SEEDS = (
         paid_days_ago=34,
         shipped_days_ago=32,
         delivered_days_ago=30,
+        warranty_provider=WarrantyProvider.BRAND,
+        warranty_months=12,
+        store_key=None,
     ),
     OrderSeed(
         key="warranty_pending",
@@ -159,6 +181,9 @@ ORDER_SEEDS = (
         paid_days_ago=19,
         shipped_days_ago=18,
         delivered_days_ago=15,
+        warranty_provider=WarrantyProvider.BRAND,
+        warranty_months=12,
+        store_key=None,
     ),
 )
 
@@ -197,7 +222,7 @@ def _get_or_create_product(
     model: str,
     category: str,
     price: Decimal,
-    warranty_months: int,
+    knowledge_key: str,
 ) -> Product:
     product = session.scalar(select(Product).where(Product.name == name))
     if product is None:
@@ -207,7 +232,7 @@ def _get_or_create_product(
             model=model,
             category=category,
             price=price,
-            warranty_months=warranty_months,
+            knowledge_key=knowledge_key,
         )
         session.add(product)
         session.flush()
@@ -216,7 +241,7 @@ def _get_or_create_product(
         product.model = model
         product.category = category
         product.price = price
-        product.warranty_months = warranty_months
+        product.knowledge_key = knowledge_key
     return product
 
 
@@ -261,6 +286,9 @@ def _get_or_create_order(
         session.add(item)
     item.quantity = spec.quantity
     item.unit_price = price
+    item.warranty_provider = spec.warranty_provider
+    item.warranty_months = spec.warranty_months
+    item.store_key = spec.store_key
     session.flush()
     return order, item
 
@@ -375,8 +403,8 @@ def seed() -> None:
         print(f"orders: {len(seeded_orders)}")
         print(f"after_sales_cases: {len(cases)}")
         print(
-            "products_with_warranty: "
-            f"{sum(product.warranty_months is not None for product in products.values())}"
+            "order_items_with_warranty: "
+            f"{sum(item.warranty_provider is not None for _, item in seeded_orders.values())}"
         )
         for key, (order, _) in seeded_orders.items():
             delivered = order.delivered_at.isoformat() if order.delivered_at else "none"

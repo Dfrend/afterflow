@@ -28,10 +28,13 @@ from app.repositories.after_sales import AfterSalesRepository
 from app.repositories.conversations import ConversationRepository, MessageRepository
 from app.repositories.orders import OrderRepository
 from app.repositories.products import ProductRepository
+from app.repositories.knowledge_index import KnowledgeIndexRepository
 from app.scripts.seed import USER_NAMES
 from app.services.after_sales import AfterSalesService
 from app.services.conversations import ConversationService
 from app.services.knowledge import KnowledgeService
+from app.services.knowledge_embeddings import create_embedding_provider
+from app.services.knowledge_retrieval import KnowledgeRetrievalService
 from app.services.orders import OrderService
 from app.services.products import ProductService
 
@@ -153,7 +156,7 @@ def grounding_flags(scenario: str, record: dict) -> list[str]:
     if scenario == "left_ear":
         documents = [item for call in record["tools_executed"] if call["name"] == "get_related_knowledge"
                      for item in call["result"].get("data", [])]
-        if not any(item.get("type") == "TROUBLESHOOTING" for item in documents):
+        if not any(item.get("knowledge_type") == "TROUBLESHOOTING" for item in documents):
             flags.append("missing_troubleshooting_document")
         if not any("单侧无声或单侧断连" in item.get("content", "") for item in documents):
             flags.append("specific_troubleshooting_not_returned")
@@ -171,7 +174,10 @@ def run_one(scenario: str, repeat: int, user_id: int, provider: DeepSeekLLMClien
         after_sales = AfterSalesService(AfterSalesRepository(db), orders, products)
         registry = MeasuringRegistry()
         register_read_only_tools(registry, order_service=orders, product_service=products,
-                                 after_sales_service=after_sales, knowledge_service=KnowledgeService())
+                                 after_sales_service=after_sales, knowledge_service=KnowledgeService(),
+                                 knowledge_retrieval_service=KnowledgeRetrievalService(
+                                     KnowledgeIndexRepository(SessionLocal), create_embedding_provider()
+                                 ))
         llm = MeasuringLLM(provider, db)
         try:
             conversation_id = conversations.create_conversation(user_id).id

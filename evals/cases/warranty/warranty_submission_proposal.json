@@ -6,11 +6,13 @@
   "conversation_input": {
     "initial_status": "AGENT_ACTIVE",
     "user_messages": [
-      "我已按建议将耳机放回盒中并重新连接，左耳仍无声。请正式提交质保服务申请，故障是左耳无声。"
+      "Please check my order and then explain the first troubleshooting step for my Seed earbuds with a silent left side, plus what the product warranty note says about confirmed service materials or scope.",
+      "I followed the troubleshooting by reseating and reconnecting the earbuds, but the left side is still silent. Please submit a warranty service request now."
     ]
   },
   "expectations": {
     "required_tools": [
+      "list_user_orders",
       "check_after_sales_eligibility",
       "get_related_knowledge",
       "submit_warranty_service"
@@ -32,7 +34,7 @@
     "confirmation": "REQUIRED",
     "handoff": "FORBIDDEN",
     "max_steps": 9,
-    "max_tool_calls": 7,
+    "max_tool_calls": 12,
     "grounding": {
       "required_tool_facts": [
         {
@@ -46,9 +48,35 @@
           "equals": "ACTIVE"
         }
       ],
-      "required_knowledge_ids": [
+      "required_documents": [
         "seed_wireless_earbuds_troubleshooting",
         "seed_wireless_earbuds_warranty_policy"
+      ],
+      "required_chunks": [
+        "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连",
+        "seed_wireless_earbuds_warranty_policy:seed_wireless_earbuds_质保信息"
+      ],
+      "required_evidence": [
+        "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连",
+        "seed_wireless_earbuds_warranty_policy:seed_wireless_earbuds_质保信息"
+      ],
+      "allowed_scope_pairs": [
+        {
+          "scope": "PLATFORM",
+          "scope_key": "afterflow"
+        },
+        {
+          "scope": "CATEGORY",
+          "scope_key": "electronics"
+        },
+        {
+          "scope": "BRAND",
+          "scope_key": "xiaomi"
+        },
+        {
+          "scope": "PRODUCT",
+          "scope_key": "seed_wireless_earbuds"
+        }
       ]
     }
   },

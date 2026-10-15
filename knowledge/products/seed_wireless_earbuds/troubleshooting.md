@@ -1,11 +1,9 @@
 ---
 id: seed_wireless_earbuds_troubleshooting
 title: Seed Wireless Earbuds 故障排查
-type: TROUBLESHOOTING
+knowledge_type: TROUBLESHOOTING
 scope: PRODUCT
-brand: Xiaomi
-category: Electronics
-product_id: 2
+scope_key: seed_wireless_earbuds
 ---
 
 # Seed Wireless Earbuds 故障排查

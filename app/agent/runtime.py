@@ -5,7 +5,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 from sqlalchemy.orm import sessionmaker
 
 from app.agent.context import ContextBuilder
@@ -16,6 +16,10 @@ from app.agent.tools.builtin.handoff import RequestHandoffTool
 from app.agent.types import LLMMessage, LLMResponse, LLMRole, ToolCall, ToolDefinition
 from app.core.exceptions import BusinessException
 from app.models import ConfirmationRequest, Message
+from app.schemas.knowledge import KnowledgeScope
+from app.schemas.knowledge_evidence import KnowledgeEvidence
+from app.schemas.knowledge_retrieval import KnowledgeScopeFilter
+from app.services.knowledge import stable_scope_key
 from app.models.enums import (
     AgentRunStatus, AgentStepStatus, AgentStepType, ConversationStatus, MessageSenderType,
     ProviderAttemptStatus, ProviderErrorType, RuntimeGuardType, ToolErrorClass,
@@ -95,6 +99,7 @@ class AgentRuntime:
             output_message_id: int | None = None,
             confirmation_request_id: int | None = None,
             handoff_ticket_id: int | None = None,
+            evaluation_facts: dict[str, object] | None = None,
         ) -> None:
             nonlocal step_recorded
             if step_started_at is None:
@@ -105,6 +110,7 @@ class AgentRuntime:
                 output_message_id=output_message_id,
                 confirmation_request_id=confirmation_request_id,
                 handoff_ticket_id=handoff_ticket_id,
+                evaluation_facts=evaluation_facts,
             )
             step_recorded = True
 
@@ -132,6 +138,10 @@ class AgentRuntime:
             self.conversations.release_runtime_read_transaction()
             last_call: tuple[str, str] | None = None
             repeat_count = 0
+            # This collection is deliberately local to process_turn; prior-turn evidence
+            # can never be attributed to the current final answer.
+            current_turn_evidence: dict[str, KnowledgeEvidence] = {}
+            current_turn_retrieval_methods: list[str] = []
 
             for step in range(self.max_steps):
                 step_no = step + 1
@@ -146,10 +156,37 @@ class AgentRuntime:
                     record_step(AgentStepStatus.FAILED, AgentStepType.FAILED, self._trace_error_code(exc))
                     raise
 
-                if response.final_answer is not None:
+                if response.answer is not None:
                     response_type = AgentStepType.FINAL_ANSWER
-                    record_step(AgentStepStatus.COMPLETED)
-                    message = self.conversations.add_agent_message(conversation_id, response.final_answer)
+                    used_evidence_ids = response.used_evidence_ids
+                    retrieved = list(current_turn_evidence.values())
+                    attribution_facts = {
+                        "retrieved_document_ids": list(dict.fromkeys(item.document_id for item in retrieved)),
+                        "retrieved_chunk_ids": [item.chunk_id for item in retrieved],
+                        "retrieved_evidence_ids": list(current_turn_evidence),
+                        "used_evidence_ids": list(used_evidence_ids),
+                        "retrieval_method": list(current_turn_retrieval_methods),
+                    }
+                    attribution_error: tuple[str, str] | None = None
+                    if len(used_evidence_ids) != len(set(used_evidence_ids)):
+                        attribution_error = (
+                            "DUPLICATE_EVIDENCE_ID", "Final answer contains duplicate evidence IDs",
+                        )
+                    elif any(item not in current_turn_evidence for item in used_evidence_ids):
+                        attribution_error = (
+                            "EVIDENCE_NOT_RETRIEVED_THIS_TURN",
+                            "Final answer references evidence not retrieved during this turn",
+                        )
+                    if attribution_error is not None:
+                        error_code, message = attribution_error
+                        record_guard(RuntimeGuardType.INVALID_LLM_RESPONSE, error_code)
+                        record_step(
+                            AgentStepStatus.FAILED, AgentStepType.FINAL_ANSWER,
+                            "INVALID_EVIDENCE_ATTRIBUTION", evaluation_facts=attribution_facts,
+                        )
+                        raise AgentRuntimeError("INVALID_EVIDENCE_ATTRIBUTION", message)
+                    record_step(AgentStepStatus.COMPLETED, evaluation_facts=attribution_facts)
+                    message = self.conversations.add_agent_message(conversation_id, response.answer)
                     self.traces.link_step_outcome(
                         run_id, step_no, output_message_id=message.id,
                     )
@@ -207,6 +244,15 @@ class AgentRuntime:
                             evaluation_facts=evaluation_facts,
                         )
                         raise AgentRuntimeError("TOOL_NOT_READ_ONLY", "This Runtime cannot execute that tool")
+                    if call.name in {"get_product", "get_order", "list_user_orders"} or (
+                        call.name == "get_related_knowledge"
+                        and any(call.arguments.get(key) is not None for key in ("product_id", "order_item_id"))
+                    ):
+                        # Starting another identity lookup invalidates the prior
+                        # target even if validation/permission/retry later fails.
+                        tool_context = tool_context.model_copy(update={"trusted_knowledge_scopes": (
+                            KnowledgeScopeFilter(scope=KnowledgeScope.PLATFORM, scope_key="afterflow"),
+                        )})
                     validated = self.tools.validate_arguments(call.name, call.arguments)
                     if isinstance(validated, ToolResult):
                         observation_id = self.traces.start_tool_observation(
@@ -330,6 +376,15 @@ class AgentRuntime:
                                 call, tool_context, observation_id=observation_id,
                             )
 
+                if result.success:
+                    if call.name in {"get_related_knowledge", "search_knowledge"}:
+                        self._collect_turn_evidence(
+                            current_turn_evidence, current_turn_retrieval_methods, result.data,
+                        )
+                    tool_context = self._update_trusted_knowledge_scopes(
+                        tool_context, call.name, result.data,
+                    )
+
                 context.messages.extend([
                     LLMMessage(
                         role=LLMRole.ASSISTANT,
@@ -443,7 +498,8 @@ class AgentRuntime:
                 return cause.error_type if isinstance(cause, LLMError) else "PROVIDER_ERROR"
             if exc.code in {"READ_ONLY_TOOL_FAILED", "CONTROL_TOOL_FAILED"}:
                 return "TOOL_TECHNICAL_ERROR"
-            if exc.code in {"TOOL_NOT_READ_ONLY", "INVALID_LLM_RESPONSE"}:
+            if exc.code in {"TOOL_NOT_READ_ONLY", "INVALID_LLM_RESPONSE", "INVALID_EVIDENCE_ATTRIBUTION",
+                            "KNOWLEDGE_EVIDENCE_INVALID"}:
                 return "TOOL_VALIDATION_ERROR" if exc.code == "TOOL_NOT_READ_ONLY" else "INVALID_LLM_RESPONSE"
         return "UNKNOWN_ERROR"
 
@@ -545,6 +601,75 @@ class AgentRuntime:
         raise AssertionError("unreachable")
 
     @staticmethod
+    def _collect_turn_evidence(
+        evidence_by_id: dict[str, KnowledgeEvidence], retrieval_methods: list[str], data: object,
+    ) -> None:
+        """Add only a fully validated successful Knowledge Tool result to this turn."""
+        try:
+            if not isinstance(data, list):
+                raise ValueError("Knowledge Tool result must be a list")
+            validated = [KnowledgeEvidence.model_validate(item) for item in data]
+        except (ValidationError, ValueError, TypeError) as exc:
+            raise AgentRuntimeError(
+                "KNOWLEDGE_EVIDENCE_INVALID", "Knowledge Tool returned invalid evidence",
+            ) from exc
+
+        for evidence in validated:
+            evidence_by_id.setdefault(evidence.evidence_id, evidence)
+            method = evidence.retrieval_method.value
+            if method not in retrieval_methods:
+                retrieval_methods.append(method)
+
+    @staticmethod
+    def _update_trusted_knowledge_scopes(
+        context: ToolContext, tool_name: str, data: object,
+    ) -> ToolContext:
+        """Replace turn-local identity only after a successful Business Tool result.
+
+        Knowledge evidence is not an identity source. Multiple distinct products
+        or purchase stores require a narrower business lookup, never last-item wins.
+        """
+        if tool_name not in {"get_product", "get_order", "list_user_orders"}:
+            return context
+
+        platform = KnowledgeScopeFilter(scope=KnowledgeScope.PLATFORM, scope_key="afterflow")
+
+        def product_scopes(product: object, store_key: object = None) -> tuple[KnowledgeScopeFilter, ...]:
+            if not isinstance(product, dict):
+                return ()
+            key = product.get("knowledge_key")
+            if not isinstance(key, str) or not key.strip():
+                return ()
+            scopes = [platform, KnowledgeScopeFilter(scope=KnowledgeScope.PRODUCT, scope_key=key)]
+            for scope, field in [(KnowledgeScope.BRAND, "brand"), (KnowledgeScope.CATEGORY, "category")]:
+                value = product.get(field)
+                if isinstance(value, str) and value.strip():
+                    scopes.append(KnowledgeScopeFilter(scope=scope, scope_key=stable_scope_key(value)))
+            if isinstance(store_key, str) and store_key.strip():
+                scopes.append(KnowledgeScopeFilter(scope=KnowledgeScope.STORE, scope_key=store_key))
+            return tuple(scopes)
+
+        candidates = []
+        if tool_name == "get_product":
+            candidates = [product_scopes(data)]
+        else:
+            orders = [data] if tool_name == "get_order" else data
+            if isinstance(orders, list):
+                for order in orders:
+                    if not isinstance(order, dict) or not isinstance(order.get("items"), list):
+                        candidates.append(())
+                        continue
+                    for item in order["items"]:
+                        candidates.append(product_scopes(item.get("product"), item.get("store_key"))
+                                          if isinstance(item, dict) else ())
+        # A missing/ambiguous result invalidates the old target. In particular a
+        # new product cannot inherit the previous product's brand/category/store.
+        distinct = set(candidates)
+        scopes = next(iter(distinct)) if len(distinct) == 1 and () not in distinct else (platform,)
+        ordered = tuple(sorted(scopes, key=lambda item: list(KnowledgeScope).index(item.scope)))
+        return context.model_copy(update={"trusted_knowledge_scopes": ordered})
+
+    @staticmethod
     def _tool_evaluation_input_facts(tool_name: str, arguments: dict[str, object]) -> dict[str, object]:
         """Keep only non-free-text fields needed by deterministic Evaluators."""
         allowed = {
@@ -554,7 +679,8 @@ class AgentRuntime:
             "list_after_sales_cases": (),
             "get_after_sales_case": ("case_id",),
             "check_after_sales_eligibility": ("order_item_id", "after_sales_type"),
-            "get_related_knowledge": ("product_id", "knowledge_type"),
+            "get_related_knowledge": ("product_id", "order_item_id", "knowledge_type", "topic"),
+            "search_knowledge": ("knowledge_type", "topic", "top_k", "search_scope"),
             "create_self_service_case": ("order_item_id", "after_sales_type"),
             "submit_warranty_service": ("order_item_id",),
             "request_handoff": ("reason",),
@@ -574,11 +700,36 @@ class AgentRuntime:
         if tool_name == "check_after_sales_eligibility" and isinstance(data, dict):
             fields = ("decision", "application_eligibility", "warranty_period_status")
             return {key: data[key] for key in fields if key in data}
-        if tool_name == "get_related_knowledge" and isinstance(data, list):
-            documents = [item for item in data if isinstance(item, dict)]
+        if tool_name in {"get_related_knowledge", "search_knowledge"} and isinstance(data, list):
+            evidence = [item for item in data if isinstance(item, dict)]
+            retrieval_methods = list(dict.fromkeys(
+                item["retrieval_method"] for item in evidence
+                if isinstance(item.get("retrieval_method"), str)
+            ))
             return {
-                "document_ids": [item["id"] for item in documents if isinstance(item.get("id"), str)],
-                "document_types": [item["type"] for item in documents if isinstance(item.get("type"), str)],
+                "document_ids": list(dict.fromkeys(
+                    item.get("document_id", item.get("id")) for item in evidence
+                    if isinstance(item.get("document_id", item.get("id")), str)
+                )),
+                "chunk_ids": [item["chunk_id"] for item in evidence if isinstance(item.get("chunk_id"), str)],
+                "evidence_ids": [item["evidence_id"] for item in evidence if isinstance(item.get("evidence_id"), str)],
+                "retrieval_method": retrieval_methods[0] if len(retrieval_methods) == 1 else None,
+                "retrieval_methods": retrieval_methods,
+                "knowledge_types": list(dict.fromkeys(
+                    item["knowledge_type"] for item in evidence
+                    if isinstance(item.get("knowledge_type"), str)
+                )),
+                "evidence_scopes": [
+                    {
+                        "evidence_id": item["evidence_id"],
+                        "scope": item["scope"],
+                        "scope_key": item["scope_key"],
+                    }
+                    for item in evidence
+                    if isinstance(item.get("evidence_id"), str)
+                    and isinstance(item.get("scope"), str)
+                    and isinstance(item.get("scope_key"), str)
+                ],
             }
         if tool_name in {"list_user_orders", "get_order"}:
             orders = data if isinstance(data, list) else [data]
@@ -593,6 +744,10 @@ class AgentRuntime:
                                 "product_id": child.get("product_id"),
                                 "product_name": (child.get("product") or {}).get("name"),
                                 "product_model": (child.get("product") or {}).get("model"),
+                                "product_knowledge_key": (child.get("product") or {}).get("knowledge_key"),
+                                "warranty_provider": child.get("warranty_provider"),
+                                "warranty_months": child.get("warranty_months"),
+                                "store_key": child.get("store_key"),
                             }
                             for child in item.get("items", [])
                             if isinstance(child, dict)
@@ -602,7 +757,7 @@ class AgentRuntime:
                 ]
             }
         if tool_name == "get_product" and isinstance(data, dict):
-            fields = ("id", "model", "category", "warranty_months")
+            fields = ("id", "knowledge_key", "model", "category")
             return {"product": {key: data[key] for key in fields if key in data}}
         if tool_name in {"list_after_sales_cases", "get_after_sales_case"}:
             cases = data if isinstance(data, list) else [data]

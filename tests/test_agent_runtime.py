@@ -18,6 +18,7 @@ from app.agent.llm.deepseek import DeepSeekLLMClient
 from app.agent.llm.fake import FakeLLMClient
 from app.agent.runtime import AgentRuntime
 from app.agent.tools import Tool, ToolContext, ToolRegistry, ToolResult, ToolSideEffect
+from app.schemas.knowledge import KnowledgeScope
 from app.agent.tools.builtin.orders import GetOrderTool, ListUserOrdersTool
 from app.agent.tools.builtin.handoff import RequestHandoffTool
 from app.agent.types import LLMResponse, LLMRole, ToolCall
@@ -46,6 +47,47 @@ def call(call_id, name, arguments):
     return LLMResponse(tool_call=ToolCall(id=call_id, name=name, arguments=arguments))
 
 
+class EvidenceToolArguments(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    query: str
+
+
+class ScriptedKnowledgeTool(Tool):
+    name = "search_knowledge"
+    description = "Return test Knowledge Evidence"
+    input_model = EvidenceToolArguments
+    side_effect = ToolSideEffect.READ_ONLY
+
+    def __init__(self, responses, name="search_knowledge"):
+        self.name = name
+        self.responses = list(responses)
+        self.calls = 0
+
+    def execute(self, context: ToolContext, arguments: EvidenceToolArguments) -> ToolResult:
+        self.calls += 1
+        result = self.responses.pop(0)
+        if isinstance(result, Exception):
+            raise result
+        return result if isinstance(result, ToolResult) else ToolResult.ok(result)
+
+
+def evidence(document_id="earbuds", chunk_id="left_ear_no_sound", *, method="HYBRID"):
+    return {
+        "evidence_id": f"{document_id}:{chunk_id}",
+        "document_id": document_id,
+        "chunk_id": chunk_id,
+        "title": "Earbuds troubleshooting",
+        "heading": "Left ear has no sound",
+        "content": "SENSITIVE_KNOWLEDGE_BODY: re-pair the earbuds.",
+        "knowledge_type": "TROUBLESHOOTING",
+        "topic": "audio",
+        "scope": "PRODUCT",
+        "scope_key": "seed_wireless_earbuds",
+        "retrieval_method": method,
+        "retrieval_score": 0.91,
+    }
+
+
 class AgentRuntimeTests(unittest.TestCase):
     def setUp(self):
         self.engine = create_engine(
@@ -67,8 +109,11 @@ class AgentRuntimeTests(unittest.TestCase):
         self.registry.register(GetOrderTool(self.orders))
         now = datetime(2026, 9, 24, tzinfo=timezone.utc)
         product = SimpleNamespace(id=3, name="Headset", brand="Brand", model="H1",
-                                  category="Audio", warranty_months=12)
-        item = SimpleNamespace(id=21, product_id=3, quantity=1, unit_price=Decimal("80.00"), product=product)
+                                  category="Audio", knowledge_key="runtime_product")
+        item = SimpleNamespace(
+            id=21, product_id=3, quantity=1, unit_price=Decimal("80.00"), product=product,
+            store_key=None, warranty_provider="BRAND", warranty_months=12,
+        )
         self.order = SimpleNamespace(id=10, user_id=1, status=OrderStatus.DELIVERED,
                                      total_amount=Decimal("80.00"), created_at=now, paid_at=now,
                                      shipped_at=now, delivered_at=now, items=[item])
@@ -293,7 +338,7 @@ class AgentRuntimeTests(unittest.TestCase):
             id="request-accepted", model="deepseek-test",
             usage=SimpleNamespace(prompt_tokens=13, completion_tokens=4, total_tokens=17),
             choices=[SimpleNamespace(
-                finish_reason="stop", message=SimpleNamespace(content="已恢复正常回答。", tool_calls=[]),
+                finish_reason="stop", message=SimpleNamespace(content='{"answer":"Recovered response","used_evidence_ids":[]}', tool_calls=[]),
             )],
         )
         sdk = Mock()
@@ -305,7 +350,7 @@ class AgentRuntimeTests(unittest.TestCase):
         )
         message = self.run_turn(runtime)
         trace = runtime.traces.get_by_trigger_message(self.user_message.id)
-        self.assertEqual(message.content, "已恢复正常回答。")
+        self.assertEqual(message.content, "Recovered response")
         self.assertEqual((trace.status, trace.final_error_code, trace.guard_trigger_count),
                          (AgentRunStatus.COMPLETED, None, 1))
         self.assertEqual([attempt.status for attempt in trace.provider_attempts], [
@@ -621,3 +666,267 @@ class AgentRuntimeTests(unittest.TestCase):
             self.run_turn(runtime)
         self.assertEqual(self.conversation.status, ConversationStatus.HANDOFF_PENDING)
         self.assertEqual(len(self.conversations.list_messages(self.conversation.id, 1)), 1)
+
+    def test_knowledge_search_trusted_scope_context_comes_from_service_results(self):
+        context = ToolContext(user_id=1, conversation_id=2)
+        product_context = AgentRuntime._update_trusted_knowledge_scopes(
+            context, "get_product", {
+                "knowledge_key": "runtime_product",
+                "brand": "Brand Name",
+                "category": "Audio Gear",
+            },
+        )
+        self.assertEqual(
+            {(item.scope, item.scope_key) for item in product_context.trusted_knowledge_scopes},
+            {
+                (KnowledgeScope.PLATFORM, "afterflow"),
+                (KnowledgeScope.PRODUCT, "runtime_product"),
+                (KnowledgeScope.BRAND, "brand_name"),
+                (KnowledgeScope.CATEGORY, "audio_gear"),
+            },
+        )
+
+        order_context = AgentRuntime._update_trusted_knowledge_scopes(
+            product_context, "get_order", {"items": [{
+                "store_key": "verified_store",
+                "product": {"knowledge_key": "runtime_product"},
+            }]},
+        )
+        self.assertIn(
+            (KnowledgeScope.STORE, "verified_store"),
+            {(item.scope, item.scope_key) for item in order_context.trusted_knowledge_scopes},
+        )
+        self.assertIn(
+            (KnowledgeScope.PRODUCT, "runtime_product"),
+            {(item.scope, item.scope_key) for item in order_context.trusted_knowledge_scopes},
+        )
+        self.assertNotIn(
+            (KnowledgeScope.STORE, "model_supplied_store"),
+            {(item.scope, item.scope_key) for item in product_context.trusted_knowledge_scopes},
+        )
+
+        listed_orders_context = AgentRuntime._update_trusted_knowledge_scopes(
+            context, "list_user_orders", [{"items": [{
+                "store_key": "verified_listed_store",
+                "product": {
+                    "knowledge_key": "listed_product",
+                    "brand": "Brand Name",
+                    "category": "Audio Gear",
+                },
+            }]}],
+        )
+        self.assertIn(
+            (KnowledgeScope.STORE, "verified_listed_store"),
+            {(item.scope, item.scope_key) for item in listed_orders_context.trusted_knowledge_scopes},
+        )
+        self.assertIn(
+            (KnowledgeScope.PRODUCT, "listed_product"),
+            {(item.scope, item.scope_key) for item in listed_orders_context.trusted_knowledge_scopes},
+        )
+
+    def register_knowledge_tool(self, responses, *, name="search_knowledge"):
+        tool = ScriptedKnowledgeTool(responses, name=name)
+        self.registry.register(tool)
+        return tool
+
+    def test_current_turn_evidence_is_attributed_and_traced_without_content(self):
+        tool = self.register_knowledge_tool([[evidence()]])
+        runtime, _ = self.runtime([
+            call("k1", "search_knowledge", {"query": "left ear silent"}),
+            LLMResponse(answer="Supported answer", used_evidence_ids=["earbuds:left_ear_no_sound"]),
+        ])
+        result = self.run_turn(runtime)
+        self.assertEqual(result.content, "Supported answer")
+        self.assertEqual(tool.calls, 1)
+        trace = runtime.traces.get_by_trigger_message(self.user_message.id)
+        facts = trace.steps[-1].evaluation_facts
+        self.assertEqual(facts["retrieved_document_ids"], ["earbuds"])
+        self.assertEqual(facts["retrieved_chunk_ids"], ["left_ear_no_sound"])
+        self.assertEqual(facts["retrieved_evidence_ids"], ["earbuds:left_ear_no_sound"])
+        self.assertEqual(facts["used_evidence_ids"], ["earbuds:left_ear_no_sound"])
+        self.assertEqual(facts["retrieval_method"], ["HYBRID"])
+        self.assertNotIn("SENSITIVE_KNOWLEDGE_BODY", repr(facts))
+
+    def test_get_related_knowledge_evidence_is_collected(self):
+        item = evidence("earbuds", "left_ear_no_sound", method="METADATA")
+        self.register_knowledge_tool([[item]], name="get_related_knowledge")
+        runtime, _ = self.runtime([
+            call("k1", "get_related_knowledge", {"query": "unused test query"}),
+            LLMResponse(answer="Supported metadata answer", used_evidence_ids=[item["evidence_id"]]),
+        ])
+        self.run_turn(runtime)
+        facts = runtime.traces.get_by_trigger_message(self.user_message.id).steps[-1].evaluation_facts
+        self.assertEqual(facts["retrieved_evidence_ids"], [item["evidence_id"]])
+        self.assertEqual(facts["retrieval_method"], ["METADATA"])
+
+    def test_rejected_multi_tool_response_does_not_collect_partial_evidence(self):
+        knowledge_tool = self.register_knowledge_tool([[evidence()]])
+
+        def sdk_call(call_id, name, arguments):
+            return SimpleNamespace(
+                id=call_id, type="function",
+                function=SimpleNamespace(name=name, arguments=json.dumps(arguments)),
+            )
+
+        rejected = SimpleNamespace(
+            id="request-rejected", model="deepseek-test", usage=None,
+            choices=[SimpleNamespace(finish_reason="tool_calls", message=SimpleNamespace(
+                content=None,
+                tool_calls=[
+                    sdk_call("k1", "search_knowledge", {"query": "left ear"}),
+                    sdk_call("o1", "get_order", {"order_id": 10}),
+                ],
+            ))],
+        )
+        accepted = SimpleNamespace(
+            id="request-accepted", model="deepseek-test", usage=None,
+            choices=[SimpleNamespace(finish_reason="stop", message=SimpleNamespace(
+                content='{"answer":"No evidence needed","used_evidence_ids":[]}', tool_calls=[],
+            ))],
+        )
+        sdk = Mock()
+        sdk.chat.completions.create.side_effect = [rejected, accepted]
+        llm = DeepSeekLLMClient(
+            Settings(postgres_password="test", deepseek_api_key=SecretStr("test-key")),
+            client=sdk,
+        )
+        runtime = AgentRuntime(
+            self.conversations, ContextBuilder(self.conversations, self.registry), llm, self.registry,
+        )
+        self.run_turn(runtime)
+        self.assertEqual(knowledge_tool.calls, 0)
+        facts = runtime.traces.get_by_trigger_message(self.user_message.id).steps[-1].evaluation_facts
+        self.assertEqual(facts["retrieved_evidence_ids"], [])
+        self.assertEqual(facts["used_evidence_ids"], [])
+
+    def test_multiple_knowledge_calls_merge_and_deduplicate_evidence(self):
+        a, b = evidence(), evidence("earbuds", "pairing")
+        c = evidence("brand", "bluetooth_reset", method="METADATA")
+        tool = self.register_knowledge_tool([[a, b], [b, c]])
+        runtime, _ = self.runtime([
+            call("k1", "search_knowledge", {"query": "silence"}),
+            call("k2", "search_knowledge", {"query": "reset"}),
+            LLMResponse(answer="Try these troubleshooting steps.", used_evidence_ids=[a["evidence_id"], c["evidence_id"]]),
+        ])
+        self.run_turn(runtime)
+        self.assertEqual(tool.calls, 2)
+        facts = runtime.traces.get_by_trigger_message(self.user_message.id).steps[-1].evaluation_facts
+        self.assertEqual(facts["retrieved_evidence_ids"], [a["evidence_id"], b["evidence_id"], c["evidence_id"]])
+        self.assertEqual(facts["used_evidence_ids"], [a["evidence_id"], c["evidence_id"]])
+        self.assertEqual(facts["retrieval_method"], ["HYBRID", "METADATA"])
+
+    def test_forged_and_duplicate_evidence_attributions_are_rejected(self):
+        cases = (
+            ([evidence()], ["forged:chunk"], "EVIDENCE_NOT_RETRIEVED_THIS_TURN"),
+            ([evidence()], ["earbuds:left_ear_no_sound", "earbuds:left_ear_no_sound"],
+             "DUPLICATE_EVIDENCE_ID"),
+        )
+        for payload, used, guard_code in cases:
+            with self.subTest(guard_code=guard_code):
+                self.register_knowledge_tool([payload])
+                runtime, _ = self.runtime([
+                    call("k1", "search_knowledge", {"query": "left ear"}),
+                    LLMResponse(answer="Troubleshooting steps.", used_evidence_ids=used),
+                ])
+                with self.assertRaises(AgentRuntimeError) as raised:
+                    self.run_turn(runtime)
+                self.assertEqual(raised.exception.code, "INVALID_EVIDENCE_ATTRIBUTION")
+                self.assertFalse(any(
+                    message.sender_type == MessageSenderType.AGENT
+                    for message in self.conversations.list_messages(self.conversation.id, 1)
+                ))
+                trace = runtime.traces.get_by_trigger_message(self.user_message.id)
+                self.assertEqual(trace.status, AgentRunStatus.FAILED)
+                self.assertIn(guard_code, [event.error_code for event in trace.guard_events])
+                self.assertEqual(trace.final_error_type, "INVALID_LLM_RESPONSE")
+                self.assertEqual(trace.steps[-1].evaluation_facts["retrieved_evidence_ids"],
+                                 ["earbuds:left_ear_no_sound"])
+                self.assertEqual(trace.steps[-1].evaluation_facts["used_evidence_ids"], used)
+                self.registry = ToolRegistry()
+                self.registry.register(ListUserOrdersTool(self.orders))
+                self.registry.register(GetOrderTool(self.orders))
+                self.user_message = self.conversations.add_user_message(
+                    self.conversation.id, 1, "Another evidence validation case",
+                )
+
+    def test_evidence_cannot_be_reused_across_turns(self):
+        self.register_knowledge_tool([[evidence()]])
+        first_runtime, _ = self.runtime([
+            call("k1", "search_knowledge", {"query": "left ear"}),
+            LLMResponse(answer="Knowledge checked.", used_evidence_ids=[]),
+        ])
+        self.run_turn(first_runtime)
+        self.user_message = self.conversations.add_user_message(self.conversation.id, 1, "继续说明")
+        second_runtime, _ = self.runtime([
+            LLMResponse(answer="Refer to the previous turn.", used_evidence_ids=["earbuds:left_ear_no_sound"]),
+        ])
+        with self.assertRaises(AgentRuntimeError) as raised:
+            self.run_turn(second_runtime)
+        self.assertEqual(raised.exception.code, "INVALID_EVIDENCE_ATTRIBUTION")
+        trace = second_runtime.traces.get_by_trigger_message(self.user_message.id)
+        self.assertEqual(trace.status, AgentRunStatus.FAILED)
+        self.assertEqual(trace.steps[0].evaluation_facts["retrieved_evidence_ids"], [])
+        self.assertEqual(trace.steps[0].evaluation_facts["used_evidence_ids"],
+                         ["earbuds:left_ear_no_sound"])
+
+    def test_empty_attribution_is_valid_for_business_only_answer(self):
+        runtime, _ = self.runtime([
+            call("o1", "get_order", {"order_id": 10}),
+            LLMResponse(answer="The order item shows a 12 month warranty.", used_evidence_ids=[]),
+        ])
+        result = self.run_turn(runtime)
+        self.assertIn("12 month", result.content)
+        trace = runtime.traces.get_by_trigger_message(self.user_message.id)
+        facts = trace.steps[-1].evaluation_facts
+        self.assertEqual(facts["retrieved_evidence_ids"], [])
+        self.assertEqual(facts["used_evidence_ids"], [])
+
+    def test_failed_knowledge_tool_does_not_create_citable_evidence(self):
+        self.register_knowledge_tool([ToolResult.failure("RETRIEVAL_FAILED", "unavailable")])
+        runtime, _ = self.runtime([
+            call("k1", "search_knowledge", {"query": "left ear"}),
+            LLMResponse(answer="No source citation.", used_evidence_ids=["earbuds:left_ear_no_sound"]),
+        ])
+        with self.assertRaises(AgentRuntimeError) as raised:
+            self.run_turn(runtime)
+        self.assertEqual(raised.exception.code, "INVALID_EVIDENCE_ATTRIBUTION")
+        trace = runtime.traces.get_by_trigger_message(self.user_message.id)
+        self.assertEqual(trace.tool_observations[0].execution_status, ToolExecutionStatus.BUSINESS_ERROR)
+        self.assertEqual(trace.final_error_code, "INVALID_EVIDENCE_ATTRIBUTION")
+
+    def test_provider_retry_does_not_repeat_knowledge_tool_or_lose_evidence(self):
+        tool = self.register_knowledge_tool([[evidence()]])
+        runtime, llm = self.runtime([
+            call("k1", "search_knowledge", {"query": "left ear"}),
+            LLMError("temporary provider error"),
+            LLMResponse(answer="Try re-pairing the earbuds.", used_evidence_ids=["earbuds:left_ear_no_sound"]),
+        ])
+        self.run_turn(runtime)
+        self.assertEqual(tool.calls, 1)
+        self.assertEqual(len(llm.calls), 3)
+        trace = runtime.traces.get_by_trigger_message(self.user_message.id)
+        self.assertEqual(trace.provider_attempt_count, 3)
+        self.assertEqual(trace.steps[-1].evaluation_facts["retrieved_evidence_ids"],
+                         ["earbuds:left_ear_no_sound"])
+
+    def test_knowledge_tool_trace_facts_include_stable_evidence_ids_and_method(self):
+        facts = AgentRuntime._tool_evaluation_result_facts(
+            "search_knowledge", ToolResult.ok([{
+                "document_id": "manual",
+                "chunk_id": "pairing",
+                "evidence_id": "manual:pairing",
+                "retrieval_method": "HYBRID",
+                "knowledge_type": "USER_GUIDE",
+                "scope": "PRODUCT",
+                "scope_key": "seed_wireless_earbuds",
+            }]),
+        )
+        self.assertEqual(facts["document_ids"], ["manual"])
+        self.assertEqual(facts["chunk_ids"], ["pairing"])
+        self.assertEqual(facts["evidence_ids"], ["manual:pairing"])
+        self.assertEqual(facts["retrieval_method"], "HYBRID")
+        self.assertEqual(facts["retrieval_methods"], ["HYBRID"])
+        self.assertEqual(facts["evidence_scopes"], [{
+            "evidence_id": "manual:pairing", "scope": "PRODUCT",
+            "scope_key": "seed_wireless_earbuds",
+        }])

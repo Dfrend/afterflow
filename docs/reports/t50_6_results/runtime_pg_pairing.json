@@ -1,0 +1,104 @@
+{
+  "llm": "FakeLLM; scripted Business Services; real PostgreSQL/Qwen3 retrieval",
+  "query": "我的 Redmi Buds 5 Pro 说明书里如何配对？",
+  "calls": [
+    {
+      "tool": "search_knowledge",
+      "context": {
+        "user_id": 1,
+        "conversation_id": 1,
+        "trusted_knowledge_scopes": [
+          {
+            "scope": "PLATFORM",
+            "scope_key": "afterflow"
+          }
+        ],
+        "agent_run_id": null,
+        "agent_step_no": null
+      },
+      "result": {
+        "success": false,
+        "data": null,
+        "error": {
+          "code": "KNOWLEDGE_SCOPE_REQUIRED",
+          "message": "缺少已验证的商品或购买店铺 Scope。请先查询商品或本人订单；对象不明确时向用户澄清。平台通用问题请明确选择 search_scope=PLATFORM。"
+        }
+      }
+    },
+    {
+      "tool": "get_product",
+      "context": {
+        "user_id": 1,
+        "conversation_id": 1,
+        "trusted_knowledge_scopes": [
+          {
+            "scope": "PLATFORM",
+            "scope_key": "afterflow"
+          }
+        ],
+        "agent_run_id": null,
+        "agent_step_no": null
+      },
+      "result": {
+        "success": true,
+        "data": {
+          "id": 2,
+          "knowledge_key": "seed_wireless_earbuds",
+          "name": "Seed Wireless Earbuds",
+          "brand": "Xiaomi",
+          "model": "Redmi Buds 5 Pro",
+          "category": "Electronics",
+          "price": "79.00"
+        },
+        "error": null
+      }
+    },
+    {
+      "tool": "search_knowledge",
+      "context": {
+        "user_id": 1,
+        "conversation_id": 1,
+        "trusted_knowledge_scopes": [
+          {
+            "scope": "PLATFORM",
+            "scope_key": "afterflow"
+          },
+          {
+            "scope": "CATEGORY",
+            "scope_key": "electronics"
+          },
+          {
+            "scope": "BRAND",
+            "scope_key": "xiaomi"
+          },
+          {
+            "scope": "PRODUCT",
+            "scope_key": "seed_wireless_earbuds"
+          }
+        ],
+        "agent_run_id": null,
+        "agent_step_no": null
+      },
+      "result": {
+        "success": true,
+        "data": [
+          {
+            "evidence_id": "seed_wireless_earbuds_manual:seed_wireless_earbuds_使用说明",
+            "document_id": "seed_wireless_earbuds_manual",
+            "chunk_id": "seed_wireless_earbuds_使用说明",
+            "title": "Seed Wireless Earbuds 使用说明",
+            "heading": "Seed Wireless Earbuds 使用说明",
+            "content": "> 本文为耳机测试知识样例，不替代随商品提供的正式说明书。\n\n- 首次使用前，为充电盒和耳机充电，并确认左右耳机已正确放入充电盒。\n- 配对时打开充电盒，按设备实际提示进入配对状态，再在手机蓝牙列表中选择对应设备。\n- 清洁前断开充电连接，使用干燥、柔软的布清洁外部；不要将耳机或充电盒浸入液体。\n- 若设备按键、指示灯或配对方式与此样例不符，应以商品随附说明书为准。",
+            "knowledge_type": "USER_GUIDE",
+            "topic": null,
+            "scope": "PRODUCT",
+            "scope_key": "seed_wireless_earbuds",
+            "retrieval_method": "HYBRID",
+            "retrieval_score": 0.8977675481965408
+          }
+        ],
+        "error": null
+      }
+    }
+  ]
+}

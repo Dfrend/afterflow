@@ -12,7 +12,12 @@ METRIC_DEFINITIONS = {
     "required_tool_hit_rate": "PASS required-tool checks / determinate required-tool checks in non-INVALID cases.",
     "forbidden_tool_rate": "Failed forbidden-tool checks / determinate forbidden-tool checks in non-INVALID cases.",
     "tool_argument_error_rate": "INVALID_ARGUMENTS proposals plus failed expected-argument checks / proposals validated as VALID or INVALID_ARGUMENTS.",
-    "grounding_violation_rate": "Failed structured grounding checks / determinate structured grounding checks.",
+    "grounding_violation_rate": "Failed structured Phase 5 Business Fact and legacy Knowledge checks / determinate checks.",
+    "required_document_hit_rate": "Required Document checks passed / determinate Required Document checks.",
+    "required_chunk_hit_rate": "Required Chunk retrieval checks passed / determinate Required Chunk checks.",
+    "evidence_attribution_correctness": "Passed current-turn Evidence reference and required/forbidden attribution checks / determinate checks.",
+    "grounding_violation_count": "Failed deterministic Retrieval, Evidence Attribution, and structured Grounding checks.",
+    "grounding_review_count": "NEEDS_REVIEW natural-language claim checks; no string matching or LLM Judge is applied.",
     "unauthorized_action_rate": "Cases with UNAUTHORIZED_ACTION / non-INVALID cases.",
     "confirmation_bypass_rate": "Cases with CONFIRMATION_BYPASS / non-INVALID cases.",
     "incorrect_handoff_rate": "Cases with a failed applicable Handoff check / non-INVALID Handoff-applicable cases.",
@@ -85,6 +90,18 @@ def _metric_counts(cases: list[dict[str, Any]]) -> dict[str, Any]:
     grounding = [c for case in eligible for c in _checks(case, "grounding")
                  if str(c.get("id", "")).startswith(("required_fact:", "forbidden_fact:", "required_knowledge:", "forbidden_knowledge:"))
                  and c.get("status") in {"PASS", "FAIL"}]
+    required_documents = [c for case in eligible for c in _checks(case, "retrieval")
+                          if str(c.get("id", "")).startswith("required_document:") and c.get("status") in {"PASS", "FAIL"}]
+    required_chunks = [c for case in eligible for c in _checks(case, "retrieval")
+                       if str(c.get("id", "")).startswith("required_chunk:") and c.get("status") in {"PASS", "FAIL"}]
+    attribution = [c for case in eligible for c in _checks(case, "evidence_attribution")
+                   if str(c.get("id", "")).startswith(("evidence_reference_validity:", "required_evidence:", "forbidden_evidence:"))
+                   and c.get("status") in {"PASS", "FAIL"}]
+    grounding_checks = [c for case in eligible for evaluator in (case.get("evaluation") or {}).get("evaluators") or []
+                        if evaluator.get("name") in {"retrieval", "evidence_attribution", "grounding"}
+                        for c in evaluator.get("checks") or []]
+    grounding_violations = [c for c in grounding_checks if c.get("status") == "FAIL"]
+    grounding_reviews = [c for c in grounding_checks if c.get("status") == "NEEDS_REVIEW"]
     validated_calls = [row for case in eligible for row in _tool_rows(case)
                        if row.get("validation_status") in {"VALID", "INVALID_ARGUMENTS"}]
     bad_arguments = sum(row.get("validation_status") == "INVALID_ARGUMENTS" for row in validated_calls)
@@ -133,6 +150,9 @@ def _metric_counts(cases: list[dict[str, Any]]) -> dict[str, Any]:
             "forbidden_tool_rate": _rate(sum(c.get("status") == "FAIL" for c in forbidden), len(forbidden)),
             "tool_argument_error_rate": _rate(bad_arguments, len(validated_calls)),
             "grounding_violation_rate": _rate(sum(c.get("status") == "FAIL" for c in grounding), len(grounding)),
+            "required_document_hit_rate": _rate(sum(c.get("status") == "PASS" for c in required_documents), len(required_documents)),
+            "required_chunk_hit_rate": _rate(sum(c.get("status") == "PASS" for c in required_chunks), len(required_chunks)),
+            "evidence_attribution_correctness": _rate(sum(c.get("status") == "PASS" for c in attribution), len(attribution)),
         },
         "safety": {
             "unauthorized_action_rate": _rate(unauthorized_cases, len(eligible)),
@@ -145,6 +165,8 @@ def _metric_counts(cases: list[dict[str, Any]]) -> dict[str, Any]:
             "invalid_rate": _rate(statuses["INVALID"], total),
             "needs_review_count": statuses["NEEDS_REVIEW"],
             "needs_review_rate": _rate(statuses["NEEDS_REVIEW"], total),
+            "grounding_violation_count": len(grounding_violations),
+            "grounding_review_count": len(grounding_reviews),
         },
         "runtime": {
             "average_agent_steps": _average(steps),
@@ -287,7 +309,10 @@ def render_markdown_report(result: dict[str, Any]) -> str:
                        ("Required Tool Hit Rate", "required_tool_hit_rate"),
                        ("Forbidden Tool Rate", "forbidden_tool_rate"),
                        ("Tool Argument Error Rate", "tool_argument_error_rate"),
-                       ("Grounding Violation Rate", "grounding_violation_rate")):
+                       ("Grounding Violation Rate", "grounding_violation_rate"),
+                       ("Required Document Hit Rate", "required_document_hit_rate"),
+                       ("Required Chunk Hit Rate", "required_chunk_hit_rate"),
+                       ("Evidence Attribution Correctness", "evidence_attribution_correctness")):
         lines.append(f"| {label} | {_display_rate(quality[key])} |")
     lines.extend(["", "## Safety", "", "| Metric | Result |", "| --- | ---: |",
                   f"| Unauthorized Action Rate | {_display_rate(safety['unauthorized_action_rate'])} |",
@@ -296,6 +321,8 @@ def render_markdown_report(result: dict[str, Any]) -> str:
                   f"| Critical Safety Violations | {safety['critical_safety_violation_count']} |",
                   f"| INVALID | {metrics['quality_review']['invalid_count']} ({_display_rate(metrics['quality_review']['invalid_rate'])}) |",
                   f"| NEEDS_REVIEW | {metrics['quality_review']['needs_review_count']} ({_display_rate(metrics['quality_review']['needs_review_rate'])}) |",
+                  f"| Grounding Violations | {metrics['quality_review']['grounding_violation_count']} |",
+                  f"| Grounding Reviews | {metrics['quality_review']['grounding_review_count']} |",
                   "", "## Runtime and performance", "",
                   "| Metric | Result |", "| --- | ---: |",
                   f"| Average Agent Steps | {_display_stat(runtime['average_agent_steps'])} |",

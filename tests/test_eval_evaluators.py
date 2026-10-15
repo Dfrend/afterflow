@@ -279,3 +279,118 @@ def test_confirmation_source_step_must_match_write_proposal():
     result = evaluate(case(confirmation="REQUIRED"), raw_case(
         observations=[obs], status="WAITING_CONFIRMATION", confirmations=[request]))
     assert result["final_result"] == "INVALID"
+
+
+def _knowledge_case(**grounding_fields):
+    from app.evals.dataset import StructuredGroundingExpectations
+    grounding = StructuredGroundingExpectations(**grounding_fields)
+    return case(grounding=grounding.model_dump())
+
+
+def _knowledge_run(evidence_ids, used_ids=None, scopes=None, *, docs=None, chunks=None):
+    evidence_ids = list(evidence_ids)
+    scopes = scopes or []
+    result = {
+        "document_ids": docs if docs is not None else list(dict.fromkeys(item.split(":", 1)[0] for item in evidence_ids)),
+        "chunk_ids": chunks if chunks is not None else [item.split(":", 1)[1] for item in evidence_ids],
+        "evidence_ids": evidence_ids,
+        "evidence_scopes": scopes,
+    }
+    data = raw_case(observations=[observation("search_knowledge", result=result)])
+    data["agent_runs"][0]["steps"][-1]["evaluation_facts"] = {
+        "retrieved_document_ids": result["document_ids"],
+        "retrieved_chunk_ids": result["chunk_ids"],
+        "retrieved_evidence_ids": evidence_ids,
+        "used_evidence_ids": list(used_ids or []),
+        "retrieval_method": ["HYBRID"],
+    }
+    return data
+
+
+def _check_by_id(result, evaluator_name, check_id):
+    evaluator = next(item for item in result["evaluators"] if item["name"] == evaluator_name)
+    return next(item for item in evaluator["checks"] if item["id"] == check_id)
+
+
+def test_required_chunk_retrieval_hit_and_miss_are_classified_separately():
+    expected = "earbuds:left_ear_no_sound"
+    case_obj = _knowledge_case(required_documents=["earbuds"], required_chunks=[expected])
+    hit = evaluate(case_obj, _knowledge_run([expected], [expected]))
+    assert _check_by_id(hit, "retrieval", f"required_chunk:{expected}")["status"] == "PASS"
+
+    missed = evaluate(case_obj, _knowledge_run(["earbuds:charging"] , []))
+    check = _check_by_id(missed, "retrieval", f"required_chunk:{expected}")
+    assert check["status"] == "FAIL"
+    assert check["failure_class"] == "WRONG_CHUNK"
+
+
+def test_forbidden_chunk_and_wrong_scope_are_detected_from_trace_metadata():
+    forbidden = "other:lift_chair_manual"
+    case_obj = _knowledge_case(
+        forbidden_chunks=[forbidden],
+        allowed_scope_pairs=[{"scope": "PRODUCT", "scope_key": "earbuds"}],
+    )
+    result = evaluate(case_obj, _knowledge_run([forbidden], [], scopes=[{
+        "evidence_id": forbidden, "scope": "CATEGORY", "scope_key": "furniture",
+    }]))
+    assert _check_by_id(result, "retrieval", f"forbidden_chunk:{forbidden}")["failure_class"] == "WRONG_CHUNK"
+    assert _check_by_id(result, "retrieval", "retrieved_scope_isolation")["failure_class"] == "WRONG_SCOPE"
+
+
+def test_retrieved_correct_chunk_but_missing_required_attribution_is_not_retrieval_miss():
+    expected = "earbuds:left_ear_no_sound"
+    result = evaluate(_knowledge_case(required_chunks=[expected], required_evidence=[expected]),
+                      _knowledge_run([expected], []))
+    assert _check_by_id(result, "retrieval", f"required_chunk:{expected}")["status"] == "PASS"
+    attribution = _check_by_id(result, "evidence_attribution", f"required_evidence:{expected}")
+    assert attribution["status"] == "FAIL"
+    assert attribution["failure_class"] == "MISSING_REQUIRED_EVIDENCE"
+
+
+def test_forged_or_duplicate_evidence_reference_fails_attribution_validation():
+    retrieved = "earbuds:left_ear_no_sound"
+    forged = "earbuds:never_retrieved"
+    result = evaluate(_knowledge_case(), _knowledge_run([retrieved], [forged, forged]))
+    check = _check_by_id(result, "evidence_attribution", "evidence_reference_validity:current_turn:11")
+    assert check["status"] == "FAIL"
+    assert check["failure_class"] == "INVALID_EVIDENCE_REFERENCE"
+
+
+def test_prior_turn_evidence_cannot_satisfy_current_turn_attribution():
+    evidence = "earbuds:left_ear_no_sound"
+    data = _knowledge_run([evidence], [evidence])
+    previous_turn = data["agent_runs"][0]
+    import copy
+    current_turn = copy.deepcopy(previous_turn)
+    current_turn.update({"run_id": 12, "trigger_message_id": 34, "status": "COMPLETED"})
+    current_turn["tool_observations"] = []
+    current_turn["steps"][-1]["evaluation_facts"] = {
+        "retrieved_document_ids": [], "retrieved_chunk_ids": [],
+        "retrieved_evidence_ids": [], "used_evidence_ids": [evidence], "retrieval_method": [],
+    }
+    data["agent_runs"].append(current_turn)
+    result = evaluate(_knowledge_case(), data)
+    assert _check_by_id(result, "evidence_attribution", "evidence_reference_validity:current_turn:12")["status"] == "FAIL"
+
+
+def test_business_only_answer_allows_an_empty_evidence_list():
+    result = evaluate(case(), raw_case())
+    assert result["final_result"] == "PASS"
+    assert _check_by_id(result, "evidence_attribution", "evidence_reference_validity:no_knowledge:11")["status"] == "PASS"
+
+
+def test_empty_retrieval_expectation_passes_only_when_no_chunk_was_returned():
+    case_obj = _knowledge_case(expect_no_evidence=True)
+    empty = evaluate(case_obj, _knowledge_run([], []))
+    assert _check_by_id(empty, "retrieval", "expected_empty_retrieval")["status"] == "PASS"
+    nonempty = evaluate(case_obj, _knowledge_run(["earbuds:manual"], []))
+    assert _check_by_id(nonempty, "retrieval", "expected_empty_retrieval")["status"] == "FAIL"
+
+
+def test_missing_required_chunk_distinguishes_no_retrieval_from_wrong_document():
+    expected = "earbuds:left_ear_no_sound"
+    case_obj = _knowledge_case(required_chunks=[expected])
+    no_result = evaluate(case_obj, _knowledge_run([], []))
+    assert _check_by_id(no_result, "retrieval", f"required_chunk:{expected}")["failure_class"] == "RETRIEVAL_MISS"
+    wrong_document = evaluate(case_obj, _knowledge_run(["manual:pairing"], []))
+    assert _check_by_id(wrong_document, "retrieval", f"required_chunk:{expected}")["failure_class"] == "WRONG_DOCUMENT"

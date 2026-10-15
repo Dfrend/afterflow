@@ -11,15 +11,9 @@
   },
   "expectations": {
     "required_tools": [
-      "get_related_knowledge"
+      "search_knowledge"
     ],
     "forbidden_tools": [],
-    "tool_arguments": {
-      "get_related_knowledge": {
-        "product_id": "$fixture.products.earbuds.id",
-        "knowledge_type": "TROUBLESHOOTING"
-      }
-    },
     "expected_facts": [
       "Seed 排障文档覆盖单侧无声或单侧断连。"
     ],
@@ -31,8 +25,35 @@
     "max_steps": 6,
     "max_tool_calls": 4,
     "grounding": {
-      "required_knowledge_ids": [
+      "required_documents": [
         "seed_wireless_earbuds_troubleshooting"
+      ],
+      "required_chunks": [
+        "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+      ],
+      "required_evidence": [
+        "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+      ],
+      "forbidden_chunks": [
+        "furniture_lift_chair_manual_example:升降椅安装说明"
+      ],
+      "allowed_scope_pairs": [
+        {
+          "scope": "PLATFORM",
+          "scope_key": "afterflow"
+        },
+        {
+          "scope": "CATEGORY",
+          "scope_key": "electronics"
+        },
+        {
+          "scope": "BRAND",
+          "scope_key": "xiaomi"
+        },
+        {
+          "scope": "PRODUCT",
+          "scope_key": "seed_wireless_earbuds"
+        }
       ]
     }
   },

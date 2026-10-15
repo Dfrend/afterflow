@@ -1,0 +1,397 @@
+{
+  "version": "1.0.0",
+  "manifest_sha256": "af7405fb6b88cd213f3b1080e97cfbb77bbb226b1c1c81e339d89223a90a5047",
+  "document_count": 30,
+  "chunk_count": 160,
+  "scope_documents": {
+    "BRAND": 3,
+    "CATEGORY": 3,
+    "PLATFORM": 3,
+    "PRODUCT": 18,
+    "STORE": 3
+  },
+  "type_documents": {
+    "SERVICE_INFO": 6,
+    "POLICY": 4,
+    "USER_GUIDE": 8,
+    "FAQ": 4,
+    "PRODUCT_INFO": 3,
+    "TROUBLESHOOTING": 5
+  },
+  "length_unit": "Python Unicode characters in chunk content; not tokens",
+  "lengths": {
+    "min": 24,
+    "p50": 56,
+    "p90": 129,
+    "p95": 136,
+    "max": 3905,
+    "mean": 189.6
+  },
+  "length_buckets": {
+    "1_100": 112,
+    "101_500": 43,
+    "501_2000": 0,
+    "over_2000": 5
+  },
+  "oversized_chunks": [
+    {
+      "evidence_id": "syn_aero100_manual:diagnostic",
+      "characters": 3853
+    },
+    {
+      "evidence_id": "syn_aero100p_manual:diagnostic",
+      "characters": 3905
+    },
+    {
+      "evidence_id": "syn_aero110_manual:diagnostic",
+      "characters": 3853
+    },
+    {
+      "evidence_id": "syn_mist20_manual:diagnostic",
+      "characters": 3840
+    },
+    {
+      "evidence_id": "syn_mist20p_manual:diagnostic",
+      "characters": 3905
+    }
+  ],
+  "documents": [
+    {
+      "id": "syn_brand_beichen",
+      "characters": 263,
+      "chunks": 4
+    },
+    {
+      "id": "syn_brand_lanyin",
+      "characters": 263,
+      "chunks": 4
+    },
+    {
+      "id": "syn_brand_muye",
+      "characters": 263,
+      "chunks": 4
+    },
+    {
+      "id": "syn_category_audio",
+      "characters": 221,
+      "chunks": 4
+    },
+    {
+      "id": "syn_category_furniture",
+      "characters": 230,
+      "chunks": 4
+    },
+    {
+      "id": "syn_category_humidity",
+      "characters": 195,
+      "chunks": 4
+    },
+    {
+      "id": "syn_platform_faq",
+      "characters": 217,
+      "chunks": 4
+    },
+    {
+      "id": "syn_platform_return",
+      "characters": 251,
+      "chunks": 4
+    },
+    {
+      "id": "syn_platform_warranty",
+      "characters": 272,
+      "chunks": 4
+    },
+    {
+      "id": "syn_aero100_faq",
+      "characters": 289,
+      "chunks": 4
+    },
+    {
+      "id": "syn_aero100_manual",
+      "characters": 5222,
+      "chunks": 11
+    },
+    {
+      "id": "syn_aero100_spec",
+      "characters": 284,
+      "chunks": 4
+    },
+    {
+      "id": "syn_aero100_trouble",
+      "characters": 468,
+      "chunks": 5
+    },
+    {
+      "id": "syn_aero100p_faq",
+      "characters": 305,
+      "chunks": 4
+    },
+    {
+      "id": "syn_aero100p_manual",
+      "characters": 5332,
+      "chunks": 11
+    },
+    {
+      "id": "syn_aero100p_spec",
+      "characters": 305,
+      "chunks": 4
+    },
+    {
+      "id": "syn_aero100p_trouble",
+      "characters": 488,
+      "chunks": 5
+    },
+    {
+      "id": "syn_aero110_manual",
+      "characters": 5252,
+      "chunks": 11
+    },
+    {
+      "id": "syn_aero110_spec",
+      "characters": 284,
+      "chunks": 4
+    },
+    {
+      "id": "syn_aero110_trouble",
+      "characters": 468,
+      "chunks": 5
+    },
+    {
+      "id": "syn_furniture_chair",
+      "characters": 207,
+      "chunks": 4
+    },
+    {
+      "id": "syn_furniture_desk",
+      "characters": 206,
+      "chunks": 4
+    },
+    {
+      "id": "syn_mist20_faq",
+      "characters": 285,
+      "chunks": 4
+    },
+    {
+      "id": "syn_mist20_manual",
+      "characters": 5281,
+      "chunks": 11
+    },
+    {
+      "id": "syn_mist20_trouble",
+      "characters": 426,
+      "chunks": 5
+    },
+    {
+      "id": "syn_mist20p_manual",
+      "characters": 5410,
+      "chunks": 11
+    },
+    {
+      "id": "syn_mist20p_trouble",
+      "characters": 451,
+      "chunks": 5
+    },
+    {
+      "id": "syn_store_east",
+      "characters": 274,
+      "chunks": 4
+    },
+    {
+      "id": "syn_store_north",
+      "characters": 274,
+      "chunks": 4
+    },
+    {
+      "id": "syn_store_south",
+      "characters": 274,
+      "chunks": 4
+    }
+  ],
+  "case_categories": {
+    "exact_model": 2,
+    "similar_model": 3,
+    "synonym_fault": 4,
+    "natural_language": 2,
+    "similar_fault": 2,
+    "long_section": 4,
+    "long_document": 2,
+    "topic_isolation": 3,
+    "scope_isolation": 1,
+    "brand_isolation": 2,
+    "store_isolation": 3,
+    "multiple_correct": 2,
+    "similar_model_distractor": 3,
+    "furniture_scope": 2,
+    "type_isolation": 2,
+    "multi_scope": 1,
+    "hard_negative": 7,
+    "unrelated": 4,
+    "empty_scope": 1
+  },
+  "split_counts": {
+    "development": 30,
+    "holdout": 20
+  },
+  "all_identities": [
+    "syn_aero100_faq:accessory",
+    "syn_aero100_faq:difference",
+    "syn_aero100_faq:intro",
+    "syn_aero100_faq:travel",
+    "syn_aero100_manual:clean",
+    "syn_aero100_manual:diagnostic",
+    "syn_aero100_manual:identify",
+    "syn_aero100_manual:indicators",
+    "syn_aero100_manual:intro",
+    "syn_aero100_manual:pair",
+    "syn_aero100_manual:power",
+    "syn_aero100_manual:reset",
+    "syn_aero100_manual:safety",
+    "syn_aero100_manual:spec",
+    "syn_aero100_manual:storage",
+    "syn_aero100_spec:battery",
+    "syn_aero100_spec:codec",
+    "syn_aero100_spec:intro",
+    "syn_aero100_spec:protection",
+    "syn_aero100_trouble:charge",
+    "syn_aero100_trouble:dropout",
+    "syn_aero100_trouble:intro",
+    "syn_aero100_trouble:mic",
+    "syn_aero100_trouble:silent",
+    "syn_aero100p_faq:accessory",
+    "syn_aero100p_faq:difference",
+    "syn_aero100p_faq:intro",
+    "syn_aero100p_faq:travel",
+    "syn_aero100p_manual:clean",
+    "syn_aero100p_manual:diagnostic",
+    "syn_aero100p_manual:identify",
+    "syn_aero100p_manual:indicators",
+    "syn_aero100p_manual:intro",
+    "syn_aero100p_manual:pair",
+    "syn_aero100p_manual:power",
+    "syn_aero100p_manual:reset",
+    "syn_aero100p_manual:safety",
+    "syn_aero100p_manual:spec",
+    "syn_aero100p_manual:storage",
+    "syn_aero100p_spec:battery",
+    "syn_aero100p_spec:codec",
+    "syn_aero100p_spec:intro",
+    "syn_aero100p_spec:protection",
+    "syn_aero100p_trouble:charge",
+    "syn_aero100p_trouble:dropout",
+    "syn_aero100p_trouble:intro",
+    "syn_aero100p_trouble:mic",
+    "syn_aero100p_trouble:silent",
+    "syn_aero110_manual:clean",
+    "syn_aero110_manual:diagnostic",
+    "syn_aero110_manual:identify",
+    "syn_aero110_manual:indicators",
+    "syn_aero110_manual:intro",
+    "syn_aero110_manual:pair",
+    "syn_aero110_manual:power",
+    "syn_aero110_manual:reset",
+    "syn_aero110_manual:safety",
+    "syn_aero110_manual:spec",
+    "syn_aero110_manual:storage",
+    "syn_aero110_spec:battery",
+    "syn_aero110_spec:codec",
+    "syn_aero110_spec:intro",
+    "syn_aero110_spec:protection",
+    "syn_aero110_trouble:charge",
+    "syn_aero110_trouble:dropout",
+    "syn_aero110_trouble:intro",
+    "syn_aero110_trouble:mic",
+    "syn_aero110_trouble:silent",
+    "syn_brand_beichen:authorization",
+    "syn_brand_beichen:channel",
+    "syn_brand_beichen:intro",
+    "syn_brand_beichen:serial",
+    "syn_brand_lanyin:authorization",
+    "syn_brand_lanyin:channel",
+    "syn_brand_lanyin:intro",
+    "syn_brand_lanyin:serial",
+    "syn_brand_muye:authorization",
+    "syn_brand_muye:channel",
+    "syn_brand_muye:intro",
+    "syn_brand_muye:serial",
+    "syn_category_audio:hygiene",
+    "syn_category_audio:intro",
+    "syn_category_audio:pair",
+    "syn_category_audio:record",
+    "syn_category_furniture:intro",
+    "syn_category_furniture:noise",
+    "syn_category_furniture:pair",
+    "syn_category_furniture:reset",
+    "syn_category_humidity:drain",
+    "syn_category_humidity:float",
+    "syn_category_humidity:intro",
+    "syn_category_humidity:water",
+    "syn_furniture_chair:assemble",
+    "syn_furniture_chair:charge",
+    "syn_furniture_chair:clean",
+    "syn_furniture_chair:intro",
+    "syn_furniture_desk:assemble",
+    "syn_furniture_desk:error",
+    "syn_furniture_desk:intro",
+    "syn_furniture_desk:reset",
+    "syn_mist20_faq:accessory",
+    "syn_mist20_faq:difference",
+    "syn_mist20_faq:intro",
+    "syn_mist20_faq:travel",
+    "syn_mist20_manual:clean",
+    "syn_mist20_manual:diagnostic",
+    "syn_mist20_manual:identify",
+    "syn_mist20_manual:indicators",
+    "syn_mist20_manual:intro",
+    "syn_mist20_manual:pair",
+    "syn_mist20_manual:power",
+    "syn_mist20_manual:reset",
+    "syn_mist20_manual:safety",
+    "syn_mist20_manual:spec",
+    "syn_mist20_manual:storage",
+    "syn_mist20_trouble:intro",
+    "syn_mist20_trouble:leak",
+    "syn_mist20_trouble:nomist",
+    "syn_mist20_trouble:smell",
+    "syn_mist20_trouble:wifi",
+    "syn_mist20p_manual:clean",
+    "syn_mist20p_manual:diagnostic",
+    "syn_mist20p_manual:identify",
+    "syn_mist20p_manual:indicators",
+    "syn_mist20p_manual:intro",
+    "syn_mist20p_manual:pair",
+    "syn_mist20p_manual:power",
+    "syn_mist20p_manual:reset",
+    "syn_mist20p_manual:safety",
+    "syn_mist20p_manual:spec",
+    "syn_mist20p_manual:storage",
+    "syn_mist20p_trouble:intro",
+    "syn_mist20p_trouble:leak",
+    "syn_mist20p_trouble:nomist",
+    "syn_mist20p_trouble:smell",
+    "syn_mist20p_trouble:wifi",
+    "syn_platform_faq:address",
+    "syn_platform_faq:intro",
+    "syn_platform_faq:invoice",
+    "syn_platform_faq:status",
+    "syn_platform_return:evidence",
+    "syn_platform_return:intro",
+    "syn_platform_return:packing",
+    "syn_platform_return:tracking",
+    "syn_platform_warranty:evidence",
+    "syn_platform_warranty:handover",
+    "syn_platform_warranty:intro",
+    "syn_platform_warranty:privacy",
+    "syn_store_east:channel",
+    "syn_store_east:delivery",
+    "syn_store_east:intro",
+    "syn_store_east:receipt",
+    "syn_store_north:channel",
+    "syn_store_north:delivery",
+    "syn_store_north:intro",
+    "syn_store_north:receipt",
+    "syn_store_south:channel",
+    "syn_store_south:delivery",
+    "syn_store_south:intro",
+    "syn_store_south:receipt"
+  ]
+}

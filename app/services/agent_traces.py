@@ -53,6 +53,7 @@ class AgentTraceService:
         status: AgentStepStatus, response_type: AgentStepType, failure_reason: str | None = None,
         *, output_message_id: int | None = None, confirmation_request_id: int | None = None,
         handoff_ticket_id: int | None = None,
+        evaluation_facts: dict[str, object] | None = None,
     ) -> None:
         if run_id is None:
             return
@@ -64,6 +65,7 @@ class AgentTraceService:
                         run_id=run_id, step_no=step_no, started_at=started_at,
                         finished_at=finished_at, duration_ms=_duration_ms(started_at, finished_at),
                         status=status, response_type=response_type, failure_reason=failure_reason,
+                        evaluation_facts=evaluation_facts,
                         output_message_id=output_message_id,
                         confirmation_request_id=confirmation_request_id,
                         handoff_ticket_id=handoff_ticket_id,

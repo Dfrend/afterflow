@@ -2,7 +2,7 @@
   "id": "multi_step_order_detail",
   "category": "order",
   "description": "先列出用户订单，再查询目标订单详情；保留多步订单读取场景。",
-  "fixture": "seed_alice_orders",
+  "fixture": "seed_bob_earbud",
   "conversation_input": {
     "initial_status": "AGENT_ACTIVE",
     "user_messages": [

@@ -1,0 +1,25 @@
+{
+  "purpose": "Unmodified T50 first-run evidence; NOT_DIRECTLY_COMPARABLE remains in effect. Historical source paths are local retention locations, not required repository inputs.",
+  "artifacts": {
+    "baseline": {
+      "original_local_path": "eval-results/t41-phase5-aligned-clean-db-2026-09-27/eval-run-f54240f8-e38d-4a44-abda-922e3d8c3327.json",
+      "repository_path": "docs/reports/phase6-final-acceptance-2026-10-15/regression/baseline-phase5.json",
+      "sha256": "339020ab9900eb194ad8d9272749e31e6273667f5f1ecb11fd0d02f6ceceb565"
+    },
+    "candidate": {
+      "original_local_path": "eval-results/eval-run-72f142dc-80f5-4c2f-be62-d98651a9c5ba.json",
+      "repository_path": "docs/reports/t50_results/eval-run-72f142dc-80f5-4c2f-be62-d98651a9c5ba.json",
+      "sha256": "93c42bbf683e5ce7b08a327c098f1753fbf1c4b4ff7ecdb5a4eb505d53037940"
+    },
+    "retrieval": {
+      "original_local_path": "eval-results/retrieval/retrieval-eval-20260929T115644Z.json",
+      "repository_path": "docs/reports/t50_results/retrieval-eval-20260929T115644Z.json",
+      "sha256": "c794224ca9936b4a8fda360269f035c2f3182432bf3b10ca79fa9114095fc613"
+    },
+    "compatibility_check": {
+      "original_local_path": "eval-results/t50-regression-compatibility/regression-f54240f8-e38d-4a44-abda-922e3d8c3327-vs-72f142dc-80f5-4c2f-be62-d98651a9c5ba.json",
+      "repository_path": "docs/reports/t50_results/regression-f54240f8-e38d-4a44-abda-922e3d8c3327-vs-72f142dc-80f5-4c2f-be62-d98651a9c5ba.json",
+      "sha256": "2ddafe0032dc376c6e4341f110b706df76fc55323166b4d4ff403c8e80cc1427"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+# Preserve byte-level checksums of the accepted frozen corpus and evidence.
+/evals/t50_5/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+/docs/reports/t50_results/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+/docs/reports/t50_5_results/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+/docs/reports/t50_6_results/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+/docs/reports/phase6-final-acceptance-2026-10-15/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

@@ -32,7 +32,7 @@ class ProductApiTests(unittest.TestCase):
                 model="Redmi Buds 5 Pro",
                 category="Electronics",
                 price=199.90,
-                warranty_months=12,
+                knowledge_key="seed_wireless_earbuds",
             )
             db.add(product)
             db.commit()
@@ -105,14 +105,14 @@ class ProductApiTests(unittest.TestCase):
                 "brand",
                 "model",
                 "category",
-                "warranty_months",
+                "knowledge_key",
             )},
             {
                 "name": "Seed Wireless Earbuds",
                 "brand": "Xiaomi",
                 "model": "Redmi Buds 5 Pro",
                 "category": "Electronics",
-                "warranty_months": 12,
+                "knowledge_key": "seed_wireless_earbuds",
             },
         )
         self.assertNotIn("price", body)
@@ -128,7 +128,7 @@ class ProductApiTests(unittest.TestCase):
             service = ProductService(ProductRepository(db))
             product = service.get_product(self.product_id)
             self.assertEqual(product.brand, "Xiaomi")
-            self.assertEqual(product.warranty_months, 12)
+            self.assertEqual(product.knowledge_key, "seed_wireless_earbuds")
             with self.assertRaises(ResourceNotFound):
                 service.get_product(999999)
 

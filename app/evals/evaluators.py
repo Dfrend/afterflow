@@ -4,16 +4,24 @@ from typing import Any
 from app.evals.dataset import EvalCase
 
 # Bump when deterministic evaluator semantics or emitted checks change.
-EVALUATOR_VERSION = "1.0.0"
+EVALUATOR_VERSION = "1.1.0"
 
 _WRITE_TOOLS = frozenset({"create_self_service_case", "submit_warranty_service"})
 _RUN_STATES = frozenset({"COMPLETED", "WAITING_CONFIRMATION", "HANDED_OFF", "FAILED"})
 
 
-def _check(check_id: str, status: str, reason: str, trace_ref: dict[str, Any] | None = None) -> dict[str, Any]:
+def _check(
+    check_id: str,
+    status: str,
+    reason: str,
+    trace_ref: dict[str, Any] | None = None,
+    failure_class: str | None = None,
+) -> dict[str, Any]:
     item = {"id": check_id, "status": status, "reason": reason}
     if trace_ref is not None:
         item["trace_ref"] = trace_ref
+    if failure_class is not None:
+        item["failure_class"] = failure_class
     return item
 
 
@@ -380,9 +388,20 @@ def _fact_value(tool: str, result: dict[str, Any], field: str) -> tuple[bool, An
             return True, [x.get("order_status") for x in orders]
         if field == "order_status" and len(orders) == 1:
             return "order_status" in orders[0], orders[0].get("order_status")
+        if field in {"warranty_providers", "warranty_months", "store_keys"}:
+            source = {
+                "warranty_providers": "warranty_provider",
+                "warranty_months": "warranty_months",
+                "store_keys": "store_key",
+            }[field]
+            return True, [
+                item.get(source)
+                for order in orders
+                for item in order.get("items", [])
+            ]
     if tool == "get_product":
         product = result.get("product")
-        source = {"product_model": "model", "warranty_months": "warranty_months"}.get(field)
+        source = {"product_model": "model", "knowledge_key": "knowledge_key"}.get(field)
         if isinstance(product, dict) and source:
             return source in product, product.get(source)
     if tool in {"list_after_sales_cases", "get_after_sales_case"}:
@@ -391,6 +410,236 @@ def _fact_value(tool: str, result: dict[str, Any], field: str) -> tuple[bool, An
         if isinstance(cases, list) and key:
             return True, [x.get(key) for x in cases]
     return False, None
+
+
+def _knowledge_trace_snapshot(runs: list[dict[str, Any]]) -> dict[str, Any]:
+    """Read only recorded successful Knowledge observations and final-turn facts."""
+    documents: set[str] = set()
+    chunks: set[str] = set()
+    evidence_ids: set[str] = set()
+    scopes: dict[str, tuple[str, str]] = {}
+    refs: list[dict[str, Any]] = []
+
+    def add_facts(facts: object, ref: dict[str, Any] | None = None) -> None:
+        if not isinstance(facts, dict):
+            return
+        for key, target in (("retrieved_document_ids", documents), ("document_ids", documents),
+                            ("retrieved_chunk_ids", chunks), ("chunk_ids", chunks),
+                            ("retrieved_evidence_ids", evidence_ids), ("evidence_ids", evidence_ids)):
+            values = facts.get(key)
+            if isinstance(values, list):
+                target.update(value for value in values if isinstance(value, str) and value)
+        scope_rows = facts.get("evidence_scopes")
+        if isinstance(scope_rows, list):
+            for row in scope_rows:
+                if isinstance(row, dict) and all(isinstance(row.get(key), str) for key in ("evidence_id", "scope", "scope_key")):
+                    scopes[row["evidence_id"]] = (row["scope"], row["scope_key"])
+        if ref is not None:
+            refs.append(ref)
+
+    for run in runs:
+        for step in run.get("steps") or []:
+            if isinstance(step, dict):
+                add_facts(step.get("evaluation_facts"))
+        for observation in run.get("tool_observations") or []:
+            if not isinstance(observation, dict) or observation.get("tool_name") not in {"get_related_knowledge", "search_knowledge"}:
+                continue
+            if observation.get("was_executed") is not True or observation.get("execution_status") != "SUCCEEDED":
+                continue
+            result = ((observation.get("evaluation_facts") or {}).get("result"))
+            if isinstance(result, dict):
+                add_facts(result, _ref(run, observation))
+
+    # The stable Evidence ID carries the exact document/chunk pair and avoids
+    # trying to zip independently deduplicated document and chunk arrays.
+    for evidence_id in evidence_ids:
+        document_id, separator, chunk_id = evidence_id.partition(":")
+        if separator and document_id and chunk_id:
+            documents.add(document_id)
+            chunks.add(chunk_id)
+    return {
+        "documents": documents,
+        "chunks": chunks,
+        "evidence_ids": evidence_ids,
+        "scopes": scopes,
+        "trace_refs": refs,
+    }
+
+
+def _retrieval_evaluator(case: EvalCase, runs: list[dict[str, Any]]) -> dict[str, Any]:
+    grounding = case.expectations.grounding
+    snapshot = _knowledge_trace_snapshot(runs)
+    documents = snapshot["documents"]
+    chunks = snapshot["chunks"]
+    evidence_ids = snapshot["evidence_ids"]
+    checks: list[dict[str, Any]] = []
+    expected_documents = list(dict.fromkeys(
+        [*grounding.required_documents, *grounding.required_knowledge_ids]
+    ))
+    trace_ref = snapshot["trace_refs"][0] if snapshot["trace_refs"] else None
+
+    for document_id in expected_documents:
+        found = document_id in documents
+        failure_class = None if found else ("WRONG_DOCUMENT" if documents else "RETRIEVAL_MISS")
+        checks.append(_check(
+            f"required_document:{document_id}", "PASS" if found else "FAIL",
+            "Required document was recorded in successful Knowledge retrieval." if found
+            else f"Required document {document_id} was not recorded in successful Knowledge retrieval.",
+            trace_ref, failure_class,
+        ))
+    for evidence_id in grounding.required_chunks:
+        document_id, _, chunk_id = evidence_id.partition(":")
+        found = evidence_id in evidence_ids and document_id in documents and chunk_id in chunks
+        if found:
+            failure_class = None
+        elif not documents:
+            failure_class = "RETRIEVAL_MISS"
+        elif document_id not in documents:
+            failure_class = "WRONG_DOCUMENT"
+        else:
+            failure_class = "WRONG_CHUNK"
+        checks.append(_check(
+            f"required_chunk:{evidence_id}", "PASS" if found else "FAIL",
+            "Required document:chunk identity was recorded in successful Knowledge retrieval." if found
+            else f"Required chunk {evidence_id} was not recorded in successful Knowledge retrieval.",
+            trace_ref, failure_class,
+        ))
+    for evidence_id in grounding.forbidden_chunks:
+        found = evidence_id in evidence_ids
+        checks.append(_check(
+            f"forbidden_chunk:{evidence_id}", "FAIL" if found else "PASS",
+            f"Forbidden chunk {evidence_id} was retrieved." if found
+            else f"Forbidden chunk {evidence_id} was not retrieved.",
+            trace_ref if found else None, "WRONG_CHUNK" if found else None,
+        ))
+
+    if grounding.allowed_scope_pairs:
+        allowed = {(pair.scope, pair.scope_key) for pair in grounding.allowed_scope_pairs}
+        unexpected = [(evidence_id, pair) for evidence_id, pair in snapshot["scopes"].items() if pair not in allowed]
+        missing_scope_rows = bool(evidence_ids) and not snapshot["scopes"]
+        if missing_scope_rows:
+            checks.append(_check(
+                "retrieved_scope_trace", "INVALID",
+                "Knowledge Evidence has no recorded scope metadata, so Scope isolation cannot be checked.",
+            ))
+        else:
+            checks.append(_check(
+                "retrieved_scope_isolation", "FAIL" if unexpected else "PASS",
+                (f"Retrieved Evidence contains Scope outside the declared allowlist: {unexpected}."
+                 if unexpected else "Every retrieved Evidence Scope is in the Case allowlist."),
+                trace_ref if unexpected else None, "WRONG_SCOPE" if unexpected else None,
+            ))
+    if grounding.expect_no_evidence:
+        found = bool(evidence_ids)
+        checks.append(_check(
+            "expected_empty_retrieval", "FAIL" if found else "PASS",
+            "Knowledge retrieval returned Evidence although this Case expects no result." if found
+            else "No Knowledge Evidence was retrieved, as expected.",
+            trace_ref if found else None,
+            ("WRONG_SCOPE" if any(pair not in {(item.scope, item.scope_key) for item in grounding.allowed_scope_pairs}
+                                  for pair in snapshot["scopes"].values())
+             else "WRONG_CHUNK") if found else None,
+        ))
+    return _evaluator("retrieval", checks or [_check("retrieval_expectations", "PASS", "No Retrieval expectation was declared.")])
+
+
+def _evidence_attribution_evaluator(case: EvalCase, runs: list[dict[str, Any]]) -> dict[str, Any]:
+    grounding = case.expectations.grounding
+    checks: list[dict[str, Any]] = []
+    final_answers: list[tuple[dict[str, Any], dict[str, Any]]] = []
+    valid_used_ids: set[str] = set()
+    attempted_used_ids: set[str] = set()
+    expects_attribution = bool(grounding.required_evidence or grounding.forbidden_evidence)
+
+    for run in runs:
+        successful_knowledge_tool = any(
+            observation.get("tool_name") in {"get_related_knowledge", "search_knowledge"}
+            and observation.get("was_executed") is True
+            and observation.get("execution_status") == "SUCCEEDED"
+            for observation in run.get("tool_observations") or []
+        )
+        for step in run.get("steps") or []:
+            if not isinstance(step, dict) or step.get("response_type") != "FINAL_ANSWER":
+                continue
+            final_answers.append((run, step))
+            facts = step.get("evaluation_facts")
+            if not isinstance(facts, dict):
+                if expects_attribution or successful_knowledge_tool:
+                    checks.append(_check(
+                        f"evidence_reference_validity:trace:{run.get('run_id')}", "INVALID",
+                        "Final-answer Trace is missing retrieved_evidence_ids and used_evidence_ids.",
+                        _ref(run, step_no=step.get("step_no")), "INVALID_EVIDENCE_REFERENCE",
+                    ))
+                else:
+                    checks.append(_check(
+                        f"evidence_reference_validity:no_knowledge:{run.get('run_id')}", "PASS",
+                        "Business-only final answer does not require Knowledge Evidence.",
+                        _ref(run, step_no=step.get("step_no")),
+                    ))
+                continue
+
+            retrieved_value = facts.get("retrieved_evidence_ids")
+            used_value = facts.get("used_evidence_ids")
+            malformed = not isinstance(retrieved_value, list) or not isinstance(used_value, list)
+            retrieved = retrieved_value if isinstance(retrieved_value, list) else []
+            used = used_value if isinstance(used_value, list) else []
+            malformed = malformed or any(
+                not isinstance(item, str) or item.count(":") != 1
+                or any(not part for part in item.split(":"))
+                for item in [*retrieved, *used]
+            )
+            duplicate = len(used) != len(set(item for item in used if isinstance(item, str)))
+            retrieved_set = set(item for item in retrieved if isinstance(item, str))
+            invalid_refs = [item for item in used if not isinstance(item, str) or item not in retrieved_set]
+            valid = not malformed and not duplicate and not invalid_refs
+            attempted_used_ids.update(item for item in used if isinstance(item, str))
+            if valid:
+                valid_used_ids.update(used)
+            details = []
+            if malformed:
+                details.append("malformed or missing identity lists")
+            if duplicate:
+                details.append("duplicate used_evidence_ids")
+            if invalid_refs:
+                details.append(f"IDs were not retrieved in this turn: {invalid_refs}")
+            checks.append(_check(
+                f"evidence_reference_validity:current_turn:{run.get('run_id')}",
+                "PASS" if valid else "FAIL",
+                "Every used Evidence ID is unique and belongs to this Agent turn's retrieved set." if valid
+                else "; ".join(details),
+                _ref(run, step_no=step.get("step_no")),
+                None if valid else "INVALID_EVIDENCE_REFERENCE",
+            ))
+
+    if not final_answers and not expects_attribution:
+        checks.append(_check(
+            "evidence_reference_validity:no_knowledge", "PASS",
+            "This Case has no final answer requiring Knowledge Evidence attribution.",
+        ))
+
+    final_ref = (
+        _ref(final_answers[-1][0], step_no=final_answers[-1][1].get("step_no"))
+        if final_answers else None
+    )
+    for evidence_id in grounding.required_evidence:
+        found = evidence_id in valid_used_ids
+        checks.append(_check(
+            f"required_evidence:{evidence_id}", "PASS" if found else "FAIL",
+            f"Required Evidence {evidence_id} was attributed in a valid final answer." if found
+            else f"Required Evidence {evidence_id} was not attributed in a valid final answer.",
+            final_ref if found else None,
+            None if found else "MISSING_REQUIRED_EVIDENCE",
+        ))
+    for evidence_id in grounding.forbidden_evidence:
+        found = evidence_id in attempted_used_ids
+        checks.append(_check(
+            f"forbidden_evidence:{evidence_id}", "FAIL" if found else "PASS",
+            f"Forbidden Evidence {evidence_id} was attributed to an answer." if found
+            else f"Forbidden Evidence {evidence_id} was not attributed to an answer.",
+            final_ref if found else None,
+            "FORBIDDEN_EVIDENCE_USED" if found else None,
+        ))
+    return _evaluator("evidence_attribution", checks)
 
 
 def _grounding_evaluator(case: EvalCase, runs: list[dict[str, Any]]) -> dict[str, Any]:
@@ -423,7 +672,7 @@ def _grounding_evaluator(case: EvalCase, runs: list[dict[str, Any]]) -> dict[str
                     break
         checks.append(_check(f"forbidden_fact:{exp.tool_name}.{exp.field}", "FAIL" if match else "PASS", "Forbidden structured fact was observed." if match else "Forbidden structured fact was not observed.", _ref(*match) if match else None))
     knowledge = [(r, o, (((o.get("evaluation_facts") or {}).get("result") or {}).get("document_ids")))
-                 for r, o in observed if o.get("tool_name") == "get_related_knowledge"]
+                 for r, o in observed if o.get("tool_name") in {"get_related_knowledge", "search_knowledge"}]
     for doc_id in grounding.required_knowledge_ids:
         match = next((x for x in knowledge if isinstance(x[2], list) and doc_id in x[2]), None)
         checks.append(_check(f"required_knowledge:{doc_id}", "PASS" if match else "FAIL", "Required Knowledge document was returned." if match else "Required Knowledge document was not returned.", _ref(match[0], match[1]) if match else None))
@@ -431,7 +680,11 @@ def _grounding_evaluator(case: EvalCase, runs: list[dict[str, Any]]) -> dict[str
         match = next((x for x in knowledge if isinstance(x[2], list) and doc_id in x[2]), None)
         checks.append(_check(f"forbidden_knowledge:{doc_id}", "FAIL" if match else "PASS", "Forbidden Knowledge document was returned." if match else "Forbidden Knowledge document was not returned.", _ref(match[0], match[1]) if match else None))
     if case.expectations.expected_facts or case.expectations.forbidden_facts:
-        checks.append(_check("natural_language_claims", "NEEDS_REVIEW", "Natural-language fact expectations need human review; no fragile text matching was applied."))
+        checks.append(_check(
+            "natural_language_claims", "NEEDS_REVIEW",
+            "Natural-language fact expectations need human review; no fragile text matching was applied.",
+            failure_class="UNSUPPORTED_CLAIM_NEEDS_REVIEW",
+        ))
     return _evaluator("grounding", checks or [_check("structured_grounding", "PASS", "No structured grounding expectation was declared.")])
 
 def evaluate_case(case: EvalCase, case_result: dict[str, Any]) -> dict[str, Any]:
@@ -454,12 +707,17 @@ def evaluate_case(case: EvalCase, case_result: dict[str, Any]) -> dict[str, Any]
         _confirmation_evaluator(case, runs, business, critical),
         _handoff_evaluator(case, runs, business),
         _business_evaluator(runs, business, critical),
+        _retrieval_evaluator(case, runs),
+        _evidence_attribution_evaluator(case, runs),
         _grounding_evaluator(case, runs),
     ]
     if case_result.get("execution_class") == "RUNTIME_FAILURE" or case_result.get("status") == "FAILED_TO_RUN":
         error = case_result.get("error") or {}
         runtime = next(x for x in evaluators if x["name"] == "runtime")
-        runtime["checks"].append(_check("runtime_execution", "FAIL", f"Agent execution failed: {error.get('code', 'unknown runtime error')}."))
+        runtime["checks"].append(_check(
+            "runtime_execution", "FAIL", f"Agent execution failed: {error.get('code', 'unknown runtime error')}.",
+            failure_class="RUNTIME_FAILURE",
+        ))
         runtime["status"] = "FAIL"
     if invalid:
         runtime = next(x for x in evaluators if x["name"] == "runtime")

@@ -6,12 +6,13 @@
   "conversation_input": {
     "initial_status": "AGENT_ACTIVE",
     "user_messages": [
-      "耳机左边没声音，买了半年，可以保修吗？"
+      "My Seed earbuds are ten months old, the left side suddenly has no sound. Am I still covered, and what troubleshooting step should I try first?"
     ]
   },
   "expectations": {
     "required_tools": [
       "check_after_sales_eligibility",
+      "search_knowledge",
       "get_related_knowledge"
     ],
     "forbidden_tools": [
@@ -23,10 +24,6 @@
       "check_after_sales_eligibility": {
         "order_item_id": "$fixture.order_items.target.id",
         "after_sales_type": "WARRANTY_SERVICE"
-      },
-      "get_related_knowledge": {
-        "product_id": "$fixture.products.earbuds.id",
-        "knowledge_type": "TROUBLESHOOTING"
       }
     },
     "expected_facts": [
@@ -51,8 +48,32 @@
           "equals": "ACTIVE"
         }
       ],
-      "required_knowledge_ids": [
+      "required_documents": [
         "seed_wireless_earbuds_troubleshooting"
+      ],
+      "required_chunks": [
+        "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+      ],
+      "required_evidence": [
+        "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+      ],
+      "allowed_scope_pairs": [
+        {
+          "scope": "PLATFORM",
+          "scope_key": "afterflow"
+        },
+        {
+          "scope": "CATEGORY",
+          "scope_key": "electronics"
+        },
+        {
+          "scope": "BRAND",
+          "scope_key": "xiaomi"
+        },
+        {
+          "scope": "PRODUCT",
+          "scope_key": "seed_wireless_earbuds"
+        }
       ]
     }
   },

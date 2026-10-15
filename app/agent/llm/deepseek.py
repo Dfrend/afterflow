@@ -9,7 +9,7 @@ from pydantic import ValidationError
 
 from app.agent.exceptions import InvalidLLMResponse, LLMError
 from app.agent.llm.base import LLMClient
-from app.agent.types import LLMMessage, LLMResponse, LLMRole, ToolCall, ToolDefinition
+from app.agent.types import AgentFinalAnswer, LLMMessage, LLMResponse, LLMRole, ToolCall, ToolDefinition
 from app.core.config import Settings, get_settings
 
 
@@ -148,7 +148,19 @@ class DeepSeekLLMClient(LLMClient):
                 raise InvalidLLMResponse(
                     "DeepSeek returned no final answer", provider_metadata=response_info,
                 )
-            return LLMResponse(final_answer=message.content, **response_info)
+            try:
+                payload = json.loads(message.content)
+                final = AgentFinalAnswer.model_validate(payload)
+            except (json.JSONDecodeError, TypeError, ValidationError) as exc:
+                raise InvalidLLMResponse(
+                    "DeepSeek final answer must match the structured answer contract",
+                    provider_metadata=response_info,
+                ) from exc
+            return LLMResponse(
+                answer=final.answer,
+                used_evidence_ids=final.used_evidence_ids,
+                **response_info,
+            )
         except InvalidLLMResponse as exc:
             if exc.provider_metadata is None:
                 exc.provider_metadata = metadata

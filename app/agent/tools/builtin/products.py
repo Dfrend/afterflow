@@ -17,17 +17,17 @@ class ProductToolData(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    knowledge_key: str
     name: str
     brand: str | None
     model: str | None
     category: str
     price: Decimal
-    warranty_months: int | None
 
 
 class GetProductTool(Tool):
     name = "get_product"
-    description = "Get product details including price and basic warranty duration"
+    description = "Get structured product details, including its stable Knowledge key"
     input_model = GetProductArguments
     side_effect = ToolSideEffect.READ_ONLY
     requires_confirmation = False

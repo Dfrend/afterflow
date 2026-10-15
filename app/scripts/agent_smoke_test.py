@@ -28,9 +28,12 @@ from app.repositories.after_sales import AfterSalesRepository
 from app.repositories.conversations import ConversationRepository, MessageRepository
 from app.repositories.orders import OrderRepository
 from app.repositories.products import ProductRepository
+from app.repositories.knowledge_index import KnowledgeIndexRepository
 from app.services.after_sales import AfterSalesService
 from app.services.conversations import ConversationService
 from app.services.knowledge import KnowledgeService
+from app.services.knowledge_embeddings import create_embedding_provider
+from app.services.knowledge_retrieval import KnowledgeRetrievalService
 from app.services.orders import OrderService
 from app.services.products import ProductService
 
@@ -233,7 +236,10 @@ def run_scenario(label: str, user_id: int, support_agent_id: int | None = None) 
         after_sales = AfterSalesService(AfterSalesRepository(session), orders, products)
         registry = LoggingRegistry()
         register_read_only_tools(registry, order_service=orders, product_service=products,
-                                 after_sales_service=after_sales, knowledge_service=KnowledgeService())
+                                 after_sales_service=after_sales, knowledge_service=KnowledgeService(),
+                                 knowledge_retrieval_service=KnowledgeRetrievalService(
+                                     KnowledgeIndexRepository(SessionLocal), create_embedding_provider()
+                                 ))
         llm = LoggingLLM(DeepSeekLLMClient())
         conversation_id = None
         try:
@@ -269,7 +275,7 @@ def run_scenario(label: str, user_id: int, support_agent_id: int | None = None) 
                     raise ValueError("Eligibility Service decision was not returned")
             if label == "E":
                 results = registry.results["get_related_knowledge"]
-                if not any(result.success and any(item.get("type") == "TROUBLESHOOTING" for item in result.data)
+                if not any(result.success and any(item.get("knowledge_type") == "TROUBLESHOOTING" for item in result.data)
                            for result in results):
                     raise ValueError("Troubleshooting document was not returned")
             print("  PASS", flush=True)

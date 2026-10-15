@@ -1,6 +1,6 @@
 # 核心业务数据模型
 
-本文以 `app/models/` 当前 SQLAlchemy 2.x 定义为准。
+本文以 `app/models/` 当前 SQLAlchemy 2.x 定义为准。`KnowledgeChunkIndex` 是 Knowledge Markdown 的可重建检索索引，不改变 Markdown Source of Truth。
 
 T13–T20 已按当前模型和 PostgreSQL 16 专项验收同步；Handoff 与售后实体生命周期独立，审核结论不表示实际履约。当前实现售后业务实体、SupportAgent、Conversation、Message、HandoffTicket、ConfirmationRequest，以及 AgentRun / AgentStep、ProviderAttempt、ToolObservation、GuardEvent Trace；知识文档存于 Markdown 文件。
 
@@ -20,14 +20,32 @@ T13–T20 已按当前模型和 PostgreSQL 16 专项验收同步；Handoff 与�
 | 字段 | 类型 | 约束 |
 |---|---|---|
 | `id` | Integer | 主键 |
+| `knowledge_key` | String(128) | 非空、非空白且唯一；不依赖数据库主键 |
 | `name` | String(255) | 非空 |
 | `brand` | String(100) | 可空 |
 | `model` | String(100) | 可空 |
 | `category` | String(100) | 非空 |
 | `price` | Numeric(12, 2) | 非空，`>= 0` |
-| `warranty_months` | Integer | 可空；非空时 `>= 0` |
 
-商品关联多个订单项。品牌、型号及质保月数允许为空，以表达未知/历史数据；基础质保时长为商品数据，不代表完整品牌质保政策。
+商品关联多个订单项。`knowledge_key` 是 Knowledge、Seed、Fixture 和 Eval 使用的稳定商品身份。Product 保存商品自身信息；购买时的质保事实属于 OrderItem。
+
+### KnowledgeChunkIndex (`knowledge_chunk_indexes`)
+
+| 字段 | 类型 | 约束 |
+|---|---|---|
+| `document_id` | String(255) | 复合主键的一部分，来自 Markdown KnowledgeDocument |
+| `chunk_id` | String(255) | 复合主键的一部分，来自 T43 KnowledgeChunk |
+| `title` | Text | 非空，来自 KnowledgeDocument；旧索引升级后需重建以填充 |
+| `heading` / `content` | Text | 非空，保存派生 Chunk 正文 |
+| `knowledge_type` | KnowledgeType | 非空，数据库 CHECK 约束枚举值 |
+| `topic` | String(100) | 可空 |
+| `scope` | KnowledgeScope | 非空，数据库 CHECK 约束枚举值 |
+| `scope_key` | String(128) | 非空 |
+| `source_path` | Text | 非空，指向 Markdown Source |
+| `lexical_text` | Text | 非空，供 PostgreSQL FTS 表达式索引使用 |
+| `embedding` | `VECTOR(AFTERFLOW_EMBEDDING_DIMENSION)` | 非空；由运行配置确定，默认 1536，Qwen3 本地配置为 1024 |
+
+唯一 Chunk 身份仍为 `(document_id, chunk_id)`，展示/后续证据键为 `document_id:chunk_id`。PostgreSQL 为 `to_tsvector('simple', lexical_text)` 建立 GIN 索引，为 Embedding 建立 HNSW cosine 索引（SQLAlchemy 类型提供 `<=>` cosine distance），并为 `knowledge_type, scope, scope_key` 建立 B-tree 索引。该表只保存由 Markdown 重建的派生数据，不是 Knowledge Source of Truth；当前无外键到业务表。
 
 ### Order (`orders`)
 
@@ -53,8 +71,11 @@ T13–T20 已按当前模型和 PostgreSQL 16 专项验收同步；Handoff 与�
 | `product_id` | Integer | 非空，外键 `products.id`，删除商品时 `RESTRICT`，有索引 |
 | `quantity` | Integer | 非空，`> 0` |
 | `unit_price` | Numeric(12, 2) | 非空，`>= 0` |
+| `store_key` | String(128) | 可空；非空时不得为空白；STORE 质保必须提供 |
+| `warranty_provider` | Enum `BRAND` / `STORE` / `NONE` | 可空以表示历史/未知事实；数据库 CHECK 限制枚举值 |
+| `warranty_months` | Integer | 可空以表示未知；非空时 `>= 0` |
 
-订单项属于一个订单和一个商品，并可关联售后记录。该表当前无创建/更新时间字段。
+订单项属于一个订单和一个商品，并可关联售后记录。签收时用于质保计算的起算时间来自 Order 的 `delivered_at`；购买时质保期限、责任主体和 STORE 稳定键保存在订单项。该表当前无创建/更新时间字段。
 
 ### AfterSalesCase (`after_sales_cases`)
 
@@ -125,11 +146,12 @@ T13–T20 已按当前模型和 PostgreSQL 16 专项验收同步；Handoff 与�
 | `status` | `AgentStepStatus` | `COMPLETED` 或 `FAILED` |
 | `response_type` | `AgentStepType` | `FINAL_ANSWER`、`TOOL_CALL` 或 `FAILED` |
 | `failure_reason` | String(100) | 可空，保存稳定错误码 |
+| `evaluation_facts` | JSON | 可空；最终回答 Step 保存本 Turn Retrieved / Used Evidence IDs 与 retrieval methods，不保存 Knowledge 正文 |
 | `output_message_id` | Integer | 可空，外键 `messages.id` |
 | `confirmation_request_id` | Integer | 可空，外键 `confirmation_requests.id` |
 | `handoff_ticket_id` | Integer | 可空，外键 `handoff_tickets.id` |
 
-一个 Step 覆盖 Runtime 的一次逻辑 Provider 决策轮次，结束时间取可接受 Response 返回时；Provider 内部重试不增加 Step。Guard 等 Runtime 后续处理失败时，已接受的 Step 保持完成，Run 通过 `failure_step_no` 标出失败位置。Trace 不保存 `reasoning_content`、Prompt、完整 Tool 参数或 Tool 结果；ToolObservation 的 `evaluation_facts` 仅包含上述白名单投影。
+一个 Step 覆盖 Runtime 的一次逻辑 Provider 决策轮次，结束时间取可接受 Response 返回时；Provider 内部重试不增加 Step。Guard 等 Runtime 后续处理失败时，已接受的 Step 保持完成，Run 通过 `failure_step_no` 标出失败位置。Trace 不保存 `reasoning_content`、Prompt、完整 Tool 参数或 Tool 结果；ToolObservation 与最终 AgentStep 的 `evaluation_facts` 仅包含白名单投影。Final Answer Step 仅保存 `retrieved_document_ids`、`retrieved_chunk_ids`、`retrieved_evidence_ids`、`used_evidence_ids` 与 `retrieval_method`，不保存 Evidence 正文。
 
 ### `ProviderAttempt` (`provider_attempts`)
 
@@ -193,10 +215,11 @@ ProviderAttempt ── 0..1 GuardEvent
 
 ## 表创建与兼容升级
 
-尚未使用 Alembic。执行 python -m app.db.init_db 会创建当前模型表（包括 AgentRun / AgentStep、T34 Observation 和 T35 Confirmation Execution 表）并调用 upgrade_legacy_schema() 处理兼容字段；它不是带版本号的迁移历史。兼容升级会为旧 SQLite/PostgreSQL 开发数据库补充 Handoff assignee 与 T35 因果关联字段，并创建相应索引。字段、约束及规则变更须同步更新本文件和相关测试。
+尚未使用 Alembic。执行 python -m app.db.init_db 会创建当前模型表（包括 AgentRun / AgentStep、T34 Observation、T35 Confirmation Execution 与 KnowledgeChunkIndex 表），在 PostgreSQL 安装 pgvector extension、确保 FTS/HNSW 索引存在，并调用 upgrade_legacy_schema() 处理兼容字段；它不是带版本号的迁移历史。兼容升级会为旧 SQLite/PostgreSQL 开发数据库补充 Handoff assignee 与 T35 因果关联字段，并创建相应索引。字段、约束及规则变更须同步更新本文件和相关测试。
 
-兼容升级为已有 `tool_observations` 添加可空 JSON 字段 `evaluation_facts`，用于保存 T38 Evaluator 的最小白名单结构化证据；该升级可重复执行。兼容升级先新增 nullable `warranty_resolution`，将历史维修/换新类型合并为 `WARRANTY_SERVICE` 并分别写入 `REPAIR` / `REPLACEMENT`，已有 `WARRANTY_SERVICE` 保持原值，再收紧 `after_sales_type` 和 `warranty_resolution` CHECK。升级可重复执行。
+兼容升级为已有 `agent_steps` 与 `tool_observations` 添加可空 JSON 字段 `evaluation_facts`，分别用于保存 T47 Evidence Attribution Trace 与 Evaluator 的最小白名单结构化事实；该升级可重复执行。兼容升级先新增 nullable `warranty_resolution`，将历史维修/换新类型合并为 `WARRANTY_SERVICE` 并分别写入 `REPAIR` / `REPLACEMENT`，已有 `WARRANTY_SERVICE` 保持原值，再收紧 `after_sales_type` 和 `warranty_resolution` CHECK。升级可重复执行。
 
+T42 PostgreSQL 兼容升级为 Product 回填唯一 `knowledge_key` 并建立唯一索引，将旧 Product 的 `warranty_months` 复制到关联 OrderItem 后删除 Product 字段。历史正期限无法确定责任主体时保留 `warranty_provider = NULL`，旧 0 月期限映射为 `NONE`。无法从旧记录证明销售店铺，因此历史 `store_key` 保持为空。新 Product 的 `knowledge_key` 为非空唯一键。
 
 ## T35 Confirmation / Handoff Trace 关联
 

@@ -4,7 +4,7 @@
 
 Tool 是 Agent Runtime 与现有业务 Service 之间的适配层。Tool 不直接访问 Repository、ORM 或数据库，也不复制确定性业务规则。
 
-当前实现注册七个 READ_ONLY Tool、需显式确认的 `create_self_service_case` 和 `submit_warranty_service` WRITE Tool，以及唯一 CONTROL Tool `request_handoff`。Runtime 提议阶段只保存 ConfirmationRequest；确认 API 用冻结参数执行普通售后或质保工作流。其他 WRITE/CONTROL Tool 尚未实现。
+当前实现注册八个 READ_ONLY Tool（含 `get_related_knowledge` 与 `search_knowledge`）、需显式确认的 `create_self_service_case` 和 `submit_warranty_service` WRITE Tool，以及唯一 CONTROL Tool `request_handoff`。Runtime 提议阶段只保存 ConfirmationRequest；确认 API 用冻结参数执行普通售后或质保工作流。其他 WRITE/CONTROL Tool 尚未实现。
 
 ---
 
@@ -281,7 +281,7 @@ OrderService.get_user_order(
 )
 ```
 
-输出订单详情、时间状态及订单项。
+输出订单详情、时间状态和订单项；每个订单项包含 `store_key`、`warranty_provider`、`warranty_months`，商品信息包含 `knowledge_key`。这些购买事实来自经 Service 校验的用户订单。
 
 用户身份不能作为 Tool 参数。
 
@@ -307,12 +307,12 @@ ProductService.get_product(product_id)
 
 ```text
 id
+knowledge_key
 name
 brand
 model
 category
 price
-warranty_months
 ```
 
 ---
@@ -407,50 +407,20 @@ MANUAL_REVIEW
 
 ## 15. get_related_knowledge
 
-输入：
+输入可以指定 `product_id`，或指定 `order_item_id` 获取已验证的购买上下文；也可不指定对象而只查询 PLATFORM 文档。两种 ID 仅用于经 Service 加载业务对象，Knowledge 身份始终使用稳定 Scope Key。
 
 ```json
 {
-  "product_id": 3,
-  "knowledge_type": "TROUBLESHOOTING"
+  "order_item_id": 42,
+  "knowledge_type": "SERVICE_INFO"
 }
 ```
 
-字段可根据需要为空。
+`knowledge_type` 支持 `POLICY`、`PRODUCT_INFO`、`USER_GUIDE`、`TROUBLESHOOTING`、`SERVICE_INFO`、`FAQ`。
 
-`knowledge_type` 支持：
+使用 `product_id` 时，Tool 经 ProductService 读取商品，并使用其 `knowledge_key` 匹配 PRODUCT Scope。使用 `order_item_id` 时，Tool 经 OrderService 校验订单归属，并使用已验证 OrderItem 的 `store_key` 匹配 STORE Scope；LLM 不得提供自己的 Store Key。
 
-```text
-RETURN_POLICY
-WARRANTY_POLICY
-PRODUCT_MANUAL
-TROUBLESHOOTING
-FAQ
-```
-
-如果提供 `product_id`：
-
-```text
-Tool
-→ ProductService
-→ 获取真实 brand / category / product_id
-→ KnowledgeService.get_related_knowledge(...)
-```
-
-不允许 LLM 自行提供可信的品牌、类目等业务 metadata 作为最终依据。
-
-输出当前匹配知识文档的：
-
-```text
-id
-title
-type
-scope
-content
-source_path
-```
-
-当前知识库较小，可返回完整正文。
+文档 Front Matter 使用 `knowledge_type`、可选 `topic`、`scope`、`scope_key`。Tool 将匹配文档切为 Chunk，并返回 `KnowledgeEvidence[]`：每项包含 `evidence_id=document_id:chunk_id`、`document_id`、`chunk_id`、`title`、`heading`、`content`、metadata、`retrieval_method` 与可选 `retrieval_score`。确定性查询的 `retrieval_method` 为 `METADATA`。知识正文用于检索和解释，不能覆盖结构化 Business Data 或 Service 结论。
 
 ---
 
@@ -636,19 +606,17 @@ WRITE / CONTROL：
 
 ---
 
-## 22. Knowledge / RAG 演进
+## 22. Knowledge Tools / Retrieval
 
-未来增加语义检索时，不修改 Agent Loop。
-
-新增：
+T46 已在 Agent Tool 层统一确定性 metadata 查询与 Retrieval Core：
 
 ```text
 search_knowledge
 ```
 
-作为 Retrieval Tool。
+作为 READ_ONLY Retrieval Tool。
 
-建议：
+已实现链路：
 
 ```text
 Agent
@@ -659,16 +627,16 @@ Agent
 → Agent LLM 生成最终答案
 ```
 
-RAG Tool 主要负责 Retrieval，不在 Tool 内再次构建完整回答。
+Tool 只负责 Retrieval，不在 Tool 内再次构建完整回答。`search_knowledge` 接收 query、可选 Knowledge Type / Topic、Top-K 及有限 `search_scope=CONTEXT|PLATFORM|STORE`；可信 Scope Filter 从成功的 Business Product/Order Result 派生（不从 Knowledge 正文或 Evidence 建立身份），不让模型自行构造 Product / Store Key。
 
-`get_related_knowledge` 和 `search_knowledge` 可以同时存在：
+`get_related_knowledge` 和 `search_knowledge` 共用 Evidence Contract：
 
 ```text
 get_related_knowledge
 = metadata 精确获取知识
 
 search_knowledge
-= 自然语言语义检索
+= 自然语言词法 / 向量 / Hybrid 检索
 ```
 
 Tool 名称表达业务能力，不使用 `RAG_Tool` 作为对 LLM 暴露的能力名。
@@ -691,3 +659,8 @@ ToolCall 持久化
 ```
 
 第一阶段优先保证 Tool → Service 边界清晰、Schema 明确、执行安全。
+
+
+### T50.6 Scope Guard
+
+CONTEXT搜索要求可信PRODUCT；STORE搜索要求经本人订单验证的STORE；缺失返回 `KNOWLEDGE_SCOPE_REQUIRED`，不调用Retrieval。PLATFORM模式仅能选择固定afterflow平台，不接受自由Key。Runtime在本轮成功Business结果中选取唯一一致的商品/购买Scope组，切换身份前清旧值，多组或失败结果不保留商品Scope。Core作为第二层保护拒绝空Scope列表。确定性get_related_knowledge仍经Service解析ID，但其Evidence不授予后续搜索身份。详细契约见 `docs/product/SERVICE_CONTRACTS.md` 的T50.6节。

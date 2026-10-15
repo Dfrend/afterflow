@@ -17,6 +17,7 @@ from app.models import (
     Product,
     User,
     WarrantyResolution,
+    WarrantyProvider,
 )
 from app.schemas.after_sales import AfterSalesCaseRead
 
@@ -34,36 +35,59 @@ class ProductAndAfterSalesModelTests(unittest.TestCase):
     def tearDown(self) -> None:
         self.engine.dispose()
 
-    def test_product_brand_model_category_and_warranty_persist(self) -> None:
+    def test_product_stable_knowledge_key_persists_and_is_unique(self) -> None:
         with self.session_factory() as db:
             product = Product(
-                name="Test headphones",
-                brand="Example Audio",
-                model="EA-100",
-                category="Electronics",
+                name="Test headphones", knowledge_key="seed_wireless_earbuds",
+                brand="Example Audio", model="EA-100", category="Electronics",
                 price=Decimal("49.90"),
-                warranty_months=24,
             )
             db.add(product)
             db.commit()
+            product_id = product.id
+            key = product.knowledge_key
+            self.assertEqual(db.get(Product, product_id).knowledge_key, key)
 
-            saved = db.scalar(select(Product).where(Product.name == product.name))
-            self.assertIsNotNone(saved)
-            self.assertEqual(saved.brand, "Example Audio")
-            self.assertEqual(saved.model, "EA-100")
-            self.assertEqual(saved.category, "Electronics")
-            self.assertEqual(saved.warranty_months, 24)
+            db.add(Product(
+                name="Duplicate key", knowledge_key="seed_wireless_earbuds",
+                category="Electronics", price=Decimal("1.00"),
+            ))
+            with self.assertRaises(IntegrityError):
+                db.commit()
+            db.rollback()
 
-    def test_negative_warranty_period_is_rejected(self) -> None:
+            db.add(Product(
+                name="Blank key", knowledge_key="   ",
+                category="Electronics", price=Decimal("1.00"),
+            ))
+            with self.assertRaises(IntegrityError):
+                db.commit()
+            db.rollback()
+
+    def test_order_item_rejects_negative_warranty_and_requires_store_key(self) -> None:
         with self.session_factory() as db:
-            db.add(
-                Product(
-                    name="Invalid warranty product",
-                    category="Test",
-                    price=Decimal("1.00"),
-                    warranty_months=-1,
-                )
-            )
+            user = User(name="Warranty model user")
+            product = Product(name="Warranty model product", category="Test", price=Decimal("1.00"))
+            order = Order(user=user, status=OrderStatus.DELIVERED, total_amount=Decimal("1.00"))
+            db.add_all([user, product, order])
+            db.flush()
+            db.add(OrderItem(
+                order=order, product=product, quantity=1, unit_price=Decimal("1.00"),
+                warranty_provider=WarrantyProvider.BRAND, warranty_months=-1,
+            ))
+            with self.assertRaises(IntegrityError):
+                db.commit()
+            db.rollback()
+
+            user = User(name="Store warranty model user")
+            product = Product(name="Store warranty model product", category="Test", price=Decimal("1.00"))
+            order = Order(user=user, status=OrderStatus.DELIVERED, total_amount=Decimal("1.00"))
+            db.add_all([user, product, order])
+            db.flush()
+            db.add(OrderItem(
+                order=order, product=product, quantity=1, unit_price=Decimal("1.00"),
+                warranty_provider=WarrantyProvider.STORE, warranty_months=12,
+            ))
             with self.assertRaises(IntegrityError):
                 db.commit()
             db.rollback()
@@ -78,7 +102,6 @@ class ProductAndAfterSalesModelTests(unittest.TestCase):
                 model="E-1",
                 category="Test",
                 price=Decimal("10.00"),
-                warranty_months=12,
             )
             db.add_all([user, product])
             db.flush()
@@ -95,6 +118,8 @@ class ProductAndAfterSalesModelTests(unittest.TestCase):
                     product=product,
                     quantity=1,
                     unit_price=Decimal("10.00"),
+                    warranty_provider=WarrantyProvider.BRAND,
+                    warranty_months=12,
                 )
                 for _ in AfterSalesType
             ]

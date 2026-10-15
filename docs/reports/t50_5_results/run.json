@@ -1,0 +1,44 @@
+{
+  "started_at": "2026-10-15T09:02:44.447240+00:00",
+  "source": {
+    "git_commit": "bf8921973b3be83ba2108f4ba996b3a7c74be002",
+    "working_tree_dirty": true
+  },
+  "manifest_sha256": "af7405fb6b88cd213f3b1080e97cfbb77bbb226b1c1c81e339d89223a90a5047",
+  "embedding": {
+    "provider": "http",
+    "model": "text-embedding-qwen3-embedding-0.6b",
+    "dimensions": 1024,
+    "base_url": "http://127.0.0.1:1234/v1"
+  },
+  "protocol": {
+    "top_k": 5,
+    "current_threshold": 0.28,
+    "historical_threshold": 0.25,
+    "development_threshold_probe": 0.45,
+    "production_changes": false,
+    "selection": "Keep current 0.28; 0.25 and 0.45 are diagnostics only. No fit or repeated per-case tuning.",
+    "hybrid_weights": [
+      0.5,
+      0.5
+    ],
+    "holdout_runs": "current configuration only; no tuning from holdout"
+  },
+  "code_sha256": {
+    "app/services/knowledge.py": "6476ff4d1ee9431bda3d38015518657688f8f6edfa3206d3c59027aa7067981e",
+    "app/services/knowledge_chunker.py": "0ad9ba1f6500441def47d9c0ea3eb6c1df1e2f4e52f89add90da958243f6d680",
+    "app/services/knowledge_embeddings.py": "74c6229c3f594d5295ed9e5cdf7a51020e3e25964d6c0840557477ef2a2e246e",
+    "app/services/knowledge_index.py": "0988fbb8f6628fd4ddc6120bfd118844733f8cb4efc4d78d03019da988d2883a",
+    "app/services/knowledge_models.py": "96682e15102d24b42fa7755d7f3678fecd0d10f7f933df740efcc99eed346f97",
+    "app/services/knowledge_retrieval.py": "2221840519e27fcdf6d15f813e1439edbd8f8c3d3b1f147cd57de5d32940a3c6",
+    "app/repositories/knowledge_index.py": "dfd9e7cdf8ddb9588ff06d70b7cfe4dedd9e16a531be82e4d57ab28259c4c91c",
+    "app/repositories/retrieval_lab.py": "70915492d6d95529700b069105723cc7cb83243e410a89714323194fab98766a",
+    "app/services/retrieval_lab.py": "c1bc03c7bfad065606b247b0d5fc7b7865f432c8140f976693400d81224b30d3",
+    "app/evals/retrieval_eval.py": "a55ebdf96c53c319b99d20c77f81d1f130549d19a9e36f17a138b4e4caf4e8ae",
+    "app/evals/retrieval_runner.py": "e1525f180e2eeb390e4ce4e4293c49f900ecce28db2db2771ca09b25d12a6350",
+    "app/evals/t50_5.py": "248588fa87d4597e94f864019f6d92811314f779383ced897a239a5fa9ce36dd",
+    "app/db/vector_type.py": "c2cc32dd5e0a973490e09aea3e0d14fdd0d39d7712cd5bb8ecc5f1be6ecc6f0e"
+  },
+  "status": "COMPLETED",
+  "finished_at": "2026-10-15T09:03:18.681043+00:00"
+}

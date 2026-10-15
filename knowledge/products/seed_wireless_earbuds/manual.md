@@ -1,11 +1,9 @@
 ---
 id: seed_wireless_earbuds_manual
 title: Seed Wireless Earbuds 使用说明
-type: PRODUCT_MANUAL
+knowledge_type: USER_GUIDE
 scope: PRODUCT
-brand: Xiaomi
-category: Electronics
-product_id: 2
+scope_key: seed_wireless_earbuds
 ---
 
 # Seed Wireless Earbuds 使用说明

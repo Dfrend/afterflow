@@ -17,6 +17,7 @@ from app.models import (
     OrderStatus,
     Product,
     User,
+    WarrantyProvider,
 )
 from app.core.exceptions import BusinessRuleViolation, DuplicateRequest, ResourceNotFound
 from app.repositories.after_sales import AfterSalesRepository
@@ -51,7 +52,6 @@ class AfterSalesEligibilityTests(unittest.TestCase):
                 name="Test Product",
                 category="Test",
                 price=Decimal("100.00"),
-                warranty_months=12,
             )
             db.add_all([user, product])
             db.flush()
@@ -66,11 +66,12 @@ class AfterSalesEligibilityTests(unittest.TestCase):
         delivered_at: datetime | None,
         case_status: AfterSalesStatus | None = None,
         warranty_months: int | None = 12,
+        warranty_provider: WarrantyProvider | None = WarrantyProvider.BRAND,
+        store_key: str | None = None,
     ) -> int:
         with self.session_factory() as db:
             user = db.get(User, self.user_id)
             product = db.get(Product, self.product_id)
-            product.warranty_months = warranty_months
             order = Order(
                 user=user,
                 status=status,
@@ -82,6 +83,12 @@ class AfterSalesEligibilityTests(unittest.TestCase):
                 product=product,
                 quantity=1,
                 unit_price=Decimal("100.00"),
+                warranty_provider=(
+                    WarrantyProvider.NONE if warranty_months == 0
+                    else warranty_provider
+                ),
+                warranty_months=warranty_months,
+                store_key=store_key,
             )
             db.add(order)
             db.flush()
@@ -289,6 +296,24 @@ class AfterSalesEligibilityTests(unittest.TestCase):
         self.assertEqual(result.warranty_period_status, WarrantyPeriodStatus.ACTIVE)
         self.assertEqual(result.warranty_expires_at, datetime(2027, 6, 24, 12, tzinfo=timezone.utc))
 
+    def test_store_warranty_uses_order_item_facts(self) -> None:
+        item_id = self._create_order_item(
+            status=OrderStatus.DELIVERED,
+            delivered_at=self.now - timedelta(days=30),
+            warranty_provider=WarrantyProvider.STORE,
+            warranty_months=12,
+            store_key="verified_demo_store",
+        )
+        with self.session_factory() as db:
+            item = self._service(db).order_service.get_user_order_item(item_id, self.user_id)
+            self.assertEqual(item.store_key, "verified_demo_store")
+            self.assertEqual(item.warranty_provider, WarrantyProvider.STORE)
+            self.assertEqual(item.warranty_months, 12)
+        self.assertEqual(
+            self._check(item_id, AfterSalesType.WARRANTY_SERVICE),
+            EligibilityDecision.ALLOW,
+        )
+
     def test_warranty_at_exact_expiration_is_denied(self) -> None:
         item_id = self._create_order_item(
             status=OrderStatus.COMPLETED,
@@ -407,23 +432,19 @@ class AfterSalesEligibilityTests(unittest.TestCase):
             EligibilityDecision.MANUAL_REVIEW,
         )
 
-    def test_missing_product_record_requires_manual_review(self) -> None:
+    def test_unknown_warranty_provider_requires_manual_review(self) -> None:
         item_id = self._create_order_item(
             status=OrderStatus.DELIVERED,
             delivered_at=self.now - timedelta(days=30),
             warranty_months=12,
+            warranty_provider=None,
         )
-        with self.session_factory() as db:
-            item = db.get(OrderItem, item_id)
-            item.product_id = 999999
-            db.commit()
-
         result = self._check_result(
             item_id,
             after_sales_type=AfterSalesType.WARRANTY_SERVICE,
         )
         self.assertEqual(result.decision, EligibilityDecision.MANUAL_REVIEW)
-        self.assertIn("商品信息缺失", result.reason)
+        self.assertEqual(result.warranty_period_status, WarrantyPeriodStatus.UNKNOWN)
 
     def test_effective_existing_case_blocks_warranty_application(self) -> None:
         item_id = self._create_order_item(

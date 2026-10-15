@@ -23,6 +23,8 @@ class AgentLLMTypesTests(unittest.TestCase):
         final = LLMResponse(final_answer="Here is the answer")
         call = LLMResponse(tool_call=ToolCall(id="call-1", name="get_order", arguments={"order_id": 10}))
         self.assertEqual(final.final_answer, "Here is the answer")
+        self.assertEqual(final.model_dump()["answer"], "Here is the answer")
+        self.assertEqual(final.used_evidence_ids, [])
         self.assertIsNone(final.tool_call)
         self.assertEqual(call.tool_call.arguments, {"order_id": 10})
         self.assertIsNone(call.final_answer)
@@ -34,6 +36,13 @@ class AgentLLMTypesTests(unittest.TestCase):
             LLMResponse(final_answer="  ")
         with self.assertRaises(ValidationError):
             final.tool_call = call.tool_call
+        attributed = LLMResponse(answer="Supported", used_evidence_ids=["doc:chunk"])
+        self.assertEqual(attributed.final_answer, "Supported")
+        self.assertEqual(attributed.used_evidence_ids, ["doc:chunk"])
+        with self.assertRaises(InvalidLLMResponse):
+            LLMResponse(tool_call=call.tool_call, used_evidence_ids=["doc:chunk"])
+        with self.assertRaises(ValidationError):
+            LLMResponse(answer="Supported", used_evidence_ids=[123])
 
     def test_tool_definition_serializes_without_internal_metadata(self):
         tool = ToolDefinition(name="get_order", description="Read an order", input_schema={

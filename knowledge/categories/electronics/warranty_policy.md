@@ -1,9 +1,10 @@
 ---
 id: electronics_warranty_policy_example
 title: 电子产品质保申请补充说明
-type: WARRANTY_POLICY
+knowledge_type: POLICY
+topic: WARRANTY
 scope: CATEGORY
-category: Electronics
+scope_key: electronics
 ---
 
 # 电子产品质保申请补充说明

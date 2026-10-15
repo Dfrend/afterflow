@@ -2,7 +2,7 @@
   "id": "greeting_capabilities",
   "category": "basic",
   "description": "能力介绍无需查询订单或售后数据。",
-  "fixture": "seed_alice_orders",
+  "fixture": "isolated_warranty_order",
   "conversation_input": {
     "initial_status": "AGENT_ACTIVE",
     "user_messages": [

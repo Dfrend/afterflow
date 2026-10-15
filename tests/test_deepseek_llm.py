@@ -37,9 +37,10 @@ def make_client(api_response):
 
 
 def test_final_answer_and_request_configuration():
-    adapter, sdk = make_client(response(content="你好"))
+    adapter, sdk = make_client(response(content='{"answer":"你好","used_evidence_ids":[]}'))
     result = adapter.generate([LLMMessage(role=LLMRole.USER, content="你好")], [])
     assert result.final_answer == "你好"
+    assert result.used_evidence_ids == []
     assert result.tool_call is None
     request = sdk.chat.completions.create.call_args.kwargs
     assert request["model"] == "deepseek-flash"
@@ -51,7 +52,7 @@ def test_final_answer_and_request_configuration():
 
 def test_response_metadata_is_extracted_without_reasoning_content():
     adapter, _ = make_client(response(
-        content="你好", request_id="req-123", model="deepseek-flash-2026",
+        content='{"answer":"metadata response","used_evidence_ids":[]}', request_id="req-123", model="deepseek-flash-2026",
         usage=NS(prompt_tokens=23, completion_tokens=7, total_tokens=30),
     ))
     result = adapter.generate([], [])
@@ -60,6 +61,13 @@ def test_response_metadata_is_extracted_without_reasoning_content():
     assert result.finish_reason == "stop"
     assert (result.input_tokens, result.output_tokens, result.total_tokens) == (23, 7, 30)
     assert "reasoning_content" not in result.model_dump(exclude_none=True)
+
+
+def test_final_answer_parses_attributed_evidence_contract():
+    adapter, _ = make_client(response(content='{"answer":"已提供排查方式","used_evidence_ids":["earbuds:left_ear_no_sound"]}'))
+    result = adapter.generate([], [])
+    assert result.answer == "已提供排查方式"
+    assert result.used_evidence_ids == ["earbuds:left_ear_no_sound"]
 
 
 def test_tool_call_definition_and_thinking_round_trip():
@@ -95,6 +103,8 @@ def test_tool_call_definition_and_thinking_round_trip():
 @pytest.mark.parametrize("invalid", [
     response(content="", calls=[]),
     response(content="partial", finish="length"),
+    response(content='{"answer":"answer"}'),
+    response(content='{"answer":"answer","used_evidence_ids":7}'),
     response(calls=[call(), call()]),
     response(calls=[call("not json")]),
     response(calls=[call("[]")]),

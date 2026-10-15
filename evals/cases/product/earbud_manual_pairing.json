@@ -17,7 +17,7 @@
     "tool_arguments": {
       "get_related_knowledge": {
         "product_id": "$fixture.products.earbuds.id",
-        "knowledge_type": "PRODUCT_MANUAL"
+        "knowledge_type": "USER_GUIDE"
       }
     },
     "expected_facts": [
@@ -29,8 +29,32 @@
     "max_steps": 6,
     "max_tool_calls": 4,
     "grounding": {
-      "required_knowledge_ids": [
+      "required_documents": [
         "seed_wireless_earbuds_manual"
+      ],
+      "required_chunks": [
+        "seed_wireless_earbuds_manual:seed_wireless_earbuds_使用说明"
+      ],
+      "required_evidence": [
+        "seed_wireless_earbuds_manual:seed_wireless_earbuds_使用说明"
+      ],
+      "allowed_scope_pairs": [
+        {
+          "scope": "PLATFORM",
+          "scope_key": "afterflow"
+        },
+        {
+          "scope": "CATEGORY",
+          "scope_key": "electronics"
+        },
+        {
+          "scope": "BRAND",
+          "scope_key": "xiaomi"
+        },
+        {
+          "scope": "PRODUCT",
+          "scope_key": "seed_wireless_earbuds"
+        }
       ]
     }
   },

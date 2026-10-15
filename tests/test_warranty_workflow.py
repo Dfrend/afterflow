@@ -47,12 +47,13 @@ class WarrantyWorkflowTests(unittest.TestCase):
             user = User(name="Warranty owner")
             stranger = User(name="Stranger")
             product = Product(name="Earbuds", brand="Xiaomi", model="Buds 5 Pro",
-                              category="Electronics", price=Decimal("199.90"), warranty_months=12)
+                              category="Electronics", price=Decimal("199.90"))
             order = Order(user=user, status=OrderStatus.DELIVERED,
                           total_amount=Decimal("199.90"),
                           delivered_at=datetime.now(timezone.utc) - timedelta(days=30))
             item = OrderItem(order=order, product=product, quantity=1,
-                             unit_price=Decimal("199.90"))
+                             unit_price=Decimal("199.90"),
+                             warranty_provider="BRAND", warranty_months=12)
             db.add_all((user, stranger, product, order, item, SupportAgent(name="Agent One")))
             db.commit()
             self.user_id, self.item_id, self.order_id = user.id, item.id, order.id

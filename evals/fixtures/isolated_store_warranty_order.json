@@ -1,0 +1,50 @@
+{
+  "id": "isolated_store_warranty_order",
+  "description": "Each Case gets a disposable delivered Seed-earbud order with a verified store warranty provider and store key.",
+  "required_seed": {
+    "products": [
+      "earbuds"
+    ]
+  },
+  "knowledge": {
+    "product_scope_keys": {
+      "earbuds": "seed_wireless_earbuds"
+    },
+    "required_ids": [
+      "seed_wireless_earbuds_troubleshooting",
+      "seed_wireless_earbuds_warranty_policy",
+      "seed_baseus_store_warranty_service_example"
+    ]
+  },
+  "provision": {
+    "user": "isolated",
+    "product": "earbuds",
+    "order_status": "DELIVERED",
+    "delivered_days_ago": 180,
+    "order_items": 1,
+    "warranty_provider": "STORE",
+    "warranty_months": 12,
+    "store_key": "seed_baseus_store"
+  },
+  "conversation": {
+    "initial_status": "AGENT_ACTIVE",
+    "isolation": "FRESH_PER_CASE"
+  },
+  "cleanup": {
+    "mode": "DISPOSABLE_PER_CASE",
+    "delete_only_fixture_owned_rows": true,
+    "resources": [
+      "user",
+      "order",
+      "order_items",
+      "conversation",
+      "messages",
+      "agent_runs",
+      "agent_steps",
+      "observations",
+      "confirmations",
+      "after_sales_cases",
+      "handoff_tickets"
+    ]
+  }
+}

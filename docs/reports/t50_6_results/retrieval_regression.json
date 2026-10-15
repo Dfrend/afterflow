@@ -1,0 +1,2748 @@
+{
+  "evaluator_version": "1.0.0",
+  "dataset": {
+    "version": "1.0.0",
+    "case_count": 11,
+    "sha256": "2ef06402081ee95fa6de4b6a14211f8b73bd9436c91ebfa5ebcfd24abeafe9b3"
+  },
+  "modes": {
+    "lexical_only": {
+      "configuration": {
+        "lexical_weight": 1.0,
+        "vector_weight": 0.0,
+        "minimum_vector_similarity": 0.28,
+        "candidate_multiplier": 4,
+        "max_candidates": 100
+      },
+      "metrics": {
+        "case_count": 11,
+        "pass_count": 11,
+        "fail_count": 0,
+        "relevant_case_count": 8,
+        "Hit@K": 1.0,
+        "Recall@K": 1.0,
+        "MRR": 0.9375,
+        "expected_empty_case_count": 3,
+        "empty_result_pass_count": 3,
+        "empty_result_accuracy": 1.0,
+        "latency_ms": {
+          "mean": 2.7316272725412007,
+          "p50": 2.920099999755621,
+          "p95": 3.62079999922571,
+          "sample_count": 11
+        },
+        "failed_cases": []
+      },
+      "case_results": [
+        {
+          "case_id": "exact_left_ear_keyword",
+          "query": "左耳无声",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "PRODUCT",
+                "scope_key": "seed_wireless_earbuds"
+              }
+            ],
+            "knowledge_type": "TROUBLESHOOTING",
+            "topic": null,
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [
+              "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+            ],
+            "forbidden_chunks": [],
+            "expected_order": [
+              "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+            ],
+            "expect_empty": false
+          },
+          "actual_top_k": [
+            {
+              "rank": 1,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "单侧无声或单侧断连",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": 0.4,
+              "vector_score": null,
+              "final_score": 1.0,
+              "retrieval_method": "LEXICAL"
+            }
+          ],
+          "required_hits": [
+            "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+          ],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {
+            "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连": 1
+          },
+          "metrics": {
+            "hit_at_k": 1.0,
+            "recall_at_k": 1.0,
+            "mrr": 1.0
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 1,
+            "retrieval_method": [
+              "LEXICAL"
+            ],
+            "latency_ms": 3.5814000002574176
+          }
+        },
+        {
+          "case_id": "synonym_left_ear_expression",
+          "query": "左边耳机突然没声音",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "PRODUCT",
+                "scope_key": "seed_wireless_earbuds"
+              }
+            ],
+            "knowledge_type": "TROUBLESHOOTING",
+            "topic": null,
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [
+              "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+            ],
+            "forbidden_chunks": [],
+            "expected_order": [
+              "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+            ],
+            "expect_empty": false
+          },
+          "actual_top_k": [
+            {
+              "rank": 1,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "单侧无声或单侧断连",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": 0.4,
+              "vector_score": null,
+              "final_score": 1.0,
+              "retrieval_method": "LEXICAL"
+            },
+            {
+              "rank": 2,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:无法配对或频繁断连",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "无法配对或频繁断连",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": 0.2,
+              "vector_score": null,
+              "final_score": 0.5,
+              "retrieval_method": "LEXICAL"
+            },
+            {
+              "rank": 3,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:无法充电",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "无法充电",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": 0.1,
+              "vector_score": null,
+              "final_score": 0.25,
+              "retrieval_method": "LEXICAL"
+            }
+          ],
+          "required_hits": [
+            "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+          ],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {
+            "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连": 1
+          },
+          "metrics": {
+            "hit_at_k": 1.0,
+            "recall_at_k": 1.0,
+            "mrr": 1.0
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 3,
+            "retrieval_method": [
+              "LEXICAL"
+            ],
+            "latency_ms": 3.0087999994066195
+          }
+        },
+        {
+          "case_id": "product_model_information",
+          "query": "Redmi Buds 5 Pro 是 Seed 耳机测试商品的什么型号？",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "PRODUCT",
+                "scope_key": "seed_wireless_earbuds"
+              }
+            ],
+            "knowledge_type": "POLICY",
+            "topic": "WARRANTY",
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [
+              "seed_wireless_earbuds_warranty_policy:seed_wireless_earbuds_质保信息"
+            ],
+            "forbidden_chunks": [],
+            "expected_order": [
+              "seed_wireless_earbuds_warranty_policy:seed_wireless_earbuds_质保信息"
+            ],
+            "expect_empty": false
+          },
+          "actual_top_k": [
+            {
+              "rank": 1,
+              "evidence_id": "seed_wireless_earbuds_warranty_policy:seed_wireless_earbuds_质保信息",
+              "title": "Seed Wireless Earbuds 质保信息",
+              "heading": "Seed Wireless Earbuds 质保信息",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "POLICY",
+              "topic": "WARRANTY",
+              "lexical_score": 1.0,
+              "vector_score": null,
+              "final_score": 1.0,
+              "retrieval_method": "LEXICAL"
+            }
+          ],
+          "required_hits": [
+            "seed_wireless_earbuds_warranty_policy:seed_wireless_earbuds_质保信息"
+          ],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {
+            "seed_wireless_earbuds_warranty_policy:seed_wireless_earbuds_质保信息": 1
+          },
+          "metrics": {
+            "hit_at_k": 1.0,
+            "recall_at_k": 1.0,
+            "mrr": 1.0
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 1,
+            "retrieval_method": [
+              "LEXICAL"
+            ],
+            "latency_ms": 3.011799999512732
+          }
+        },
+        {
+          "case_id": "troubleshooting_charging",
+          "query": "耳机充电失败，充电盒也充不进去电",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "PRODUCT",
+                "scope_key": "seed_wireless_earbuds"
+              }
+            ],
+            "knowledge_type": "TROUBLESHOOTING",
+            "topic": null,
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [
+              "seed_wireless_earbuds_troubleshooting:无法充电"
+            ],
+            "forbidden_chunks": [],
+            "expected_order": [
+              "seed_wireless_earbuds_troubleshooting:无法充电"
+            ],
+            "expect_empty": false
+          },
+          "actual_top_k": [
+            {
+              "rank": 1,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "单侧无声或单侧断连",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": 1.2,
+              "vector_score": null,
+              "final_score": 1.0,
+              "retrieval_method": "LEXICAL"
+            },
+            {
+              "rank": 2,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:无法充电",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "无法充电",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": 0.8,
+              "vector_score": null,
+              "final_score": 0.6666666666666667,
+              "retrieval_method": "LEXICAL"
+            },
+            {
+              "rank": 3,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:无法配对或频繁断连",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "无法配对或频繁断连",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": 0.4,
+              "vector_score": null,
+              "final_score": 0.33333333333333337,
+              "retrieval_method": "LEXICAL"
+            }
+          ],
+          "required_hits": [
+            "seed_wireless_earbuds_troubleshooting:无法充电"
+          ],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {
+            "seed_wireless_earbuds_troubleshooting:无法充电": 2
+          },
+          "metrics": {
+            "hit_at_k": 1.0,
+            "recall_at_k": 1.0,
+            "mrr": 0.5
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 3,
+            "retrieval_method": [
+              "LEXICAL"
+            ],
+            "latency_ms": 2.7694999998857384
+          }
+        },
+        {
+          "case_id": "brand_service_channel",
+          "query": "Xiaomi 品牌售后服务渠道和送保地点应该如何核实？",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "BRAND",
+                "scope_key": "xiaomi"
+              }
+            ],
+            "knowledge_type": "POLICY",
+            "topic": "WARRANTY",
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [
+              "xiaomi_warranty_policy_example:xiaomi_品牌送保流程参考"
+            ],
+            "forbidden_chunks": [],
+            "expected_order": [
+              "xiaomi_warranty_policy_example:xiaomi_品牌送保流程参考"
+            ],
+            "expect_empty": false
+          },
+          "actual_top_k": [
+            {
+              "rank": 1,
+              "evidence_id": "xiaomi_warranty_policy_example:xiaomi_品牌送保流程参考",
+              "title": "Xiaomi 品牌送保流程参考",
+              "heading": "Xiaomi 品牌送保流程参考",
+              "scope": "BRAND",
+              "scope_key": "xiaomi",
+              "knowledge_type": "POLICY",
+              "topic": "WARRANTY",
+              "lexical_score": 1.8000001,
+              "vector_score": null,
+              "final_score": 1.0,
+              "retrieval_method": "LEXICAL"
+            }
+          ],
+          "required_hits": [
+            "xiaomi_warranty_policy_example:xiaomi_品牌送保流程参考"
+          ],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {
+            "xiaomi_warranty_policy_example:xiaomi_品牌送保流程参考": 1
+          },
+          "metrics": {
+            "hit_at_k": 1.0,
+            "recall_at_k": 1.0,
+            "mrr": 1.0
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 1,
+            "retrieval_method": [
+              "LEXICAL"
+            ],
+            "latency_ms": 3.62079999922571
+          }
+        },
+        {
+          "case_id": "store_warranty_reference",
+          "query": "这笔订单是从 Seed Baseus Store 买的，门店质保联系方式怎么核实？",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "STORE",
+                "scope_key": "seed_baseus_store"
+              }
+            ],
+            "knowledge_type": "SERVICE_INFO",
+            "topic": "WARRANTY",
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [
+              "seed_baseus_store_warranty_service_example:intro",
+              "seed_baseus_store_warranty_service_example:store_warranty_verification"
+            ],
+            "forbidden_chunks": [],
+            "expected_order": [],
+            "expect_empty": false
+          },
+          "actual_top_k": [
+            {
+              "rank": 1,
+              "evidence_id": "seed_baseus_store_warranty_service_example:store_warranty_verification",
+              "title": "Seed Baseus Store 质保服务核实参考",
+              "heading": "门店质保服务信息核实",
+              "scope": "STORE",
+              "scope_key": "seed_baseus_store",
+              "knowledge_type": "SERVICE_INFO",
+              "topic": "WARRANTY",
+              "lexical_score": 1.5,
+              "vector_score": null,
+              "final_score": 1.0,
+              "retrieval_method": "LEXICAL"
+            },
+            {
+              "rank": 2,
+              "evidence_id": "seed_baseus_store_warranty_service_example:intro",
+              "title": "Seed Baseus Store 质保服务核实参考",
+              "heading": "Seed Baseus Store 质保服务核实参考",
+              "scope": "STORE",
+              "scope_key": "seed_baseus_store",
+              "knowledge_type": "SERVICE_INFO",
+              "topic": "WARRANTY",
+              "lexical_score": 0.8,
+              "vector_score": null,
+              "final_score": 0.5333333333333333,
+              "retrieval_method": "LEXICAL"
+            }
+          ],
+          "required_hits": [
+            "seed_baseus_store_warranty_service_example:intro",
+            "seed_baseus_store_warranty_service_example:store_warranty_verification"
+          ],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {
+            "seed_baseus_store_warranty_service_example:intro": 2,
+            "seed_baseus_store_warranty_service_example:store_warranty_verification": 1
+          },
+          "metrics": {
+            "hit_at_k": 1.0,
+            "recall_at_k": 1.0,
+            "mrr": 1.0
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 2,
+            "retrieval_method": [
+              "LEXICAL"
+            ],
+            "latency_ms": 2.920099999755621
+          }
+        },
+        {
+          "case_id": "product_scope_isolation",
+          "query": "七天退货时左边耳机无声该怎样排查？",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "PRODUCT",
+                "scope_key": "seed_wireless_earbuds"
+              }
+            ],
+            "knowledge_type": "TROUBLESHOOTING",
+            "topic": null,
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [
+              "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+            ],
+            "forbidden_chunks": [
+              "general_seven_day_return:七天退换申请参考规则",
+              "furniture_lift_chair_manual_example:升降椅安装说明"
+            ],
+            "expected_order": [
+              "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+            ],
+            "expect_empty": false
+          },
+          "actual_top_k": [
+            {
+              "rank": 1,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "单侧无声或单侧断连",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": 0.90000004,
+              "vector_score": null,
+              "final_score": 1.0,
+              "retrieval_method": "LEXICAL"
+            },
+            {
+              "rank": 2,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:intro",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "Seed Wireless Earbuds 故障排查",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": 0.2,
+              "vector_score": null,
+              "final_score": 0.22222221234567946,
+              "retrieval_method": "LEXICAL"
+            },
+            {
+              "rank": 3,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:无法配对或频繁断连",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "无法配对或频繁断连",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": 0.2,
+              "vector_score": null,
+              "final_score": 0.22222221234567946,
+              "retrieval_method": "LEXICAL"
+            },
+            {
+              "rank": 4,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:无法充电",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "无法充电",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": 0.1,
+              "vector_score": null,
+              "final_score": 0.11111110617283973,
+              "retrieval_method": "LEXICAL"
+            }
+          ],
+          "required_hits": [
+            "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+          ],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {
+            "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连": 1
+          },
+          "metrics": {
+            "hit_at_k": 1.0,
+            "recall_at_k": 1.0,
+            "mrr": 1.0
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 4,
+            "retrieval_method": [
+              "LEXICAL"
+            ],
+            "latency_ms": 3.2581000004938687
+          }
+        },
+        {
+          "case_id": "knowledge_type_topic_filter",
+          "query": "平台七天退换申请有哪些参考规则？",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "PLATFORM",
+                "scope_key": "afterflow"
+              }
+            ],
+            "knowledge_type": "POLICY",
+            "topic": "RETURN",
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [
+              "general_seven_day_return:七天退换申请参考规则"
+            ],
+            "forbidden_chunks": [
+              "general_warranty_policy:通用质保申请参考规则"
+            ],
+            "expected_order": [
+              "general_seven_day_return:七天退换申请参考规则"
+            ],
+            "expect_empty": false
+          },
+          "actual_top_k": [
+            {
+              "rank": 1,
+              "evidence_id": "general_seven_day_return:七天退换申请参考规则",
+              "title": "七天退换申请参考规则",
+              "heading": "七天退换申请参考规则",
+              "scope": "PLATFORM",
+              "scope_key": "afterflow",
+              "knowledge_type": "POLICY",
+              "topic": "RETURN",
+              "lexical_score": 1.5,
+              "vector_score": null,
+              "final_score": 1.0,
+              "retrieval_method": "LEXICAL"
+            }
+          ],
+          "required_hits": [
+            "general_seven_day_return:七天退换申请参考规则"
+          ],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {
+            "general_seven_day_return:七天退换申请参考规则": 1
+          },
+          "metrics": {
+            "hit_at_k": 1.0,
+            "recall_at_k": 1.0,
+            "mrr": 1.0
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 1,
+            "retrieval_method": [
+              "LEXICAL"
+            ],
+            "latency_ms": 2.0155000001977896
+          }
+        },
+        {
+          "case_id": "unrelated_store_query_empty",
+          "query": "月球环形山岩石的年龄与行星环矿物分类方法是什么？",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "STORE",
+                "scope_key": "seed_baseus_store"
+              }
+            ],
+            "knowledge_type": null,
+            "topic": null,
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [],
+            "forbidden_chunks": [],
+            "expected_order": [],
+            "expect_empty": true
+          },
+          "actual_top_k": [],
+          "required_hits": [],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {},
+          "metrics": {
+            "hit_at_k": null,
+            "recall_at_k": null,
+            "mrr": null
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 0,
+            "retrieval_method": [],
+            "latency_ms": 2.0607999995263526
+          }
+        },
+        {
+          "case_id": "unrelated_product_query_empty",
+          "query": "比较北极光磁暴预报与近地卫星轨道倾角。",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "PRODUCT",
+                "scope_key": "seed_wireless_earbuds"
+              }
+            ],
+            "knowledge_type": "TROUBLESHOOTING",
+            "topic": null,
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [],
+            "forbidden_chunks": [],
+            "expected_order": [],
+            "expect_empty": true
+          },
+          "actual_top_k": [],
+          "required_hits": [],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {},
+          "metrics": {
+            "hit_at_k": null,
+            "recall_at_k": null,
+            "mrr": null
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 0,
+            "retrieval_method": [],
+            "latency_ms": 1.6802999998617452
+          }
+        },
+        {
+          "case_id": "unrelated_brand_query_empty",
+          "query": "意大利番茄炖牛肉的烹饪步骤和发酵面团比例是什么？",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "BRAND",
+                "scope_key": "xiaomi"
+              }
+            ],
+            "knowledge_type": "POLICY",
+            "topic": "WARRANTY",
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [],
+            "forbidden_chunks": [],
+            "expected_order": [],
+            "expect_empty": true
+          },
+          "actual_top_k": [],
+          "required_hits": [],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {},
+          "metrics": {
+            "hit_at_k": null,
+            "recall_at_k": null,
+            "mrr": null
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 0,
+            "retrieval_method": [],
+            "latency_ms": 2.1207999998296145
+          }
+        }
+      ]
+    },
+    "vector_only": {
+      "configuration": {
+        "lexical_weight": 0.0,
+        "vector_weight": 1.0,
+        "minimum_vector_similarity": 0.28,
+        "candidate_multiplier": 4,
+        "max_candidates": 100
+      },
+      "metrics": {
+        "case_count": 11,
+        "pass_count": 11,
+        "fail_count": 0,
+        "relevant_case_count": 8,
+        "Hit@K": 1.0,
+        "Recall@K": 1.0,
+        "MRR": 1.0,
+        "expected_empty_case_count": 3,
+        "empty_result_pass_count": 3,
+        "empty_result_accuracy": 1.0,
+        "latency_ms": {
+          "mean": 68.45834545459762,
+          "p50": 63.348300000143354,
+          "p95": 84.44150000013906,
+          "sample_count": 11
+        },
+        "failed_cases": []
+      },
+      "case_results": [
+        {
+          "case_id": "exact_left_ear_keyword",
+          "query": "左耳无声",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "PRODUCT",
+                "scope_key": "seed_wireless_earbuds"
+              }
+            ],
+            "knowledge_type": "TROUBLESHOOTING",
+            "topic": null,
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [
+              "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+            ],
+            "forbidden_chunks": [],
+            "expected_order": [
+              "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+            ],
+            "expect_empty": false
+          },
+          "actual_top_k": [
+            {
+              "rank": 1,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "单侧无声或单侧断连",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": null,
+              "vector_score": 0.5964561345305374,
+              "final_score": 0.7982280672652686,
+              "retrieval_method": "VECTOR"
+            },
+            {
+              "rank": 2,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:无法充电",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "无法充电",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": null,
+              "vector_score": 0.44145369878687346,
+              "final_score": 0.7207268493934367,
+              "retrieval_method": "VECTOR"
+            },
+            {
+              "rank": 3,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:intro",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "Seed Wireless Earbuds 故障排查",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": null,
+              "vector_score": 0.41811180114746094,
+              "final_score": 0.7090559005737305,
+              "retrieval_method": "VECTOR"
+            },
+            {
+              "rank": 4,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:无法配对或频繁断连",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "无法配对或频繁断连",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": null,
+              "vector_score": 0.4003245234489441,
+              "final_score": 0.700162261724472,
+              "retrieval_method": "VECTOR"
+            }
+          ],
+          "required_hits": [
+            "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+          ],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {
+            "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连": 1
+          },
+          "metrics": {
+            "hit_at_k": 1.0,
+            "recall_at_k": 1.0,
+            "mrr": 1.0
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 4,
+            "retrieval_method": [
+              "VECTOR"
+            ],
+            "latency_ms": 82.4097000004258
+          }
+        },
+        {
+          "case_id": "synonym_left_ear_expression",
+          "query": "左边耳机突然没声音",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "PRODUCT",
+                "scope_key": "seed_wireless_earbuds"
+              }
+            ],
+            "knowledge_type": "TROUBLESHOOTING",
+            "topic": null,
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [
+              "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+            ],
+            "forbidden_chunks": [],
+            "expected_order": [
+              "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+            ],
+            "expect_empty": false
+          },
+          "actual_top_k": [
+            {
+              "rank": 1,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "单侧无声或单侧断连",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": null,
+              "vector_score": 0.7130942515674692,
+              "final_score": 0.8565471257837346,
+              "retrieval_method": "VECTOR"
+            },
+            {
+              "rank": 2,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:无法充电",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "无法充电",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": null,
+              "vector_score": 0.6130287281853729,
+              "final_score": 0.8065143640926864,
+              "retrieval_method": "VECTOR"
+            },
+            {
+              "rank": 3,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:无法配对或频繁断连",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "无法配对或频繁断连",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": null,
+              "vector_score": 0.6007938981056213,
+              "final_score": 0.8003969490528107,
+              "retrieval_method": "VECTOR"
+            },
+            {
+              "rank": 4,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:intro",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "Seed Wireless Earbuds 故障排查",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": null,
+              "vector_score": 0.5081613063812256,
+              "final_score": 0.7540806531906128,
+              "retrieval_method": "VECTOR"
+            }
+          ],
+          "required_hits": [
+            "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+          ],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {
+            "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连": 1
+          },
+          "metrics": {
+            "hit_at_k": 1.0,
+            "recall_at_k": 1.0,
+            "mrr": 1.0
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 4,
+            "retrieval_method": [
+              "VECTOR"
+            ],
+            "latency_ms": 59.92049999986193
+          }
+        },
+        {
+          "case_id": "product_model_information",
+          "query": "Redmi Buds 5 Pro 是 Seed 耳机测试商品的什么型号？",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "PRODUCT",
+                "scope_key": "seed_wireless_earbuds"
+              }
+            ],
+            "knowledge_type": "POLICY",
+            "topic": "WARRANTY",
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [
+              "seed_wireless_earbuds_warranty_policy:seed_wireless_earbuds_质保信息"
+            ],
+            "forbidden_chunks": [],
+            "expected_order": [
+              "seed_wireless_earbuds_warranty_policy:seed_wireless_earbuds_质保信息"
+            ],
+            "expect_empty": false
+          },
+          "actual_top_k": [
+            {
+              "rank": 1,
+              "evidence_id": "seed_wireless_earbuds_warranty_policy:seed_wireless_earbuds_质保信息",
+              "title": "Seed Wireless Earbuds 质保信息",
+              "heading": "Seed Wireless Earbuds 质保信息",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "POLICY",
+              "topic": "WARRANTY",
+              "lexical_score": null,
+              "vector_score": 0.8304111012938951,
+              "final_score": 0.9152055506469475,
+              "retrieval_method": "VECTOR"
+            }
+          ],
+          "required_hits": [
+            "seed_wireless_earbuds_warranty_policy:seed_wireless_earbuds_质保信息"
+          ],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {
+            "seed_wireless_earbuds_warranty_policy:seed_wireless_earbuds_质保信息": 1
+          },
+          "metrics": {
+            "hit_at_k": 1.0,
+            "recall_at_k": 1.0,
+            "mrr": 1.0
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 1,
+            "retrieval_method": [
+              "VECTOR"
+            ],
+            "latency_ms": 63.34500000048138
+          }
+        },
+        {
+          "case_id": "troubleshooting_charging",
+          "query": "耳机充电失败，充电盒也充不进去电",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "PRODUCT",
+                "scope_key": "seed_wireless_earbuds"
+              }
+            ],
+            "knowledge_type": "TROUBLESHOOTING",
+            "topic": null,
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [
+              "seed_wireless_earbuds_troubleshooting:无法充电"
+            ],
+            "forbidden_chunks": [],
+            "expected_order": [
+              "seed_wireless_earbuds_troubleshooting:无法充电"
+            ],
+            "expect_empty": false
+          },
+          "actual_top_k": [
+            {
+              "rank": 1,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:无法充电",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "无法充电",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": null,
+              "vector_score": 0.8330446233438101,
+              "final_score": 0.916522311671905,
+              "retrieval_method": "VECTOR"
+            },
+            {
+              "rank": 2,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:无法配对或频繁断连",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "无法配对或频繁断连",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": null,
+              "vector_score": 0.6900688615461847,
+              "final_score": 0.8450344307730924,
+              "retrieval_method": "VECTOR"
+            },
+            {
+              "rank": 3,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "单侧无声或单侧断连",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": null,
+              "vector_score": 0.6395219373845502,
+              "final_score": 0.8197609686922751,
+              "retrieval_method": "VECTOR"
+            },
+            {
+              "rank": 4,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:intro",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "Seed Wireless Earbuds 故障排查",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": null,
+              "vector_score": 0.45980478703393923,
+              "final_score": 0.7299023935169696,
+              "retrieval_method": "VECTOR"
+            }
+          ],
+          "required_hits": [
+            "seed_wireless_earbuds_troubleshooting:无法充电"
+          ],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {
+            "seed_wireless_earbuds_troubleshooting:无法充电": 1
+          },
+          "metrics": {
+            "hit_at_k": 1.0,
+            "recall_at_k": 1.0,
+            "mrr": 1.0
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 4,
+            "retrieval_method": [
+              "VECTOR"
+            ],
+            "latency_ms": 73.323700000401
+          }
+        },
+        {
+          "case_id": "brand_service_channel",
+          "query": "Xiaomi 品牌售后服务渠道和送保地点应该如何核实？",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "BRAND",
+                "scope_key": "xiaomi"
+              }
+            ],
+            "knowledge_type": "POLICY",
+            "topic": "WARRANTY",
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [
+              "xiaomi_warranty_policy_example:xiaomi_品牌送保流程参考"
+            ],
+            "forbidden_chunks": [],
+            "expected_order": [
+              "xiaomi_warranty_policy_example:xiaomi_品牌送保流程参考"
+            ],
+            "expect_empty": false
+          },
+          "actual_top_k": [
+            {
+              "rank": 1,
+              "evidence_id": "xiaomi_warranty_policy_example:xiaomi_品牌送保流程参考",
+              "title": "Xiaomi 品牌送保流程参考",
+              "heading": "Xiaomi 品牌送保流程参考",
+              "scope": "BRAND",
+              "scope_key": "xiaomi",
+              "knowledge_type": "POLICY",
+              "topic": "WARRANTY",
+              "lexical_score": null,
+              "vector_score": 0.8405330181121826,
+              "final_score": 0.9202665090560913,
+              "retrieval_method": "VECTOR"
+            }
+          ],
+          "required_hits": [
+            "xiaomi_warranty_policy_example:xiaomi_品牌送保流程参考"
+          ],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {
+            "xiaomi_warranty_policy_example:xiaomi_品牌送保流程参考": 1
+          },
+          "metrics": {
+            "hit_at_k": 1.0,
+            "recall_at_k": 1.0,
+            "mrr": 1.0
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 1,
+            "retrieval_method": [
+              "VECTOR"
+            ],
+            "latency_ms": 62.38389999998617
+          }
+        },
+        {
+          "case_id": "store_warranty_reference",
+          "query": "这笔订单是从 Seed Baseus Store 买的，门店质保联系方式怎么核实？",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "STORE",
+                "scope_key": "seed_baseus_store"
+              }
+            ],
+            "knowledge_type": "SERVICE_INFO",
+            "topic": "WARRANTY",
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [
+              "seed_baseus_store_warranty_service_example:intro",
+              "seed_baseus_store_warranty_service_example:store_warranty_verification"
+            ],
+            "forbidden_chunks": [],
+            "expected_order": [],
+            "expect_empty": false
+          },
+          "actual_top_k": [
+            {
+              "rank": 1,
+              "evidence_id": "seed_baseus_store_warranty_service_example:intro",
+              "title": "Seed Baseus Store 质保服务核实参考",
+              "heading": "Seed Baseus Store 质保服务核实参考",
+              "scope": "STORE",
+              "scope_key": "seed_baseus_store",
+              "knowledge_type": "SERVICE_INFO",
+              "topic": "WARRANTY",
+              "lexical_score": null,
+              "vector_score": 0.7566704154014587,
+              "final_score": 0.8783352077007294,
+              "retrieval_method": "VECTOR"
+            },
+            {
+              "rank": 2,
+              "evidence_id": "seed_baseus_store_warranty_service_example:store_warranty_verification",
+              "title": "Seed Baseus Store 质保服务核实参考",
+              "heading": "门店质保服务信息核实",
+              "scope": "STORE",
+              "scope_key": "seed_baseus_store",
+              "knowledge_type": "SERVICE_INFO",
+              "topic": "WARRANTY",
+              "lexical_score": null,
+              "vector_score": 0.7006515264511108,
+              "final_score": 0.8503257632255554,
+              "retrieval_method": "VECTOR"
+            }
+          ],
+          "required_hits": [
+            "seed_baseus_store_warranty_service_example:intro",
+            "seed_baseus_store_warranty_service_example:store_warranty_verification"
+          ],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {
+            "seed_baseus_store_warranty_service_example:intro": 1,
+            "seed_baseus_store_warranty_service_example:store_warranty_verification": 2
+          },
+          "metrics": {
+            "hit_at_k": 1.0,
+            "recall_at_k": 1.0,
+            "mrr": 1.0
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 2,
+            "retrieval_method": [
+              "VECTOR"
+            ],
+            "latency_ms": 64.39979999959178
+          }
+        },
+        {
+          "case_id": "product_scope_isolation",
+          "query": "七天退货时左边耳机无声该怎样排查？",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "PRODUCT",
+                "scope_key": "seed_wireless_earbuds"
+              }
+            ],
+            "knowledge_type": "TROUBLESHOOTING",
+            "topic": null,
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [
+              "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+            ],
+            "forbidden_chunks": [
+              "general_seven_day_return:七天退换申请参考规则",
+              "furniture_lift_chair_manual_example:升降椅安装说明"
+            ],
+            "expected_order": [
+              "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+            ],
+            "expect_empty": false
+          },
+          "actual_top_k": [
+            {
+              "rank": 1,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "单侧无声或单侧断连",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": null,
+              "vector_score": 0.7605248236343384,
+              "final_score": 0.8802624118171691,
+              "retrieval_method": "VECTOR"
+            },
+            {
+              "rank": 2,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:无法充电",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "无法充电",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": null,
+              "vector_score": 0.6359936811927759,
+              "final_score": 0.817996840596388,
+              "retrieval_method": "VECTOR"
+            },
+            {
+              "rank": 3,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:intro",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "Seed Wireless Earbuds 故障排查",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": null,
+              "vector_score": 0.6122797727584839,
+              "final_score": 0.8061398863792419,
+              "retrieval_method": "VECTOR"
+            },
+            {
+              "rank": 4,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:无法配对或频繁断连",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "无法配对或频繁断连",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": null,
+              "vector_score": 0.6083794832229614,
+              "final_score": 0.8041897416114807,
+              "retrieval_method": "VECTOR"
+            }
+          ],
+          "required_hits": [
+            "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+          ],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {
+            "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连": 1
+          },
+          "metrics": {
+            "hit_at_k": 1.0,
+            "recall_at_k": 1.0,
+            "mrr": 1.0
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 4,
+            "retrieval_method": [
+              "VECTOR"
+            ],
+            "latency_ms": 60.68749999940337
+          }
+        },
+        {
+          "case_id": "knowledge_type_topic_filter",
+          "query": "平台七天退换申请有哪些参考规则？",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "PLATFORM",
+                "scope_key": "afterflow"
+              }
+            ],
+            "knowledge_type": "POLICY",
+            "topic": "RETURN",
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [
+              "general_seven_day_return:七天退换申请参考规则"
+            ],
+            "forbidden_chunks": [
+              "general_warranty_policy:通用质保申请参考规则"
+            ],
+            "expected_order": [
+              "general_seven_day_return:七天退换申请参考规则"
+            ],
+            "expect_empty": false
+          },
+          "actual_top_k": [
+            {
+              "rank": 1,
+              "evidence_id": "general_seven_day_return:七天退换申请参考规则",
+              "title": "七天退换申请参考规则",
+              "heading": "七天退换申请参考规则",
+              "scope": "PLATFORM",
+              "scope_key": "afterflow",
+              "knowledge_type": "POLICY",
+              "topic": "RETURN",
+              "lexical_score": null,
+              "vector_score": 0.8510508879706032,
+              "final_score": 0.9255254439853016,
+              "retrieval_method": "VECTOR"
+            }
+          ],
+          "required_hits": [
+            "general_seven_day_return:七天退换申请参考规则"
+          ],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {
+            "general_seven_day_return:七天退换申请参考规则": 1
+          },
+          "metrics": {
+            "hit_at_k": 1.0,
+            "recall_at_k": 1.0,
+            "mrr": 1.0
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 1,
+            "retrieval_method": [
+              "VECTOR"
+            ],
+            "latency_ms": 78.65450000008423
+          }
+        },
+        {
+          "case_id": "unrelated_store_query_empty",
+          "query": "月球环形山岩石的年龄与行星环矿物分类方法是什么？",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "STORE",
+                "scope_key": "seed_baseus_store"
+              }
+            ],
+            "knowledge_type": null,
+            "topic": null,
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [],
+            "forbidden_chunks": [],
+            "expected_order": [],
+            "expect_empty": true
+          },
+          "actual_top_k": [],
+          "required_hits": [],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {},
+          "metrics": {
+            "hit_at_k": null,
+            "recall_at_k": null,
+            "mrr": null
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 0,
+            "retrieval_method": [],
+            "latency_ms": 60.127400000055786
+          }
+        },
+        {
+          "case_id": "unrelated_product_query_empty",
+          "query": "比较北极光磁暴预报与近地卫星轨道倾角。",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "PRODUCT",
+                "scope_key": "seed_wireless_earbuds"
+              }
+            ],
+            "knowledge_type": "TROUBLESHOOTING",
+            "topic": null,
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [],
+            "forbidden_chunks": [],
+            "expected_order": [],
+            "expect_empty": true
+          },
+          "actual_top_k": [],
+          "required_hits": [],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {},
+          "metrics": {
+            "hit_at_k": null,
+            "recall_at_k": null,
+            "mrr": null
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 0,
+            "retrieval_method": [],
+            "latency_ms": 84.44150000013906
+          }
+        },
+        {
+          "case_id": "unrelated_brand_query_empty",
+          "query": "意大利番茄炖牛肉的烹饪步骤和发酵面团比例是什么？",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "BRAND",
+                "scope_key": "xiaomi"
+              }
+            ],
+            "knowledge_type": "POLICY",
+            "topic": "WARRANTY",
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [],
+            "forbidden_chunks": [],
+            "expected_order": [],
+            "expect_empty": true
+          },
+          "actual_top_k": [],
+          "required_hits": [],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {},
+          "metrics": {
+            "hit_at_k": null,
+            "recall_at_k": null,
+            "mrr": null
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 0,
+            "retrieval_method": [],
+            "latency_ms": 63.348300000143354
+          }
+        }
+      ]
+    },
+    "hybrid": {
+      "configuration": {
+        "lexical_weight": 0.5,
+        "vector_weight": 0.5,
+        "minimum_vector_similarity": 0.28,
+        "candidate_multiplier": 4,
+        "max_candidates": 100
+      },
+      "metrics": {
+        "case_count": 11,
+        "pass_count": 11,
+        "fail_count": 0,
+        "relevant_case_count": 8,
+        "Hit@K": 1.0,
+        "Recall@K": 1.0,
+        "MRR": 0.9375,
+        "expected_empty_case_count": 3,
+        "empty_result_pass_count": 3,
+        "empty_result_accuracy": 1.0,
+        "latency_ms": {
+          "mean": 69.39543636351367,
+          "p50": 64.55599999935657,
+          "p95": 84.58919999975478,
+          "sample_count": 11
+        },
+        "failed_cases": []
+      },
+      "case_results": [
+        {
+          "case_id": "exact_left_ear_keyword",
+          "query": "左耳无声",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "PRODUCT",
+                "scope_key": "seed_wireless_earbuds"
+              }
+            ],
+            "knowledge_type": "TROUBLESHOOTING",
+            "topic": null,
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [
+              "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+            ],
+            "forbidden_chunks": [],
+            "expected_order": [
+              "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+            ],
+            "expect_empty": false
+          },
+          "actual_top_k": [
+            {
+              "rank": 1,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "单侧无声或单侧断连",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": 0.4,
+              "vector_score": 0.5964561345305374,
+              "final_score": 0.8991140336326343,
+              "retrieval_method": "HYBRID"
+            },
+            {
+              "rank": 2,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:无法充电",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "无法充电",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": null,
+              "vector_score": 0.44145369878687346,
+              "final_score": 0.36036342469671834,
+              "retrieval_method": "VECTOR"
+            },
+            {
+              "rank": 3,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:intro",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "Seed Wireless Earbuds 故障排查",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": null,
+              "vector_score": 0.41811180114746094,
+              "final_score": 0.35452795028686523,
+              "retrieval_method": "VECTOR"
+            },
+            {
+              "rank": 4,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:无法配对或频繁断连",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "无法配对或频繁断连",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": null,
+              "vector_score": 0.4003245234489441,
+              "final_score": 0.350081130862236,
+              "retrieval_method": "VECTOR"
+            }
+          ],
+          "required_hits": [
+            "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+          ],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {
+            "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连": 1
+          },
+          "metrics": {
+            "hit_at_k": 1.0,
+            "recall_at_k": 1.0,
+            "mrr": 1.0
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 4,
+            "retrieval_method": [
+              "HYBRID",
+              "VECTOR"
+            ],
+            "latency_ms": 68.47450000077515
+          }
+        },
+        {
+          "case_id": "synonym_left_ear_expression",
+          "query": "左边耳机突然没声音",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "PRODUCT",
+                "scope_key": "seed_wireless_earbuds"
+              }
+            ],
+            "knowledge_type": "TROUBLESHOOTING",
+            "topic": null,
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [
+              "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+            ],
+            "forbidden_chunks": [],
+            "expected_order": [
+              "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+            ],
+            "expect_empty": false
+          },
+          "actual_top_k": [
+            {
+              "rank": 1,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "单侧无声或单侧断连",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": 0.4,
+              "vector_score": 0.7130942515674692,
+              "final_score": 0.9282735628918672,
+              "retrieval_method": "HYBRID"
+            },
+            {
+              "rank": 2,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:无法配对或频繁断连",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "无法配对或频繁断连",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": 0.2,
+              "vector_score": 0.6007938981056213,
+              "final_score": 0.6501984745264053,
+              "retrieval_method": "HYBRID"
+            },
+            {
+              "rank": 3,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:无法充电",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "无法充电",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": 0.1,
+              "vector_score": 0.6130287281853729,
+              "final_score": 0.5282571820463432,
+              "retrieval_method": "HYBRID"
+            },
+            {
+              "rank": 4,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:intro",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "Seed Wireless Earbuds 故障排查",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": null,
+              "vector_score": 0.5081613063812256,
+              "final_score": 0.3770403265953064,
+              "retrieval_method": "VECTOR"
+            }
+          ],
+          "required_hits": [
+            "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+          ],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {
+            "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连": 1
+          },
+          "metrics": {
+            "hit_at_k": 1.0,
+            "recall_at_k": 1.0,
+            "mrr": 1.0
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 4,
+            "retrieval_method": [
+              "HYBRID",
+              "VECTOR"
+            ],
+            "latency_ms": 80.29959999930725
+          }
+        },
+        {
+          "case_id": "product_model_information",
+          "query": "Redmi Buds 5 Pro 是 Seed 耳机测试商品的什么型号？",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "PRODUCT",
+                "scope_key": "seed_wireless_earbuds"
+              }
+            ],
+            "knowledge_type": "POLICY",
+            "topic": "WARRANTY",
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [
+              "seed_wireless_earbuds_warranty_policy:seed_wireless_earbuds_质保信息"
+            ],
+            "forbidden_chunks": [],
+            "expected_order": [
+              "seed_wireless_earbuds_warranty_policy:seed_wireless_earbuds_质保信息"
+            ],
+            "expect_empty": false
+          },
+          "actual_top_k": [
+            {
+              "rank": 1,
+              "evidence_id": "seed_wireless_earbuds_warranty_policy:seed_wireless_earbuds_质保信息",
+              "title": "Seed Wireless Earbuds 质保信息",
+              "heading": "Seed Wireless Earbuds 质保信息",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "POLICY",
+              "topic": "WARRANTY",
+              "lexical_score": 1.0,
+              "vector_score": 0.8304111012938951,
+              "final_score": 0.9576027753234737,
+              "retrieval_method": "HYBRID"
+            }
+          ],
+          "required_hits": [
+            "seed_wireless_earbuds_warranty_policy:seed_wireless_earbuds_质保信息"
+          ],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {
+            "seed_wireless_earbuds_warranty_policy:seed_wireless_earbuds_质保信息": 1
+          },
+          "metrics": {
+            "hit_at_k": 1.0,
+            "recall_at_k": 1.0,
+            "mrr": 1.0
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 1,
+            "retrieval_method": [
+              "HYBRID"
+            ],
+            "latency_ms": 63.756999999895925
+          }
+        },
+        {
+          "case_id": "troubleshooting_charging",
+          "query": "耳机充电失败，充电盒也充不进去电",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "PRODUCT",
+                "scope_key": "seed_wireless_earbuds"
+              }
+            ],
+            "knowledge_type": "TROUBLESHOOTING",
+            "topic": null,
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [
+              "seed_wireless_earbuds_troubleshooting:无法充电"
+            ],
+            "forbidden_chunks": [],
+            "expected_order": [
+              "seed_wireless_earbuds_troubleshooting:无法充电"
+            ],
+            "expect_empty": false
+          },
+          "actual_top_k": [
+            {
+              "rank": 1,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "单侧无声或单侧断连",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": 1.2,
+              "vector_score": 0.6395219373845502,
+              "final_score": 0.9098804843461376,
+              "retrieval_method": "HYBRID"
+            },
+            {
+              "rank": 2,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:无法充电",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "无法充电",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": 0.8,
+              "vector_score": 0.8330446233438101,
+              "final_score": 0.7915944891692859,
+              "retrieval_method": "HYBRID"
+            },
+            {
+              "rank": 3,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:无法配对或频繁断连",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "无法配对或频繁断连",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": 0.4,
+              "vector_score": 0.6900688615461847,
+              "final_score": 0.5891838820532129,
+              "retrieval_method": "HYBRID"
+            },
+            {
+              "rank": 4,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:intro",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "Seed Wireless Earbuds 故障排查",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": null,
+              "vector_score": 0.45980478703393923,
+              "final_score": 0.3649511967584848,
+              "retrieval_method": "VECTOR"
+            }
+          ],
+          "required_hits": [
+            "seed_wireless_earbuds_troubleshooting:无法充电"
+          ],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {
+            "seed_wireless_earbuds_troubleshooting:无法充电": 2
+          },
+          "metrics": {
+            "hit_at_k": 1.0,
+            "recall_at_k": 1.0,
+            "mrr": 0.5
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 4,
+            "retrieval_method": [
+              "HYBRID",
+              "VECTOR"
+            ],
+            "latency_ms": 63.92310000046564
+          }
+        },
+        {
+          "case_id": "brand_service_channel",
+          "query": "Xiaomi 品牌售后服务渠道和送保地点应该如何核实？",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "BRAND",
+                "scope_key": "xiaomi"
+              }
+            ],
+            "knowledge_type": "POLICY",
+            "topic": "WARRANTY",
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [
+              "xiaomi_warranty_policy_example:xiaomi_品牌送保流程参考"
+            ],
+            "forbidden_chunks": [],
+            "expected_order": [
+              "xiaomi_warranty_policy_example:xiaomi_品牌送保流程参考"
+            ],
+            "expect_empty": false
+          },
+          "actual_top_k": [
+            {
+              "rank": 1,
+              "evidence_id": "xiaomi_warranty_policy_example:xiaomi_品牌送保流程参考",
+              "title": "Xiaomi 品牌送保流程参考",
+              "heading": "Xiaomi 品牌送保流程参考",
+              "scope": "BRAND",
+              "scope_key": "xiaomi",
+              "knowledge_type": "POLICY",
+              "topic": "WARRANTY",
+              "lexical_score": 1.8000001,
+              "vector_score": 0.8405330181121826,
+              "final_score": 0.9601332545280457,
+              "retrieval_method": "HYBRID"
+            }
+          ],
+          "required_hits": [
+            "xiaomi_warranty_policy_example:xiaomi_品牌送保流程参考"
+          ],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {
+            "xiaomi_warranty_policy_example:xiaomi_品牌送保流程参考": 1
+          },
+          "metrics": {
+            "hit_at_k": 1.0,
+            "recall_at_k": 1.0,
+            "mrr": 1.0
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 1,
+            "retrieval_method": [
+              "HYBRID"
+            ],
+            "latency_ms": 75.04859999971814
+          }
+        },
+        {
+          "case_id": "store_warranty_reference",
+          "query": "这笔订单是从 Seed Baseus Store 买的，门店质保联系方式怎么核实？",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "STORE",
+                "scope_key": "seed_baseus_store"
+              }
+            ],
+            "knowledge_type": "SERVICE_INFO",
+            "topic": "WARRANTY",
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [
+              "seed_baseus_store_warranty_service_example:intro",
+              "seed_baseus_store_warranty_service_example:store_warranty_verification"
+            ],
+            "forbidden_chunks": [],
+            "expected_order": [],
+            "expect_empty": false
+          },
+          "actual_top_k": [
+            {
+              "rank": 1,
+              "evidence_id": "seed_baseus_store_warranty_service_example:store_warranty_verification",
+              "title": "Seed Baseus Store 质保服务核实参考",
+              "heading": "门店质保服务信息核实",
+              "scope": "STORE",
+              "scope_key": "seed_baseus_store",
+              "knowledge_type": "SERVICE_INFO",
+              "topic": "WARRANTY",
+              "lexical_score": 1.5,
+              "vector_score": 0.7006515264511108,
+              "final_score": 0.9251628816127777,
+              "retrieval_method": "HYBRID"
+            },
+            {
+              "rank": 2,
+              "evidence_id": "seed_baseus_store_warranty_service_example:intro",
+              "title": "Seed Baseus Store 质保服务核实参考",
+              "heading": "Seed Baseus Store 质保服务核实参考",
+              "scope": "STORE",
+              "scope_key": "seed_baseus_store",
+              "knowledge_type": "SERVICE_INFO",
+              "topic": "WARRANTY",
+              "lexical_score": 0.8,
+              "vector_score": 0.7566704154014587,
+              "final_score": 0.7058342705170313,
+              "retrieval_method": "HYBRID"
+            }
+          ],
+          "required_hits": [
+            "seed_baseus_store_warranty_service_example:intro",
+            "seed_baseus_store_warranty_service_example:store_warranty_verification"
+          ],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {
+            "seed_baseus_store_warranty_service_example:intro": 2,
+            "seed_baseus_store_warranty_service_example:store_warranty_verification": 1
+          },
+          "metrics": {
+            "hit_at_k": 1.0,
+            "recall_at_k": 1.0,
+            "mrr": 1.0
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 2,
+            "retrieval_method": [
+              "HYBRID"
+            ],
+            "latency_ms": 84.58919999975478
+          }
+        },
+        {
+          "case_id": "product_scope_isolation",
+          "query": "七天退货时左边耳机无声该怎样排查？",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "PRODUCT",
+                "scope_key": "seed_wireless_earbuds"
+              }
+            ],
+            "knowledge_type": "TROUBLESHOOTING",
+            "topic": null,
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [
+              "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+            ],
+            "forbidden_chunks": [
+              "general_seven_day_return:七天退换申请参考规则",
+              "furniture_lift_chair_manual_example:升降椅安装说明"
+            ],
+            "expected_order": [
+              "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+            ],
+            "expect_empty": false
+          },
+          "actual_top_k": [
+            {
+              "rank": 1,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "单侧无声或单侧断连",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": 0.90000004,
+              "vector_score": 0.7605248236343384,
+              "final_score": 0.9401312059085846,
+              "retrieval_method": "HYBRID"
+            },
+            {
+              "rank": 2,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:intro",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "Seed Wireless Earbuds 故障排查",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": 0.2,
+              "vector_score": 0.6122797727584839,
+              "final_score": 0.5141810493624607,
+              "retrieval_method": "HYBRID"
+            },
+            {
+              "rank": 3,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:无法配对或频繁断连",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "无法配对或频繁断连",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": 0.2,
+              "vector_score": 0.6083794832229614,
+              "final_score": 0.5132059769785801,
+              "retrieval_method": "HYBRID"
+            },
+            {
+              "rank": 4,
+              "evidence_id": "seed_wireless_earbuds_troubleshooting:无法充电",
+              "title": "Seed Wireless Earbuds 故障排查",
+              "heading": "无法充电",
+              "scope": "PRODUCT",
+              "scope_key": "seed_wireless_earbuds",
+              "knowledge_type": "TROUBLESHOOTING",
+              "topic": null,
+              "lexical_score": 0.1,
+              "vector_score": 0.6359936811927759,
+              "final_score": 0.46455397338461385,
+              "retrieval_method": "HYBRID"
+            }
+          ],
+          "required_hits": [
+            "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连"
+          ],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {
+            "seed_wireless_earbuds_troubleshooting:单侧无声或单侧断连": 1
+          },
+          "metrics": {
+            "hit_at_k": 1.0,
+            "recall_at_k": 1.0,
+            "mrr": 1.0
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 4,
+            "retrieval_method": [
+              "HYBRID"
+            ],
+            "latency_ms": 64.17160000000877
+          }
+        },
+        {
+          "case_id": "knowledge_type_topic_filter",
+          "query": "平台七天退换申请有哪些参考规则？",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "PLATFORM",
+                "scope_key": "afterflow"
+              }
+            ],
+            "knowledge_type": "POLICY",
+            "topic": "RETURN",
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [
+              "general_seven_day_return:七天退换申请参考规则"
+            ],
+            "forbidden_chunks": [
+              "general_warranty_policy:通用质保申请参考规则"
+            ],
+            "expected_order": [
+              "general_seven_day_return:七天退换申请参考规则"
+            ],
+            "expect_empty": false
+          },
+          "actual_top_k": [
+            {
+              "rank": 1,
+              "evidence_id": "general_seven_day_return:七天退换申请参考规则",
+              "title": "七天退换申请参考规则",
+              "heading": "七天退换申请参考规则",
+              "scope": "PLATFORM",
+              "scope_key": "afterflow",
+              "knowledge_type": "POLICY",
+              "topic": "RETURN",
+              "lexical_score": 1.5,
+              "vector_score": 0.8510508879706032,
+              "final_score": 0.9627627219926508,
+              "retrieval_method": "HYBRID"
+            }
+          ],
+          "required_hits": [
+            "general_seven_day_return:七天退换申请参考规则"
+          ],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {
+            "general_seven_day_return:七天退换申请参考规则": 1
+          },
+          "metrics": {
+            "hit_at_k": 1.0,
+            "recall_at_k": 1.0,
+            "mrr": 1.0
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 1,
+            "retrieval_method": [
+              "HYBRID"
+            ],
+            "latency_ms": 63.247499999306456
+          }
+        },
+        {
+          "case_id": "unrelated_store_query_empty",
+          "query": "月球环形山岩石的年龄与行星环矿物分类方法是什么？",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "STORE",
+                "scope_key": "seed_baseus_store"
+              }
+            ],
+            "knowledge_type": null,
+            "topic": null,
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [],
+            "forbidden_chunks": [],
+            "expected_order": [],
+            "expect_empty": true
+          },
+          "actual_top_k": [],
+          "required_hits": [],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {},
+          "metrics": {
+            "hit_at_k": null,
+            "recall_at_k": null,
+            "mrr": null
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 0,
+            "retrieval_method": [],
+            "latency_ms": 71.84129999950528
+          }
+        },
+        {
+          "case_id": "unrelated_product_query_empty",
+          "query": "比较北极光磁暴预报与近地卫星轨道倾角。",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "PRODUCT",
+                "scope_key": "seed_wireless_earbuds"
+              }
+            ],
+            "knowledge_type": "TROUBLESHOOTING",
+            "topic": null,
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [],
+            "forbidden_chunks": [],
+            "expected_order": [],
+            "expect_empty": true
+          },
+          "actual_top_k": [],
+          "required_hits": [],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {},
+          "metrics": {
+            "hit_at_k": null,
+            "recall_at_k": null,
+            "mrr": null
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 0,
+            "retrieval_method": [],
+            "latency_ms": 64.55599999935657
+          }
+        },
+        {
+          "case_id": "unrelated_brand_query_empty",
+          "query": "意大利番茄炖牛肉的烹饪步骤和发酵面团比例是什么？",
+          "filters": {
+            "scope_context": [
+              {
+                "scope": "BRAND",
+                "scope_key": "xiaomi"
+              }
+            ],
+            "knowledge_type": "POLICY",
+            "topic": "WARRANTY",
+            "top_k": 5
+          },
+          "expected": {
+            "required_chunks": [],
+            "forbidden_chunks": [],
+            "expected_order": [],
+            "expect_empty": true
+          },
+          "actual_top_k": [],
+          "required_hits": [],
+          "missing_required_chunks": [],
+          "forbidden_chunks_found": [],
+          "required_ranks": {},
+          "metrics": {
+            "hit_at_k": null,
+            "recall_at_k": null,
+            "mrr": null
+          },
+          "checks": {
+            "empty_result_pass": true,
+            "ordering_pass": true,
+            "scope_filter_pass": true,
+            "knowledge_type_filter_pass": true,
+            "topic_filter_pass": true,
+            "unique_result_identity_pass": true,
+            "top_k_limit_pass": true
+          },
+          "failure_reasons": [],
+          "status": "PASS",
+          "observation": {
+            "candidate_count": 0,
+            "retrieval_method": [],
+            "latency_ms": 63.441400000556314
+          }
+        }
+      ]
+    }
+  }
+}

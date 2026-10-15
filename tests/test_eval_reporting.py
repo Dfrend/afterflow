@@ -29,8 +29,12 @@ def case(
 ) -> dict:
     grouped: dict[str, list[dict]] = {}
     for identifier, status, reason in checks or []:
-        if identifier.startswith(("required_fact:", "forbidden_fact:", "required_knowledge:", "forbidden_knowledge:")):
+        if identifier.startswith(("required_fact:", "forbidden_fact:", "required_knowledge:", "forbidden_knowledge:", "natural_language_claims")):
             evaluator_name = "grounding"
+        elif identifier.startswith(("required_document:", "required_chunk:", "forbidden_chunk:", "retrieved_scope_", "expected_empty_retrieval")):
+            evaluator_name = "retrieval"
+        elif identifier.startswith(("evidence_reference_validity:", "required_evidence:", "forbidden_evidence:")):
+            evaluator_name = "evidence_attribution"
         elif identifier.startswith(("handoff_business_link", "confirmation_handoff_link")):
             evaluator_name = "business_state"
         elif identifier.startswith("handoff"):
@@ -257,3 +261,34 @@ def test_write_result_persists_metrics_json_and_markdown(tmp_path):
     assert decoded["reporting"]["metric_definitions"]["task_success_rate"]
     assert markdown_path.exists()
     assert "Task Success Rate" in markdown_path.read_text(encoding="utf-8")
+
+
+def test_phase6_document_chunk_attribution_and_grounding_counts_are_reported():
+    passed = case("knowledge-pass", checks=[
+        ("required_document:earbuds", "PASS", "document hit"),
+        ("required_chunk:earbuds:left_ear", "PASS", "chunk hit"),
+        ("evidence_reference_validity:current_turn", "PASS", "valid current-turn reference"),
+        ("required_evidence:earbuds:left_ear", "PASS", "required evidence used"),
+    ])
+    needs_review = case("knowledge-review", "NEEDS_REVIEW", checks=[
+        ("required_document:other", "FAIL", "wrong document"),
+        ("required_chunk:other:chunk", "FAIL", "missed chunk"),
+        ("evidence_reference_validity:current_turn", "FAIL", "forged evidence"),
+        ("natural_language_claims", "NEEDS_REVIEW", "claim wording needs review"),
+    ], review=["claim wording needs review"])
+    metrics = summarize_metrics([passed, needs_review])
+
+    assert metrics["quality"]["required_document_hit_rate"] == {"value": 0.5, "numerator": 1, "denominator": 2}
+    assert metrics["quality"]["required_chunk_hit_rate"] == {"value": 0.5, "numerator": 1, "denominator": 2}
+    assert metrics["quality"]["evidence_attribution_correctness"] == {"value": 2 / 3, "numerator": 2, "denominator": 3}
+    assert metrics["quality_review"]["grounding_violation_count"] == 3
+    assert metrics["quality_review"]["grounding_review_count"] == 1
+
+
+def test_phase6_metrics_are_in_markdown_report():
+    markdown = render_markdown_report({"eval_run_id": "phase6", "case_results": [case("empty")]})
+    assert "Required Document Hit Rate" in markdown
+    assert "Required Chunk Hit Rate" in markdown
+    assert "Evidence Attribution Correctness" in markdown
+    assert "Grounding Violations" in markdown
+    assert "Grounding Reviews" in markdown

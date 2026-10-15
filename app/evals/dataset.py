@@ -21,6 +21,7 @@ CATEGORIES = frozenset({
 KNOWN_TOOLS = frozenset({
     "list_user_orders", "get_order", "get_product", "list_after_sales_cases",
     "get_after_sales_case", "check_after_sales_eligibility", "get_related_knowledge",
+    "search_knowledge",
     "create_self_service_case", "submit_warranty_service", "request_handoff",
 })
 KNOWN_TOOL_ARGUMENTS = {
@@ -30,7 +31,8 @@ KNOWN_TOOL_ARGUMENTS = {
     "list_after_sales_cases": frozenset(),
     "get_after_sales_case": frozenset({"case_id"}),
     "check_after_sales_eligibility": frozenset({"order_item_id", "after_sales_type"}),
-    "get_related_knowledge": frozenset({"product_id", "knowledge_type"}),
+    "get_related_knowledge": frozenset({"product_id", "order_item_id", "knowledge_type", "topic"}),
+    "search_knowledge": frozenset({"query", "knowledge_type", "topic", "top_k", "search_scope"}),
     "create_self_service_case": frozenset({"order_item_id", "after_sales_type", "reason"}),
     "submit_warranty_service": frozenset({"order_item_id", "reason", "handoff_summary"}),
     "request_handoff": frozenset({"reason", "summary"}),
@@ -90,10 +92,11 @@ STRUCTURED_TOOL_FACT_FIELDS = {
     "check_after_sales_eligibility": frozenset({
         "decision", "application_eligibility", "warranty_period_status",
     }),
-    "get_related_knowledge": frozenset({"document_ids", "document_types"}),
-    "list_user_orders": frozenset({"order_statuses"}),
-    "get_order": frozenset({"order_status"}),
-    "get_product": frozenset({"product_model", "warranty_months"}),
+    "get_related_knowledge": frozenset({"document_ids", "chunk_ids", "evidence_ids", "retrieval_method", "retrieval_methods", "knowledge_types"}),
+    "search_knowledge": frozenset({"document_ids", "chunk_ids", "evidence_ids", "retrieval_method", "retrieval_methods", "knowledge_types"}),
+    "list_user_orders": frozenset({"order_statuses", "warranty_providers", "warranty_months", "store_keys"}),
+    "get_order": frozenset({"order_status", "warranty_providers", "warranty_months", "store_keys"}),
+    "get_product": frozenset({"product_model", "knowledge_key"}),
     "list_after_sales_cases": frozenset({"case_types", "case_statuses"}),
     "get_after_sales_case": frozenset({"case_types", "case_statuses"}),
 }
@@ -113,11 +116,45 @@ class ToolFactExpectation(StrictModel):
         return self
 
 
+class ScopePairExpectation(StrictModel):
+    scope: Literal["PLATFORM", "CATEGORY", "BRAND", "STORE", "PRODUCT"]
+    scope_key: str = Field(min_length=1)
+
+    @field_validator("scope_key")
+    @classmethod
+    def scope_key_is_nonblank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("scope_key must not be blank")
+        return value
+
+
 class StructuredGroundingExpectations(StrictModel):
     required_tool_facts: list[ToolFactExpectation] = Field(default_factory=list)
     forbidden_tool_facts: list[ToolFactExpectation] = Field(default_factory=list)
     required_knowledge_ids: list[str] = Field(default_factory=list)
     forbidden_knowledge_ids: list[str] = Field(default_factory=list)
+    required_documents: list[str] = Field(default_factory=list)
+    required_chunks: list[str] = Field(default_factory=list)
+    forbidden_chunks: list[str] = Field(default_factory=list)
+    required_evidence: list[str] = Field(default_factory=list)
+    forbidden_evidence: list[str] = Field(default_factory=list)
+    allowed_scope_pairs: list[ScopePairExpectation] = Field(default_factory=list)
+    expect_no_evidence: bool = False
+
+    @field_validator("required_documents")
+    @classmethod
+    def document_ids_are_nonblank(cls, values: list[str]) -> list[str]:
+        if any(not value.strip() for value in values):
+            raise ValueError("document IDs must be non-blank")
+        return values
+
+    @field_validator("required_chunks", "forbidden_chunks", "required_evidence", "forbidden_evidence")
+    @classmethod
+    def evidence_ids_have_stable_identity(cls, values: list[str]) -> list[str]:
+        if any(value.count(":") != 1 or any(not part for part in value.split(":")) for value in values):
+            raise ValueError("chunk and evidence IDs must use document_id:chunk_id")
+        return values
 
     @model_validator(mode="after")
     def facts_do_not_conflict(self) -> StructuredGroundingExpectations:
@@ -129,6 +166,24 @@ class StructuredGroundingExpectations(StrictModel):
             raise ValueError("a structured Tool fact cannot be both required and forbidden")
         if set(self.required_knowledge_ids).intersection(self.forbidden_knowledge_ids):
             raise ValueError("a Knowledge ID cannot be both required and forbidden")
+        for field_name in (
+            "required_documents", "required_chunks", "forbidden_chunks",
+            "required_evidence", "forbidden_evidence",
+        ):
+            values = getattr(self, field_name)
+            if len(values) != len(set(values)):
+                raise ValueError(f"{field_name} must not contain duplicates")
+        if set(self.required_documents).intersection(self.required_knowledge_ids):
+            raise ValueError("a document cannot be declared in both required_documents and required_knowledge_ids")
+        if set(self.required_chunks).intersection(self.forbidden_chunks):
+            raise ValueError("a Chunk cannot be both required and forbidden")
+        if set(self.required_evidence).intersection(self.forbidden_evidence):
+            raise ValueError("Evidence cannot be both required and forbidden")
+        scope_pairs = [(item.scope, item.scope_key) for item in self.allowed_scope_pairs]
+        if len(scope_pairs) != len(set(scope_pairs)):
+            raise ValueError("allowed_scope_pairs must not contain duplicates")
+        if self.expect_no_evidence and (self.required_documents or self.required_chunks or self.required_evidence):
+            raise ValueError("expect_no_evidence cannot be combined with required Knowledge identities")
         return self
 
 
@@ -254,12 +309,21 @@ class SeedRequirements(StrictModel):
 class KnowledgeRequirements(StrictModel):
     required_ids: list[str] = Field(default_factory=list)
     absent_ids: list[str] = Field(default_factory=list)
+    product_scope_keys: dict[str, str] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def ids_do_not_overlap(self) -> KnowledgeRequirements:
         overlap = set(self.required_ids).intersection(self.absent_ids)
         if overlap:
             raise ValueError(f"Knowledge ids cannot be both required and absent: {sorted(overlap)}")
+        if len(set(self.product_scope_keys.values())) != len(self.product_scope_keys):
+            raise ValueError("Product knowledge keys must be unique within a Fixture")
+        if any(
+            not RESOURCE_KEY_PATTERN.fullmatch(alias)
+            or not RESOURCE_KEY_PATTERN.fullmatch(knowledge_key)
+            for alias, knowledge_key in self.product_scope_keys.items()
+        ):
+            raise ValueError("product_scope_keys must map lowercase snake_case keys")
         return self
 
 
@@ -274,7 +338,16 @@ class ProvisionRecipe(StrictModel):
     order_status: Literal["DELIVERED"] = "DELIVERED"
     delivered_days_ago: int = Field(ge=1)
     order_items: int = Field(default=1, ge=1)
+    warranty_provider: Literal["BRAND", "STORE", "NONE"] | None = None
+    warranty_months: int | None = Field(default=None, ge=0)
+    store_key: str | None = None
     existing_after_sales_case: ExistingAfterSalesCaseRecipe | None = None
+
+    @model_validator(mode="after")
+    def store_warranty_has_verified_key(self) -> ProvisionRecipe:
+        if self.warranty_provider == "STORE" and not (self.store_key and self.store_key.strip()):
+            raise ValueError("STORE warranty provision requires a store_key")
+        return self
 
 
 class ConversationFixture(StrictModel):
@@ -321,6 +394,14 @@ class EvalFixture(StrictModel):
             raise ValueError("provision.product must also be listed in required_seed.products")
         if self.provision and self.cleanup.mode != "DISPOSABLE_PER_CASE":
             raise ValueError("fixtures with provision recipes must be disposable per case")
+        undeclared_products = set(self.knowledge.product_scope_keys).difference(
+            self.required_seed.products
+        )
+        if undeclared_products:
+            raise ValueError(
+                "Knowledge product_scope_keys must name required_seed.products: "
+                f"{sorted(undeclared_products)}"
+            )
         return self
 
 

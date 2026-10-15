@@ -7,6 +7,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.agent.types import ToolDefinition
 from app.agent.tools.results import ToolResult
+from app.schemas.knowledge import KnowledgeScope
+from app.schemas.knowledge_retrieval import KnowledgeScopeFilter
 
 
 class ToolSideEffect(str, Enum):
@@ -22,6 +24,11 @@ class ToolContext(BaseModel):
 
     user_id: int = Field(gt=0)
     conversation_id: int = Field(gt=0)
+    # This tuple is turn-local. Non-platform entries must describe one coherent
+    # product/order item, never a union of independently selected products.
+    trusted_knowledge_scopes: tuple[KnowledgeScopeFilter, ...] = Field(default_factory=lambda: (
+        KnowledgeScopeFilter(scope=KnowledgeScope.PLATFORM, scope_key="afterflow"),
+    ))
     agent_run_id: int | None = Field(default=None, gt=0)
     agent_step_no: int | None = Field(default=None, gt=0)
 

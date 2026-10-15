@@ -11,3 +11,8 @@ build/
 .vscode
 docs/reports/*.jsonl
 eval-results/
+
+# Local T51 console/JUnit evidence is retained on disk, not part of the release.
+/docs/reports/phase6-final-acceptance-2026-10-15/*.txt
+/docs/reports/phase6-final-acceptance-2026-10-15/*.xml
+/docs/reports/t50_6_results/real_agent_smoke.txt

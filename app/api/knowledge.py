@@ -19,18 +19,16 @@ def _get_service() -> KnowledgeService:
 
 @router.get("", response_model=list[KnowledgeDocumentRead])
 def list_knowledge(
-    type: KnowledgeType | None = Query(default=None),
+    knowledge_type: KnowledgeType | None = Query(default=None),
+    topic: str | None = None,
     scope: KnowledgeScope | None = None,
-    category: str | None = None,
-    brand: str | None = None,
-    product_id: int | None = Query(default=None, gt=0),
+    scope_key: str | None = Query(default=None, min_length=1),
 ) -> list[KnowledgeDocumentRead]:
     documents = _get_service().list_documents(
-        type=type,
+        knowledge_type=knowledge_type,
+        topic=topic,
         scope=scope,
-        category=category,
-        brand=brand,
-        product_id=product_id,
+        scope_key=scope_key,
     )
     return [KnowledgeDocumentRead.model_validate(document) for document in documents]
 

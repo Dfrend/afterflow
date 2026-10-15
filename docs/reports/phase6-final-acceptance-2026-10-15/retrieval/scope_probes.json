@@ -1,0 +1,118 @@
+{
+  "query": "我的 Redmi Buds 5 Pro 说明书里如何配对？",
+  "note": "Controlled replay, not a new stochastic Agent evaluation. Historical trace omitted trusted scope inputs.",
+  "probes": [
+    {
+      "scope_filters": [],
+      "core_rejected_empty_scope": true,
+      "tool_error": {
+        "code": "KNOWLEDGE_SCOPE_REQUIRED",
+        "message": "缺少已验证的商品或购买店铺 Scope。请先查询商品或本人订单；对象不明确时向用户澄清。平台通用问题请明确选择 search_scope=PLATFORM。"
+      },
+      "top_k": []
+    },
+    {
+      "scope_filters": [
+        {
+          "scope": "PLATFORM",
+          "scope_key": "afterflow"
+        },
+        {
+          "scope": "CATEGORY",
+          "scope_key": "electronics"
+        },
+        {
+          "scope": "BRAND",
+          "scope_key": "xiaomi"
+        },
+        {
+          "scope": "PRODUCT",
+          "scope_key": "seed_wireless_earbuds"
+        }
+      ],
+      "tool_matches_core": true,
+      "top_k": [
+        {
+          "document_id": "seed_wireless_earbuds_manual",
+          "chunk_id": "seed_wireless_earbuds_使用说明",
+          "title": "Seed Wireless Earbuds 使用说明",
+          "heading": "Seed Wireless Earbuds 使用说明",
+          "knowledge_type": "USER_GUIDE",
+          "topic": null,
+          "scope": "PRODUCT",
+          "scope_key": "seed_wireless_earbuds",
+          "lexical_score": 0.8,
+          "vector_score": 0.5910701927861631,
+          "final_score": 0.8977675481965408,
+          "retrieval_method": "HYBRID"
+        }
+      ],
+      "observation": {
+        "query": "我的 Redmi Buds 5 Pro 说明书里如何配对？",
+        "scope_filters": [
+          {
+            "scope": "PLATFORM",
+            "scope_key": "afterflow"
+          },
+          {
+            "scope": "CATEGORY",
+            "scope_key": "electronics"
+          },
+          {
+            "scope": "BRAND",
+            "scope_key": "xiaomi"
+          },
+          {
+            "scope": "PRODUCT",
+            "scope_key": "seed_wireless_earbuds"
+          }
+        ],
+        "knowledge_type": "USER_GUIDE",
+        "topic": null,
+        "candidate_count": 1,
+        "returned_chunk_ids": [
+          "seed_wireless_earbuds_manual:seed_wireless_earbuds_使用说明"
+        ],
+        "retrieval_method": [
+          "HYBRID"
+        ],
+        "scores": [
+          {
+            "evidence_id": "seed_wireless_earbuds_manual:seed_wireless_earbuds_使用说明",
+            "lexical_score": 0.8,
+            "vector_score": 0.5910701927861631,
+            "final_score": 0.8977675481965408,
+            "retrieval_method": "HYBRID"
+          }
+        ],
+        "latency_ms": 66.51310000052035
+      }
+    },
+    {
+      "scope_filters": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "furniture"
+        }
+      ],
+      "tool_matches_core": true,
+      "top_k": [],
+      "observation": {
+        "query": "我的 Redmi Buds 5 Pro 说明书里如何配对？",
+        "scope_filters": [
+          {
+            "scope": "PRODUCT",
+            "scope_key": "furniture"
+          }
+        ],
+        "knowledge_type": "USER_GUIDE",
+        "topic": null,
+        "candidate_count": 0,
+        "returned_chunk_ids": [],
+        "retrieval_method": [],
+        "scores": [],
+        "latency_ms": 79.06569999977364
+      }
+    }
+  ]
+}

@@ -42,6 +42,7 @@ class PreparedFixture:
     user_id: int
     owns_user: bool
     product_ids: dict[str, int]
+    product_knowledge_keys: dict[str, str]
     order_ids: dict[str, int]
     order_item_ids: dict[str, int]
     initial_after_sales_case_ids: list[int] = field(default_factory=list)
@@ -97,6 +98,9 @@ class EvalFixtureService:
                         product=product,
                         delivered_days_ago=fixture.provision.delivered_days_ago,
                         item_count=fixture.provision.order_items,
+                        warranty_provider=fixture.provision.warranty_provider,
+                        warranty_months=fixture.provision.warranty_months,
+                        store_key=fixture.provision.store_key,
                         existing_case=fixture.provision.existing_after_sales_case,
                     )
                     db.commit()
@@ -111,6 +115,9 @@ class EvalFixtureService:
                     user_id=user.id,
                     owns_user=True,
                     product_ids={fixture.provision.product: product.id},
+                    product_knowledge_keys={
+                        fixture.provision.product: product.knowledge_key
+                    },
                     order_ids={"target": order.id},
                     order_item_ids={"target": items[0].id},
                     initial_after_sales_case_ids=existing_case_ids,
@@ -129,6 +136,10 @@ class EvalFixtureService:
                 user_id=user.id,
                 owns_user=False,
                 product_ids=product_ids,
+                product_knowledge_keys={
+                    key: catalog.products[key].knowledge_key
+                    for key in fixture.required_seed.products
+                },
                 order_ids=order_ids,
                 order_item_ids=order_item_ids,
                 initial_after_sales_case_ids=[
@@ -227,17 +238,49 @@ class EvalFixtureService:
     def _validate_knowledge_product_links(
         self, fixture: EvalFixture, catalog: SeedCatalog
     ) -> None:
+        for product_key, expected_key in fixture.knowledge.product_scope_keys.items():
+            product = catalog.products[product_key]
+            if product.knowledge_key != expected_key:
+                raise EvalFixtureFailure(
+                    "FIXTURE_PRODUCT_KNOWLEDGE_KEY_MISMATCH",
+                    f"Seed product {product_key!r} uses knowledge_key "
+                    f"{product.knowledge_key!r}; Fixture requires {expected_key!r}.",
+                )
         documents = {
             document.id: document
             for document in self.knowledge.list_documents()
             if document.id in fixture.knowledge.required_ids
         }
-        for product_key in fixture.required_seed.products:
-            product = catalog.products[product_key]
-            for document in documents.values():
-                if document.scope.value == "PRODUCT" and document.product_id != product.id:
-                    raise EvalFixtureFailure(
-                        "FIXTURE_KNOWLEDGE_PRODUCT_MISMATCH",
-                        f"Knowledge {document.id!r} targets product_id {document.product_id}, "
-                        f"but Seed product {product_key!r} has id {product.id}.",
-                    )
+        required_product_keys = {
+            catalog.products[key].knowledge_key
+            for key in fixture.required_seed.products
+        }
+        for document in documents.values():
+            if (
+                document.scope.value == "PRODUCT"
+                and document.scope_key not in required_product_keys
+            ):
+                raise EvalFixtureFailure(
+                    "FIXTURE_KNOWLEDGE_PRODUCT_MISMATCH",
+                    f"Knowledge {document.id!r} targets scope_key "
+                    f"{document.scope_key!r}, which is not a required Seed product key.",
+                )
+
+        required_store_keys = {
+            catalog.order_items[key].store_key
+            for key in fixture.required_seed.order_items
+            if catalog.order_items[key].store_key is not None
+        }
+        if fixture.provision is not None and fixture.provision.store_key is not None:
+            required_store_keys.add(fixture.provision.store_key)
+        for document in documents.values():
+            if (
+                document.scope.value == "STORE"
+                and document.scope_key not in required_store_keys
+            ):
+                raise EvalFixtureFailure(
+                    "FIXTURE_KNOWLEDGE_STORE_MISMATCH",
+                    f"Knowledge {document.id!r} targets scope_key "
+                    f"{document.scope_key!r}, which is not a verified required "
+                    "Seed OrderItem store_key.",
+                )

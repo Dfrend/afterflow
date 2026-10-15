@@ -1,0 +1,65 @@
+{
+  "generated_at": "2026-10-15T09:43:49.264467+00:00",
+  "python": "3.12.14 | packaged by Anaconda, Inc. | (main, Aug 27 2026, 14:37:13) [MSC v.1942 64 bit (AMD64)]",
+  "related_tests": {
+    "passed": 127,
+    "duration_seconds": 7.4
+  },
+  "full_pytest": {
+    "passed": 374,
+    "skipped": 17,
+    "warnings": 1,
+    "duration_seconds": 91.5
+  },
+  "explicit_postgres_acceptance": {
+    "passed": 3,
+    "duration_seconds": 4.13,
+    "command": "AFTERFLOW_RUN_SCOPE_ACCEPTANCE=1 python -m pytest tests/test_agent_scope_postgres.py -q"
+  },
+  "new_offline_scope_test_count": 27,
+  "frozen_bundle_sha256": "af7405fb6b88cd213f3b1080e97cfbb77bbb226b1c1c81e339d89223a90a5047",
+  "protected_source_hashes_unchanged": true,
+  "threshold": 0.28,
+  "hybrid_weights": [
+    0.5,
+    0.5
+  ],
+  "regression": {
+    "lexical_only": {
+      "pass_count": 11,
+      "case_count": 11,
+      "Hit@K": 1.0,
+      "Recall@K": 1.0,
+      "MRR": 0.9375
+    },
+    "vector_only": {
+      "pass_count": 11,
+      "case_count": 11,
+      "Hit@K": 1.0,
+      "Recall@K": 1.0,
+      "MRR": 1.0
+    },
+    "hybrid": {
+      "pass_count": 11,
+      "case_count": 11,
+      "Hit@K": 1.0,
+      "Recall@K": 1.0,
+      "MRR": 0.9375
+    }
+  },
+  "real_agent_smoke": "PASS; actual DeepSeek, Services and PostgreSQL; temporary data cleaned",
+  "code_sha256": {
+    "app/agent/runtime.py": "d8b8dc430722850a3ab0eed98632b58250eec5ed9cbda036f5e65b2c52c84cd5",
+    "app/agent/tools/base.py": "62acf836d7b7afdd14869ba4e03e50a92d108a24e80c9a12c6b375ddb99bedd8",
+    "app/agent/tools/builtin/knowledge.py": "2bd580b4e5fba436709faa43a08e898656eb194290fb6bf9bd34d18e7ed889c4",
+    "app/services/knowledge_retrieval.py": "2cac053ecf181689f7d3cfec76757df25da9fc8ecbaa522cd290f4d4ccd37008",
+    "app/agent/prompts/customer_service.md": "c86f79d9cd1f711b2b3a06a520f7f1578c857c06ec5bdce6322b2f609e33cdf2",
+    "app/evals/dataset.py": "8ceac36faae5aa575c29a68eca67dd6d470d43ef5170f011d2de33f7df636888",
+    "app/evals/t50_5.py": "99dc7112c093166a2bc6e12f59614436011e3e8cf4ae5119455b9f2a0ccbd539",
+    "app/scripts/knowledge_evidence_smoke_test.py": "708e5867ccc2cb989bd0ee183159322ee25757512293ca3f322bfdb6aa2f03a9",
+    "tests/test_agent_scope_boundary.py": "c08413140115e69eea733d3375bad0fa482759992fe220803675cdf9cffde3f4",
+    "tests/test_agent_scope_postgres.py": "2dbeb30853c6a529ff4511266593fe2913339ad52f31cccbc90dbdfc29398cd8",
+    "tests/test_read_only_tools.py": "2346f7568a170e1a80f8e118df8e572a7c89ce9ad54ddc290b7f96d078f8723a",
+    "tests/test_knowledge_retrieval.py": "d4830f78cd5610fa0d10942488a043310bb2c4a9b982cba9dfab62c1ee75a8c1"
+  }
+}

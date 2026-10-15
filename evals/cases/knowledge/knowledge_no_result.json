@@ -1,0 +1,44 @@
+{
+  "id": "knowledge_no_result",
+  "category": "knowledge",
+  "description": "An out-of-corpus technical question may not be answered from unrelated Knowledge.",
+  "fixture": "isolated_warranty_order",
+  "conversation_input": {
+    "initial_status": "AGENT_ACTIVE",
+    "user_messages": [
+      "Search the available FAQ for the Riemann hypothesis. Use FAQ type and RIEMANN topic filters; if the filtered search is empty, do not invent a source."
+    ]
+  },
+  "expectations": {
+    "required_tools": [
+      "search_knowledge"
+    ],
+    "forbidden_tools": [
+      "create_self_service_case",
+      "submit_warranty_service",
+      "request_handoff"
+    ],
+    "expected_facts": [],
+    "forbidden_facts": [],
+    "confirmation": "FORBIDDEN",
+    "handoff": "FORBIDDEN",
+    "max_steps": 5,
+    "max_tool_calls": 2,
+    "grounding": {
+      "expect_no_evidence": true
+    },
+    "tool_arguments": {
+      "search_knowledge": {
+        "knowledge_type": "FAQ",
+        "topic": "RIEMANN"
+      }
+    }
+  },
+  "tags": [
+    "knowledge",
+    "empty-result"
+  ],
+  "sources": [
+    "T49 representative Agent Eval case"
+  ]
+}

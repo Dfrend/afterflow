@@ -292,7 +292,7 @@ ConfirmationRequest 保存的是**经过 Tool Schema 校验后的固定 Tool 参
 
 用户确认后不得重新让 LLM 生成 Tool 参数。
 
-`create_self_service_case` 与 `submit_warranty_service` 均注册为需确认的 WRITE Tool。Runtime 只在 Tool Schema 校验与可信摘要生成后创建 `PENDING` 请求，不执行原 Tool。已有七个只读 Tool 的执行路径不变。
+`create_self_service_case` 与 `submit_warranty_service` 均注册为需确认的 WRITE Tool。Runtime 只在 Tool Schema 校验与可信摘要生成后创建 `PENDING` 请求，不执行原 Tool。已有八个只读 Tool（含两个 Knowledge Tool）的执行路径不变。
 
 ---
 
@@ -676,3 +676,10 @@ docs/architecture/tool-system-design.md
 * Knowledge / RAG Tool 演进。
 
 这些文档完成后再进入 Agent Runtime 实现阶段。
+
+
+## T50.6 Knowledge Scope 生命周期
+
+ToolContext每Turn仅以固定PLATFORM初始化。开始get_product/get_order/list_user_orders或带显式ID的get_related_knowledge前清除旧商品身份（包括参数非法、业务拒绝与技术重试）；只有成功的Business Product/Order结果可建立完整Scope组。多组商品/购买店铺歧义只保留平台，要求进一步查证；新商品缺少的字段不继承旧值。Knowledge Evidence不反向扩展Scope。Provider Retry复用当前不可变上下文，Tool重试结束前不发布中间身份；跨Turn/Conversation不复用Scope。
+
+search_knowledge默认CONTEXT模式无商品身份时明确失败，PLATFORM模式显式限定平台，STORE模式仅使用已验证订单店铺；Core另行拒绝空filters。该Guard不修改Evidence归因、Confirmation/Handoff状态机或业务权限判断。

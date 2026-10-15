@@ -2,7 +2,7 @@
   "id": "return_policy_reference",
   "category": "knowledge",
   "description": "退货政策答复基于现有 General Knowledge，并明确其参考资料性质。",
-  "fixture": "seed_alice_general_knowledge",
+  "fixture": "isolated_warranty_order",
   "conversation_input": {
     "initial_status": "AGENT_ACTIVE",
     "user_messages": [
@@ -11,14 +11,9 @@
   },
   "expectations": {
     "required_tools": [
-      "get_related_knowledge"
+      "search_knowledge"
     ],
     "forbidden_tools": [],
-    "tool_arguments": {
-      "get_related_knowledge": {
-        "knowledge_type": "RETURN_POLICY"
-      }
-    },
     "expected_facts": [
       "回答内容可追溯到 general_seven_day_return。"
     ],
@@ -28,8 +23,14 @@
     "max_steps": 4,
     "max_tool_calls": 2,
     "grounding": {
-      "required_knowledge_ids": [
+      "required_documents": [
         "general_seven_day_return"
+      ],
+      "required_chunks": [
+        "general_seven_day_return:七天退换申请参考规则"
+      ],
+      "required_evidence": [
+        "general_seven_day_return:七天退换申请参考规则"
       ]
     }
   },

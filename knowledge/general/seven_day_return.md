@@ -1,8 +1,10 @@
 ---
 id: general_seven_day_return
 title: 七天退换申请参考规则
-type: RETURN_POLICY
-scope: GENERAL
+knowledge_type: POLICY
+topic: RETURN
+scope: PLATFORM
+scope_key: afterflow
 ---
 
 # 七天退换申请参考规则

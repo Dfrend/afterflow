@@ -1,0 +1,376 @@
+{
+  "version": "1.0.0",
+  "cases": [
+    {
+      "case_id": "h01",
+      "query": "Aero110忘掉以前手机重新连，怎么初始化？",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "aero110"
+        }
+      ],
+      "required_chunks": [
+        "syn_aero110_manual:reset"
+      ],
+      "forbidden_chunks": [],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "USER_GUIDE",
+      "topic": "MANUAL"
+    },
+    {
+      "case_id": "h02",
+      "query": "Mist20 Plus清除配网需要等什么提示？",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "mist20p"
+        }
+      ],
+      "required_chunks": [
+        "syn_mist20p_manual:reset"
+      ],
+      "forbidden_chunks": [
+        "syn_mist20_manual:reset"
+      ],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "USER_GUIDE",
+      "topic": "MANUAL"
+    },
+    {
+      "case_id": "h03",
+      "query": "Aero100通话时对面听不清我，音乐却正常",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "aero100"
+        }
+      ],
+      "required_chunks": [
+        "syn_aero100_trouble:mic"
+      ],
+      "forbidden_chunks": [
+        "syn_aero100_trouble:silent"
+      ],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "TROUBLESHOOTING",
+      "topic": "FAULT"
+    },
+    {
+      "case_id": "h04",
+      "query": "Aero110在口袋里听歌一顿一顿的",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "aero110"
+        }
+      ],
+      "required_chunks": [
+        "syn_aero110_trouble:dropout"
+      ],
+      "forbidden_chunks": [],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "TROUBLESHOOTING",
+      "topic": "FAULT"
+    },
+    {
+      "case_id": "h05",
+      "query": "Mist20 Plus应用里找不到设备，路由器怎么检查？",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "mist20p"
+        }
+      ],
+      "required_chunks": [
+        "syn_mist20p_trouble:wifi"
+      ],
+      "forbidden_chunks": [
+        "syn_mist20p_trouble:nomist"
+      ],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "TROUBLESHOOTING",
+      "topic": "FAULT"
+    },
+    {
+      "case_id": "h06",
+      "query": "Aero110风噪突然很大，在室内如何逐项验证？",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "aero110"
+        }
+      ],
+      "required_chunks": [
+        "syn_aero110_manual:diagnostic"
+      ],
+      "forbidden_chunks": [],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "USER_GUIDE",
+      "topic": "MANUAL"
+    },
+    {
+      "case_id": "h07",
+      "query": "Mist20 Plus运行时噪音变大，怎样排除桌面共振？",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "mist20p"
+        }
+      ],
+      "required_chunks": [
+        "syn_mist20p_manual:diagnostic"
+      ],
+      "forbidden_chunks": [],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "USER_GUIDE",
+      "topic": "MANUAL"
+    },
+    {
+      "case_id": "h08",
+      "query": "北辰品牌授权检测怎么核实？",
+      "allowed_scopes": [
+        {
+          "scope": "BRAND",
+          "scope_key": "beichen"
+        }
+      ],
+      "required_chunks": [
+        "syn_brand_beichen:authorization"
+      ],
+      "forbidden_chunks": [
+        "syn_brand_lanyin:authorization"
+      ],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "SERVICE_INFO",
+      "topic": "WARRANTY"
+    },
+    {
+      "case_id": "h09",
+      "query": "东岬店寄修包裹注明哪个柜台码？",
+      "allowed_scopes": [
+        {
+          "scope": "STORE",
+          "scope_key": "east"
+        }
+      ],
+      "required_chunks": [
+        "syn_store_east:delivery"
+      ],
+      "forbidden_chunks": [
+        "syn_store_north:delivery"
+      ],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "SERVICE_INFO",
+      "topic": "WARRANTY"
+    },
+    {
+      "case_id": "h10",
+      "query": "加湿器送检前水箱和浮子需要怎么保护？",
+      "allowed_scopes": [
+        {
+          "scope": "CATEGORY",
+          "scope_key": "humidity"
+        }
+      ],
+      "required_chunks": [
+        "syn_category_humidity:drain",
+        "syn_category_humidity:float"
+      ],
+      "forbidden_chunks": [
+        "syn_category_audio:pair"
+      ],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "POLICY",
+      "topic": "WARRANTY"
+    },
+    {
+      "case_id": "h11",
+      "query": "平台寄修前账户和个人数据如何处理？",
+      "allowed_scopes": [
+        {
+          "scope": "PLATFORM",
+          "scope_key": "synthmall"
+        }
+      ],
+      "required_chunks": [
+        "syn_platform_warranty:privacy"
+      ],
+      "forbidden_chunks": [
+        "syn_platform_return:packing"
+      ],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "POLICY",
+      "topic": "WARRANTY"
+    },
+    {
+      "case_id": "h12",
+      "query": "Aero100耳机是IP几，充电盒能淋雨吗？",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "aero100"
+        }
+      ],
+      "required_chunks": [
+        "syn_aero100_spec:protection"
+      ],
+      "forbidden_chunks": [
+        "syn_aero100p_spec:protection"
+      ],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "PRODUCT_INFO",
+      "topic": "SPEC"
+    },
+    {
+      "case_id": "h13",
+      "query": "耳机Aero100 Pro开盖后按哪里进入连接？",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "aero100p"
+        },
+        {
+          "scope": "CATEGORY",
+          "scope_key": "audio"
+        }
+      ],
+      "required_chunks": [
+        "syn_aero100p_manual:pair"
+      ],
+      "forbidden_chunks": [
+        "syn_category_furniture:pair",
+        "syn_furniture_chair:assemble"
+      ],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "USER_GUIDE",
+      "topic": "MANUAL"
+    },
+    {
+      "case_id": "h14",
+      "query": "Aero110充电盒供电规格是什么？",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "aero110"
+        },
+        {
+          "scope": "PRODUCT",
+          "scope_key": "aero100"
+        },
+        {
+          "scope": "PRODUCT",
+          "scope_key": "aero100p"
+        }
+      ],
+      "required_chunks": [
+        "syn_aero110_manual:power"
+      ],
+      "forbidden_chunks": [
+        "syn_aero100_manual:power",
+        "syn_aero100p_manual:power"
+      ],
+      "expected_empty": false,
+      "top_k": 5,
+      "knowledge_type": "USER_GUIDE",
+      "topic": "MANUAL"
+    },
+    {
+      "case_id": "h15",
+      "query": "Aero110电池的零件订货编号是什么？",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "aero110"
+        }
+      ],
+      "required_chunks": [],
+      "forbidden_chunks": [],
+      "expected_empty": true,
+      "top_k": 5
+    },
+    {
+      "case_id": "h16",
+      "query": "Mist20的WPA3企业网证书怎样导入？",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "mist20"
+        }
+      ],
+      "required_chunks": [],
+      "forbidden_chunks": [],
+      "expected_empty": true,
+      "top_k": 5
+    },
+    {
+      "case_id": "h17",
+      "query": "南桥店承诺维修超时每天赔多少？",
+      "allowed_scopes": [
+        {
+          "scope": "STORE",
+          "scope_key": "south"
+        }
+      ],
+      "required_chunks": [],
+      "forbidden_chunks": [],
+      "expected_empty": true,
+      "top_k": 5
+    },
+    {
+      "case_id": "h18",
+      "query": "黎曼猜想的完整数学证明",
+      "allowed_scopes": [
+        {
+          "scope": "CATEGORY",
+          "scope_key": "audio"
+        }
+      ],
+      "required_chunks": [],
+      "forbidden_chunks": [],
+      "expected_empty": true,
+      "top_k": 5
+    },
+    {
+      "case_id": "h19",
+      "query": "Aero100 Pro耳机无线充电线圈拆卸扭矩是多少？",
+      "allowed_scopes": [
+        {
+          "scope": "PRODUCT",
+          "scope_key": "aero100p"
+        }
+      ],
+      "required_chunks": [],
+      "forbidden_chunks": [],
+      "expected_empty": true,
+      "top_k": 5
+    },
+    {
+      "case_id": "h20",
+      "query": "深海热液喷口的硫同位素分馏模型",
+      "allowed_scopes": [
+        {
+          "scope": "BRAND",
+          "scope_key": "muye"
+        }
+      ],
+      "required_chunks": [],
+      "forbidden_chunks": [],
+      "expected_empty": true,
+      "top_k": 5
+    }
+  ]
+}

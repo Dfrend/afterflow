@@ -1,9 +1,10 @@
 ---
 id: food_return_policy_example
 title: 食品类退换申请参考规则
-type: RETURN_POLICY
+knowledge_type: POLICY
+topic: RETURN
 scope: CATEGORY
-category: Food
+scope_key: food
 ---
 
 # 食品类退换申请参考规则

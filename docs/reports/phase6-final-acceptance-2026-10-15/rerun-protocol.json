@@ -1,0 +1,12 @@
+{
+  "full_agent_runs": 1,
+  "targeted_rerun_cases": [
+    "faq_gap_disclosure",
+    "warranty_question_read_only"
+  ],
+  "targeted_repeats_per_case": 1,
+  "reason": "T50 legacy failure reproducibility audit, before any candidate or dataset change",
+  "first_run_preserved": true,
+  "no_selection_of_best_result": true,
+  "no_other_quality_case_reruns": true
+}

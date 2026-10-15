@@ -1,0 +1,70 @@
+{
+  "after_sales_cases": {
+    "rows": 4,
+    "md5": "f6ed0643187b8f58ff327d0136120962"
+  },
+  "agent_runs": {
+    "rows": 0,
+    "md5": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "agent_steps": {
+    "rows": 0,
+    "md5": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "confirmation_executions": {
+    "rows": 0,
+    "md5": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "confirmation_requests": {
+    "rows": 0,
+    "md5": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "conversations": {
+    "rows": 33,
+    "md5": "d7f003afcbe94352d30816228c9f4b6b"
+  },
+  "guard_events": {
+    "rows": 0,
+    "md5": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "handoff_tickets": {
+    "rows": 2,
+    "md5": "46a8e170fd25345a0526e24a2f6a836b"
+  },
+  "knowledge_chunk_indexes": {
+    "rows": 14,
+    "md5": "4545575dfb4fb3c7af40b26e75a75c50"
+  },
+  "messages": {
+    "rows": 67,
+    "md5": "7b33621c6bf2388d6822e37692ac412c"
+  },
+  "order_items": {
+    "rows": 7,
+    "md5": "3ad71b8ede93c11584904092376a4ffc"
+  },
+  "orders": {
+    "rows": 7,
+    "md5": "438a56526161ccd3bfad674be6ad124c"
+  },
+  "products": {
+    "rows": 5,
+    "md5": "1b6c95fc74b71137966a9af06424b162"
+  },
+  "provider_attempts": {
+    "rows": 0,
+    "md5": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "support_agents": {
+    "rows": 2,
+    "md5": "f17254b3d2787bbe72d3cc7ddccb4856"
+  },
+  "tool_observations": {
+    "rows": 0,
+    "md5": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "users": {
+    "rows": 2,
+    "md5": "e9837e0b1981a66a4f94033a7da5af80"
+  }
+}

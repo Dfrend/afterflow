@@ -54,9 +54,12 @@ class ActionConfirmationTests(unittest.TestCase):
             user = User(name="Action owner")
             stranger = User(name="Other")
             product = Product(name="Test Earbuds", model="E1", category="Electronics",
-                              price=Decimal("99.00"), warranty_months=12)
+                              price=Decimal("99.00"))
             order = Order(user=user, status=OrderStatus.DELIVERED, total_amount=Decimal("99.00"))
-            item = OrderItem(order=order, product=product, quantity=1, unit_price=Decimal("99.00"))
+            item = OrderItem(
+                order=order, product=product, quantity=1, unit_price=Decimal("99.00"),
+                warranty_provider="BRAND", warranty_months=12,
+            )
             db.add_all([user, stranger, product, order, item, SupportAgent(name="Agent One")])
             db.commit()
             self.user_id, self.item_id, self.order_id = user.id, item.id, order.id

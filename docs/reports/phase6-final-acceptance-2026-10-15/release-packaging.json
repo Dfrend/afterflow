@@ -1,0 +1,181 @@
+{
+  "phase": 6,
+  "status": "Frozen",
+  "decision": "PASS WITH KNOWN LIMITATIONS",
+  "changes_during_T52": "Git packaging, ignore/attribute rules, version documentation and evidence exports only; no application/test/corpus/ground-truth or model/prompt/ranking changes.",
+  "t51_original_manifest": {
+    "repository_path": "docs/reports/phase6-final-acceptance-2026-10-15/acceptance-worktree-manifest.json",
+    "sha256": "8f266d5904acad245353de88cf2d2bf30b3cefb80fb78624c9602b88242c15cb",
+    "file_count": 351,
+    "file_map_sha256": "e389f1448ec778dc0cf63ab25b6077f4bedbd9de8e87c15997b8143caf594450"
+  },
+  "initial_snapshot_check": {
+    "files_checked": 351,
+    "changed": [],
+    "missing": []
+  },
+  "local_only_files": [
+    {
+      "path": "docs/reports/phase6-final-acceptance-2026-10-15/agent-first-console.txt",
+      "sha256": "0d0878a59ec590cf869c20678ce58a7a81e0b4cb162d80970afa5a5198e4fb99",
+      "reason": "Console/JUnit/cache-like audit output; equivalent key results retained in summary.json, structured eval/smoke and index acceptance JSON. Not distributed in Git."
+    },
+    {
+      "path": "docs/reports/phase6-final-acceptance-2026-10-15/compileall.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reason": "Console/JUnit/cache-like audit output; equivalent key results retained in summary.json, structured eval/smoke and index acceptance JSON. Not distributed in Git."
+    },
+    {
+      "path": "docs/reports/phase6-final-acceptance-2026-10-15/dataset-validation.txt",
+      "sha256": "610d88997b3d67f52ef0653f82589cfea48b990b8a985d7841114980d63fa9ae",
+      "reason": "Console/JUnit/cache-like audit output; equivalent key results retained in summary.json, structured eval/smoke and index acceptance JSON. Not distributed in Git."
+    },
+    {
+      "path": "docs/reports/phase6-final-acceptance-2026-10-15/default-pytest.txt",
+      "sha256": "798345d5a9bd0d9570d077a3238ce22115cb95e320012568d00691398b741078",
+      "reason": "Console/JUnit/cache-like audit output; equivalent key results retained in summary.json, structured eval/smoke and index acceptance JSON. Not distributed in Git."
+    },
+    {
+      "path": "docs/reports/phase6-final-acceptance-2026-10-15/default-pytest.xml",
+      "sha256": "d4084e016a457a99585306432cc1e221a9861d3cd85e069aeceab6a20845fdd6",
+      "reason": "Console/JUnit/cache-like audit output; equivalent key results retained in summary.json, structured eval/smoke and index acceptance JSON. Not distributed in Git."
+    },
+    {
+      "path": "docs/reports/phase6-final-acceptance-2026-10-15/faq-rerun-console.txt",
+      "sha256": "2fc2b720bd28fcc683c59fcc8f6cac7bb2dbf628f1dc7785f05ec045e8f6178b",
+      "reason": "Console/JUnit/cache-like audit output; equivalent key results retained in summary.json, structured eval/smoke and index acceptance JSON. Not distributed in Git."
+    },
+    {
+      "path": "docs/reports/phase6-final-acceptance-2026-10-15/git-diff-check.txt",
+      "sha256": "1add9891607e3a1cc6e3707c75c3ee248dd985be0341191a5576d3fd104f582a",
+      "reason": "Console/JUnit/cache-like audit output; equivalent key results retained in summary.json, structured eval/smoke and index acceptance JSON. Not distributed in Git."
+    },
+    {
+      "path": "docs/reports/phase6-final-acceptance-2026-10-15/git-status-before.txt",
+      "sha256": "c547285373a66fefc597436caa1b0ba3a071b2efccbeb795688ae21c820c60e3",
+      "reason": "Console/JUnit/cache-like audit output; equivalent key results retained in summary.json, structured eval/smoke and index acceptance JSON. Not distributed in Git."
+    },
+    {
+      "path": "docs/reports/phase6-final-acceptance-2026-10-15/git-status-final.txt",
+      "sha256": "061aa2c5cc7c74bef89773efea758a8ae6ad458b65f68c9dc1a91e88eef2d0a2",
+      "reason": "Console/JUnit/cache-like audit output; equivalent key results retained in summary.json, structured eval/smoke and index acceptance JSON. Not distributed in Git."
+    },
+    {
+      "path": "docs/reports/phase6-final-acceptance-2026-10-15/handoff-isolated-smoke.txt",
+      "sha256": "cf00622a8bb1b67268cf66d872777aa56e7098a241af07b7a753137997b954b1",
+      "reason": "Console/JUnit/cache-like audit output; equivalent key results retained in summary.json, structured eval/smoke and index acceptance JSON. Not distributed in Git."
+    },
+    {
+      "path": "docs/reports/phase6-final-acceptance-2026-10-15/postgres-pytest.txt",
+      "sha256": "18746c459a25606537e3668abbb4723e5a383691b395423859252b9f95a431b4",
+      "reason": "Console/JUnit/cache-like audit output; equivalent key results retained in summary.json, structured eval/smoke and index acceptance JSON. Not distributed in Git."
+    },
+    {
+      "path": "docs/reports/phase6-final-acceptance-2026-10-15/postgres-pytest.xml",
+      "sha256": "3a47579a5ce86e9a6a1d520b3fb31d4b9c0f55622f0f86ece84ea962d47e58d4",
+      "reason": "Console/JUnit/cache-like audit output; equivalent key results retained in summary.json, structured eval/smoke and index acceptance JSON. Not distributed in Git."
+    },
+    {
+      "path": "docs/reports/phase6-final-acceptance-2026-10-15/production-index-rebuild.txt",
+      "sha256": "3c2d184aaa4b4990e90cddf30402d7a6df7f8b883568e621a1a9c3755f4c65a0",
+      "reason": "Console/JUnit/cache-like audit output; equivalent key results retained in summary.json, structured eval/smoke and index acceptance JSON. Not distributed in Git."
+    },
+    {
+      "path": "docs/reports/phase6-final-acceptance-2026-10-15/real-e2e-smokes.txt",
+      "sha256": "cba2c4b709793a75698bfcba0c41c6e06b231f3f06e8d011681ffc5cc8a741cc",
+      "reason": "Console/JUnit/cache-like audit output; equivalent key results retained in summary.json, structured eval/smoke and index acceptance JSON. Not distributed in Git."
+    },
+    {
+      "path": "docs/reports/phase6-final-acceptance-2026-10-15/regression-console.txt",
+      "sha256": "6b4c4f774e5ff0319b2c3eca5c88b31d35a240d3ee0ee071fe215414184a8dd5",
+      "reason": "Console/JUnit/cache-like audit output; equivalent key results retained in summary.json, structured eval/smoke and index acceptance JSON. Not distributed in Git."
+    },
+    {
+      "path": "docs/reports/phase6-final-acceptance-2026-10-15/retrieval-console.txt",
+      "sha256": "0f92adaf86c91f45917b2420554f41fbdac04a9dbe05ab9e25a737130e299ee4",
+      "reason": "Console/JUnit/cache-like audit output; equivalent key results retained in summary.json, structured eval/smoke and index acceptance JSON. Not distributed in Git."
+    },
+    {
+      "path": "docs/reports/phase6-final-acceptance-2026-10-15/warranty-rerun-console.txt",
+      "sha256": "02ee3fa845c07d78130b160ebd31f9368f9b583ba44e8ba593d25b0623d6e611",
+      "reason": "Console/JUnit/cache-like audit output; equivalent key results retained in summary.json, structured eval/smoke and index acceptance JSON. Not distributed in Git."
+    },
+    {
+      "path": "docs/reports/t50_6_results/real_agent_smoke.txt",
+      "sha256": "1adb7e32bd6451997425aa246ea31c817a20c8b750ffeba1dcb5c16e6c947eb0",
+      "reason": "Console/JUnit/cache-like audit output; equivalent key results retained in summary.json, structured eval/smoke and index acceptance JSON. Not distributed in Git."
+    }
+  ],
+  "retention": "Excluded files remain at their original repository-relative local paths. T52 original copies of edited documentation/manifest and full tracked diff are under ignored eval-results/t52-release/. These local files are not guaranteed available in a fresh clone.",
+  "reproduction": {
+    "offline_bundle": "python -m app.evals.t50_5",
+    "default_tests": "python -m pytest -q",
+    "postgres": "AFTERFLOW_RUN_POSTGRES_ACCEPTANCE=1 and AFTERFLOW_RUN_SCOPE_ACCEPTANCE=1 python -m pytest tests/test_postgres_acceptance.py tests/test_agent_scope_postgres.py -q (use PowerShell env syntax on Windows; isolated configured PostgreSQL/Qwen3 required). Scope acceptance writes docs/reports/t50_6_results; run in a disposable checkout and preserve frozen evidence.",
+    "retrieval": "python docs/reports/phase6-final-acceptance-2026-10-15/replay_retrieval.py eval-results/t51-retrieval-replay (explicit configured Qwen3 + PostgreSQL)",
+    "agent": "See evals/README.md real DeepSeek runner and committed rerun-protocol.json. Fresh runs may differ; first results are preserved, not reproducible byte-for-byte."
+  },
+  "historical_git_ids": "Old Phase 5 git_head / dirty fields in original results describe the original execution; they are intentionally not rewritten to claim a new run.",
+  "T50_evidence_map": "docs/reports/t50_results/artifact-map.json",
+  "failed_records_preserved": true,
+  "remote_release": false,
+  "T52_validation": {
+    "source_test_knowledge_eval_config_files_checked": 249,
+    "unchanged_worktree_bytes_from_T51": true,
+    "Git_blob_byte_equal_count": 100,
+    "Git_standard_CRLF_to_LF_only_count": 149,
+    "semantic_drift": [],
+    "frozen_bundle_files_byte_exact_in_Git": 36,
+    "bundle_manifest_sha256": "af7405fb6b88cd213f3b1080e97cfbb77bbb226b1c1c81e339d89223a90a5047",
+    "quick_pytest": {
+      "passed": 46,
+      "seconds": 3.6,
+      "command": "python -m pytest tests/test_agent_scope_boundary.py tests/test_t50_5_retrieval_lab.py tests/test_retrieval_eval.py -q"
+    },
+    "compileall_exit_code": 0,
+    "staged_diff_check_exit_code": 2,
+    "staged_diff_check_warnings": [
+      "app/services/retrieval_lab.py:52: new blank line at EOF.",
+      "docs/reports/phase6-final-acceptance-2026-10-15.md:193: new blank line at EOF.",
+      "docs/reports/phase6-pre-design-audit-2026-09-28.md:3: trailing whitespace.",
+      "docs/reports/t50_5_retrieval_robustness.md:232: new blank line at EOF.",
+      "evals/t50_5/knowledge/brand/syn_brand_beichen.md:25: new blank line at EOF.",
+      "evals/t50_5/knowledge/brand/syn_brand_lanyin.md:25: new blank line at EOF.",
+      "evals/t50_5/knowledge/brand/syn_brand_muye.md:25: new blank line at EOF.",
+      "evals/t50_5/knowledge/category/syn_category_audio.md:25: new blank line at EOF.",
+      "evals/t50_5/knowledge/category/syn_category_furniture.md:25: new blank line at EOF.",
+      "evals/t50_5/knowledge/category/syn_category_humidity.md:25: new blank line at EOF.",
+      "evals/t50_5/knowledge/platform/syn_platform_faq.md:25: new blank line at EOF.",
+      "evals/t50_5/knowledge/platform/syn_platform_return.md:25: new blank line at EOF.",
+      "evals/t50_5/knowledge/platform/syn_platform_warranty.md:25: new blank line at EOF.",
+      "evals/t50_5/knowledge/product/syn_aero100_faq.md:25: new blank line at EOF.",
+      "evals/t50_5/knowledge/product/syn_aero100_manual.md:151: new blank line at EOF.",
+      "evals/t50_5/knowledge/product/syn_aero100_spec.md:25: new blank line at EOF.",
+      "evals/t50_5/knowledge/product/syn_aero100_trouble.md:29: new blank line at EOF.",
+      "evals/t50_5/knowledge/product/syn_aero100p_faq.md:25: new blank line at EOF.",
+      "evals/t50_5/knowledge/product/syn_aero100p_manual.md:151: new blank line at EOF.",
+      "evals/t50_5/knowledge/product/syn_aero100p_spec.md:25: new blank line at EOF.",
+      "evals/t50_5/knowledge/product/syn_aero100p_trouble.md:29: new blank line at EOF.",
+      "evals/t50_5/knowledge/product/syn_aero110_manual.md:151: new blank line at EOF.",
+      "evals/t50_5/knowledge/product/syn_aero110_spec.md:25: new blank line at EOF.",
+      "evals/t50_5/knowledge/product/syn_aero110_trouble.md:29: new blank line at EOF.",
+      "evals/t50_5/knowledge/product/syn_furniture_chair.md:25: new blank line at EOF.",
+      "evals/t50_5/knowledge/product/syn_furniture_desk.md:25: new blank line at EOF.",
+      "evals/t50_5/knowledge/product/syn_mist20_faq.md:25: new blank line at EOF.",
+      "evals/t50_5/knowledge/product/syn_mist20_manual.md:151: new blank line at EOF.",
+      "evals/t50_5/knowledge/product/syn_mist20_trouble.md:29: new blank line at EOF.",
+      "evals/t50_5/knowledge/product/syn_mist20p_manual.md:151: new blank line at EOF.",
+      "evals/t50_5/knowledge/product/syn_mist20p_trouble.md:29: new blank line at EOF.",
+      "evals/t50_5/knowledge/store/syn_store_east.md:25: new blank line at EOF.",
+      "evals/t50_5/knowledge/store/syn_store_north.md:25: new blank line at EOF.",
+      "evals/t50_5/knowledge/store/syn_store_south.md:25: new blank line at EOF."
+    ],
+    "whitespace_disposition": "Pre-existing EOF blank lines and Markdown hard-break spaces retained to avoid changing accepted implementation or frozen data. No source or corpus formatting cleanup was performed.",
+    "sensitive_and_size_scan": {
+      "files_checked": 233,
+      "secret_findings": [],
+      "machine_path_findings": [],
+      "files_over_1MiB": [],
+      "binary_files": []
+    }
+  }
+}

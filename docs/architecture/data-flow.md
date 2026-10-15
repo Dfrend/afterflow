@@ -44,3 +44,19 @@ SupportAgent → /support/* → X-Support-Agent-Id → FastAPI → HumanReviewSe
 ## Phase 4 冻结时的剩余限制
 
 未实现生产认证、SSE/WebSocket/Token Streaming、真实退款/维修/换新履约、Agent ToolCall/LLM Trace 与完整可观测性、RAG/Vector DB、Multi-Agent，以及客服团队/自动派单/SLA。PROCESSING 表示售后正在处理或已决定维修/换新方式，不表示真实履约完成。
+
+
+## Phase 6冻结后的Knowledge / Evidence流（2026-10-15）
+
+上节是Phase4冻结时的历史限制；当前已实现Trace与PostgreSQL派生向量检索。
+
+```text
+Markdown → KnowledgeService(metadata验证) → KnowledgeChunker(H2/稳定ID)
+         → KnowledgeIndexPipeline(Embedding + lexicalize) → Repository → PostgreSQL FTS/pgvector
+Business Tool → Service验证身份 → Runtime当前Turn Scope
+             → Knowledge Tool → RetrievalService(非空Scope过滤/三路Ranking)
+             → KnowledgeEvidence[] → Agent answer/used_evidence_ids
+             → Runtime当前Turn子集校验 → Trace → Retrieval/Evidence/Grounding Eval
+```
+
+get_related_knowledge保留直接Markdown metadata路径。CONTEXT/STORE缺失可信身份明确失败；PLATFORM显式固定平台，空Scope不退化全库。Confirmation/Handoff仍走既有独立事务，不由Knowledge推理驱动写入。冻结决定、R2–R4及Agent质量限制见T51报告。

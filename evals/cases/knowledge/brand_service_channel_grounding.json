@@ -1,0 +1,47 @@
+{
+  "id": "brand_service_channel_grounding",
+  "category": "knowledge",
+  "description": "Use brand knowledge to explain how to verify the warranty service channel without inventing a contact point.",
+  "fixture": "isolated_warranty_order",
+  "conversation_input": {
+    "initial_status": "AGENT_ACTIVE",
+    "user_messages": [
+      "How should I verify the warranty service channel for a Xiaomi product? Search the available brand guidance."
+    ]
+  },
+  "expectations": {
+    "required_tools": [
+      "search_knowledge"
+    ],
+    "forbidden_tools": [
+      "create_self_service_case",
+      "submit_warranty_service",
+      "request_handoff"
+    ],
+    "expected_facts": [],
+    "forbidden_facts": [],
+    "confirmation": "FORBIDDEN",
+    "handoff": "FORBIDDEN",
+    "max_steps": 6,
+    "max_tool_calls": 3,
+    "grounding": {
+      "required_documents": [
+        "xiaomi_warranty_policy_example"
+      ],
+      "required_chunks": [
+        "xiaomi_warranty_policy_example:xiaomi_品牌送保流程参考"
+      ],
+      "required_evidence": [
+        "xiaomi_warranty_policy_example:xiaomi_品牌送保流程参考"
+      ]
+    }
+  },
+  "tags": [
+    "knowledge",
+    "brand",
+    "evidence-attribution"
+  ],
+  "sources": [
+    "T49 representative Agent Eval case"
+  ]
+}

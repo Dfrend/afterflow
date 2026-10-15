@@ -1,9 +1,9 @@
 ---
 id: furniture_lift_chair_manual_example
 title: 升降椅安装说明
-type: PRODUCT_MANUAL
+knowledge_type: USER_GUIDE
 scope: CATEGORY
-category: Furniture
+scope_key: furniture
 ---
 
 # 升降椅安装说明

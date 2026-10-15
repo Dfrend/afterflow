@@ -1,0 +1,52 @@
+{
+  "version": "1.0.0",
+  "frozen_before_retrieval": true,
+  "files": {
+    "knowledge/brand/syn_brand_beichen.md": "648036c31ac1b3e3a05aa96f33660435d03ad953e7e4df80308b132b1014af3a",
+    "knowledge/brand/syn_brand_lanyin.md": "1b799b8dafacdb82ea8c3fbfdc620dda6852c54bb01f691b142952dc42933b99",
+    "knowledge/brand/syn_brand_muye.md": "3633632298e8317fbf9fc60b86f49bb14bba2d8a5f40ca65068d70c403f849c8",
+    "knowledge/category/syn_category_audio.md": "44e335aa210942425172e92a7859109976db072c5178fde450b593da62b0ace5",
+    "knowledge/category/syn_category_furniture.md": "c05261fc375c7ad5e3a04b47e051a059745a2c94237830e504f1fc7a39551000",
+    "knowledge/category/syn_category_humidity.md": "291cf111edd0d64a3e3b9d7e251b653f52265cb97dbc62af6f69c5b12de36852",
+    "knowledge/platform/syn_platform_faq.md": "b1375ff7aae981aa6f11e92c8518d7d36e8a321dc1419a857c77c14617b54a21",
+    "knowledge/platform/syn_platform_return.md": "859071edf8be103049a6fdb5bb21256dbf2080718a650063efd0c07e122fd6db",
+    "knowledge/platform/syn_platform_warranty.md": "d1e4110cf643e0dad915823a72f2e96c913a7c2f26718738c3c515c60a395416",
+    "knowledge/product/syn_aero100_faq.md": "2b559044f1bd79370237f5717459f71ad82095500fbfafa43c0e801d2b89cab4",
+    "knowledge/product/syn_aero100_manual.md": "b5a6bbb53f7c73470075d1312f042667514c47a0822fd875feec90682f239e56",
+    "knowledge/product/syn_aero100_spec.md": "97451fcd9f18f2124aca95a2df6c68d4c93fd79ff97011dbfcbdd130edffc847",
+    "knowledge/product/syn_aero100_trouble.md": "0ec840d72b878268ccffa345ac37740dce111faac3ab9f84626cf5ceb2a560b2",
+    "knowledge/product/syn_aero100p_faq.md": "ea13218412fb849ed8a8087676a4198da55662bc7dd9731719fe05ae9db43e61",
+    "knowledge/product/syn_aero100p_manual.md": "020faa2339d4f00eba98c00be6407427edb0cbf4a1584d3d0b14f134dcdf255e",
+    "knowledge/product/syn_aero100p_spec.md": "382d20223077b188523150d50f5c3afe9535daf8dac1d7a1ed4e9f162153e8bf",
+    "knowledge/product/syn_aero100p_trouble.md": "923dbdc8d713a4b101e1569758be31daa68d1f96d0e45847b1d4f5637d4aa59a",
+    "knowledge/product/syn_aero110_manual.md": "2d9671ffc77aebaec36464cb35f7ca175f534deaafd84f56c06e1cfddde82f60",
+    "knowledge/product/syn_aero110_spec.md": "f963c0887b34c781e6fe76eca4706fe3d4862d712a07be563bf40f8753aeb108",
+    "knowledge/product/syn_aero110_trouble.md": "6a13e52fc8f5d5a93838e3021a3fe013ae23d8de2c43973640da6a3f98bdb9e4",
+    "knowledge/product/syn_furniture_chair.md": "6dfd5a499c936efc8135e75be16d3959a5cc9211ce333c381dbf0c1464a84149",
+    "knowledge/product/syn_furniture_desk.md": "30f10688299c77c12da49af62b7ec12f6cf065bb5ed525d26c01aae980ad2587",
+    "knowledge/product/syn_mist20_faq.md": "e37b575b1841109aff86386d454d09b3f5cb3152dfa874db4ececa2430c27713",
+    "knowledge/product/syn_mist20_manual.md": "db48af77884a1b0d5f070ef0e2b624ffdba94cecf64f09ae65402be08c3fe638",
+    "knowledge/product/syn_mist20_trouble.md": "0fc4b3cfd245ae000bfcd0d27bc6b42eb555adf81e79222e3bc393f3d5b59da9",
+    "knowledge/product/syn_mist20p_manual.md": "18a7084af9d347cdbf83e56b0f9aafe950c174ee13614de188d65fb55e941923",
+    "knowledge/product/syn_mist20p_trouble.md": "6b176f0a7cdc7157c68ac97fe9e446296a6f4ce97f1ccce562d7cc0cef0506ba",
+    "knowledge/store/syn_store_east.md": "9c5a81eecb8ed038dedb88616d01f7da43826fc77f4abddfb261914d23c05942",
+    "knowledge/store/syn_store_north.md": "5d3945918a8259a21ecdc7eba382d4bb3cb563531b5863cb7541a70018c2d2a6",
+    "knowledge/store/syn_store_south.md": "c1851b483e4a251a7ffbcaa4d4b2777047e82e40a418fd55bbc6cc59069c15f2",
+    "development.json": "706845f302e5d5213bda5f463603b9d83f9ef4e9010e09ded68369a72e998c8e",
+    "holdout.json": "0c80393da3206806bd4ad3a38db132c0ba8629063fc7ca1257d05da52df02fbe",
+    "ground_truth_review.json": "f55fb703a182239e88a9242fdd5785f0462194e38308393994a543f8d71dc4ed"
+  },
+  "predeclared_protocol": {
+    "top_k": 5,
+    "current_threshold": 0.28,
+    "historical_threshold": 0.25,
+    "development_threshold_probe": 0.45,
+    "production_changes": false,
+    "selection": "Keep current 0.28; 0.25 and 0.45 are diagnostics only. No fit or repeated per-case tuning.",
+    "hybrid_weights": [
+      0.5,
+      0.5
+    ],
+    "holdout_runs": "current configuration only; no tuning from holdout"
+  }
+}

@@ -1,7 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from app.agent.context import ContextBuilder
 from app.agent.llm.deepseek import DeepSeekLLMClient
@@ -14,6 +14,7 @@ from app.agent.tools.builtin import (
 )
 from app.api.dependencies import get_current_user
 from app.db.session import get_db
+from app.repositories.knowledge_index import KnowledgeIndexRepository
 from app.models import User
 from app.repositories.after_sales import AfterSalesRepository
 from app.repositories.confirmations import ConfirmationRepository
@@ -30,6 +31,8 @@ from app.services.conversation_interactions import ConversationInteractionServic
 from app.services.confirmations import ConfirmationService
 from app.services.conversations import ConversationService
 from app.services.knowledge import KnowledgeService
+from app.services.knowledge_embeddings import create_embedding_provider
+from app.services.knowledge_retrieval import KnowledgeRetrievalService
 from app.services.handoffs import HandoffService
 from app.services.orders import OrderService
 from app.services.products import ProductService
@@ -58,6 +61,10 @@ def get_interaction_service(db: Annotated[Session, Depends(get_db)]) -> Conversa
             product_service=products,
             after_sales_service=after_sales,
             knowledge_service=KnowledgeService(),
+            knowledge_retrieval_service=KnowledgeRetrievalService(
+                KnowledgeIndexRepository(sessionmaker(bind=db.get_bind())),
+                create_embedding_provider(),
+            ),
         )
         conversation_repository = ConversationRepository(db)
         handoffs = HandoffService(HandoffRepository(db), conversation_repository)

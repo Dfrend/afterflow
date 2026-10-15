@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, Enum as SAEnum, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import DateTime, Enum as SAEnum, ForeignKey, Integer, JSON, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -40,6 +40,7 @@ class AgentStep(Base):
                create_constraint=True, validate_strings=True), nullable=False,
     )
     failure_reason: Mapped[str | None] = mapped_column(String(100))
+    evaluation_facts: Mapped[dict[str, object] | None] = mapped_column(JSON)
     output_message_id: Mapped[int | None] = mapped_column(
         ForeignKey("messages.id", ondelete="RESTRICT"),
     )

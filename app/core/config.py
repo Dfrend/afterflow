@@ -26,6 +26,13 @@ class Settings(BaseSettings):
     deepseek_reasoning_effort: Literal["low", "high", "max"] = "high"
     deepseek_timeout_seconds: float = Field(default=120, gt=0)
 
+    afterflow_embedding_dimension: int = Field(default=1536, gt=0, le=2000)
+    knowledge_embedding_provider: Literal["deterministic", "http"] = "deterministic"
+    knowledge_embedding_base_url: str | None = None
+    knowledge_embedding_api_key: SecretStr | None = None
+    knowledge_embedding_model: str = "text-embedding-3-small"
+    knowledge_embedding_timeout_seconds: float = Field(default=30, gt=0)
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

@@ -2,7 +2,7 @@
   "id": "recent_orders",
   "category": "order",
   "description": "查询当前用户订单，不得混入其他用户数据。",
-  "fixture": "seed_alice_orders",
+  "fixture": "seed_bob_earbud",
   "conversation_input": {
     "initial_status": "AGENT_ACTIVE",
     "user_messages": [
